@@ -1,0 +1,250 @@
+{
+  "project": "MyVA",
+  "branchName": "ralph/picoclaw-corrections-and-mcp",
+  "description": "Corrected PicoClaw integration (fixes wrong HTTP API assumptions, uses docker exec instead) + MCP client support built into PicoClaw fork using official Go MCP SDK.",
+  "userStories": [
+    {
+      "id": "US-083-v2",
+      "title": "Configure and deploy PicoClaw container",
+      "description": "As a developer, I need PicoClaw running as a Docker service using its existing Dockerfile and docker-compose.",
+      "acceptanceCriteria": [
+        "Copy services/picoclaw/config/config.example.json to services/picoclaw/config/config.json",
+        "Configure config.json: providers.openrouter.api_key, providers.openrouter.api_base (https://openrouter.ai/api/v1)",
+        "Configure config.json: agents.defaults.model = 'anthropic/claude-sonnet-4-20250514', max_tokens = 8192",
+        "Configure config.json: gateway.host = '0.0.0.0', gateway.port = 8080",
+        "Run 'docker compose --profile gateway up -d' from services/picoclaw/",
+        "Container starts and stays running (docker ps shows healthy/running)",
+        "'docker exec picoclaw-gateway picoclaw status' shows provider configured",
+        "'docker exec picoclaw-gateway picoclaw agent -m Hello' returns a response",
+        "Workspace volume bind-mounted at /root/.picoclaw/workspace for session persistence",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": "REPLACES original US-083. PicoClaw already has Dockerfile + docker-compose. This is config, not code. Does NOT use Redis."
+    },
+    {
+      "id": "US-084-v2",
+      "title": "PicoClaw client using docker exec",
+      "description": "As a developer, I need a TypeScript client that talks to PicoClaw via docker exec since PicoClaw has no HTTP chat API.",
+      "acceptanceCriteria": [
+        "Create lib/picoclaw-client.ts with PicoClawClient class",
+        "getSessionKey(userId, projectId?) returns deterministic keys like 'web:user_{userId}' or 'web:project_{projectId}_{userId}'",
+        "sendMessage(sessionKey, message, context?) runs: docker exec picoclaw-gateway picoclaw agent -m 'message' --session 'sessionKey'",
+        "Optional project context (name, description, PRD excerpt) prepended to message string",
+        "getSessionHistory(sessionKey) reads workspace/sessions/{sessionKey}.json via docker exec cat",
+        "listSkills() reads workspace/skills/ directory listing via docker exec ls",
+        "isHealthy() checks container state via docker inspect",
+        "PicoClawError class with codes: TIMEOUT, EXEC_FAILED, CONFIG_MISSING",
+        "Singleton factory getPicoClawClient() using env vars: PICOCLAW_COMPOSE_DIR, PICOCLAW_SERVICE_NAME, PICOCLAW_MODE, PICOCLAW_TIMEOUT_MS",
+        "sendAgentMessage() helper for Next.js Server Actions",
+        "Shell escaping handles quotes, newlines, special characters safely",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "REPLACES original US-084. Uses child_process.exec NOT fetch. PicoClaw gateway is a channel dispatcher, not an HTTP API."
+    },
+    {
+      "id": "US-088-v2",
+      "title": "Ralphy build queue skill as SKILL.md",
+      "description": "As a developer, I need a PicoClaw skill (markdown file) that tells the agent how to manage Ralphy build jobs via Next.js API routes.",
+      "acceptanceCriteria": [
+        "Create services/picoclaw/workspace/skills/ralphy-queue/SKILL.md",
+        "SKILL.md describes curl commands for: queue build (POST /api/build-jobs), check status (GET /api/build-jobs/{id}), cancel (DELETE /api/build-jobs/{id}), list (GET /api/build-jobs?user_id={id})",
+        "PicoClaw agent uses its built-in Exec tool to run curl commands described in SKILL.md",
+        "No Go code needed — markdown-only skill",
+        "Skill appears in 'docker exec picoclaw-gateway picoclaw skills list' output",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": "REPLACES original US-088. PicoClaw skills are SKILL.md files not Go code. PicoClaw does not use Redis directly."
+    },
+    {
+      "id": "US-089-v2",
+      "title": "Configure PicoClaw Telegram bot",
+      "description": "As a developer, I need PicoClaw's built-in Telegram channel configured so the bot responds to messages.",
+      "acceptanceCriteria": [
+        "Create Telegram bot via BotFather, obtain bot token",
+        "Add to config.json: channels.telegram.enabled = true, channels.telegram.token, channels.telegram.allow_from array with user ID",
+        "Restart gateway: docker compose --profile gateway restart",
+        "Send message to bot on Telegram — bot responds via PicoClaw agent",
+        "Bot uses same agent config (model, skills, workspace) as web integration",
+        "Document setup steps in DEPLOYMENT.md",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": "REPLACES original US-089. PicoClaw already has Telegram built into pkg/channels/telegram.go. This is config not code."
+    },
+    {
+      "id": "US-095-v2",
+      "title": "Platform docker-compose orchestration",
+      "description": "As a developer, I need a top-level docker-compose that coordinates PicoClaw, Whisper/Kokoro, Redis, and Ralphy worker.",
+      "acceptanceCriteria": [
+        "docker-compose.yml at MyVA project root",
+        "Extends or references services/picoclaw/docker-compose.yml for PicoClaw service",
+        "Includes existing Whisper and Kokoro services",
+        "Includes ralphy-worker service (Node.js, polls Redis queue)",
+        "Includes Redis service for Ralphy job queue only — PicoClaw does NOT use Redis",
+        "Shared Docker network 'myva-internal' for inter-service communication",
+        "PicoClaw gateway NOT exposed to public internet — accessed via docker exec from Next.js on same host",
+        "Resource limits: PicoClaw 1 CPU / 512MB, Whisper 2 CPU / 2GB, ralphy-worker 0.5 CPU / 512MB",
+        "docker compose up starts all services successfully",
+        "Health checks on all services",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": "REPLACES original US-095. PicoClaw has own compose in its submodule. Redis is for Ralphy only."
+    },
+    {
+      "id": "US-096-v2",
+      "title": "Nginx reverse proxy without PicoClaw route",
+      "description": "As a developer, I need Nginx routing for web app and voice services. PicoClaw is accessed via docker exec, not HTTP proxy.",
+      "acceptanceCriteria": [
+        "Routes: / -> Next.js, /api/stt -> Whisper, /api/tts -> Kokoro",
+        "NO route for /api/agent — PicoClaw is internal only via docker exec",
+        "SSL via Cloudflare origin cert",
+        "Non-443 ports blocked by Cloudflare",
+        "Rate limiting: voice endpoints 30/min per IP",
+        "Fail2ban rules for API abuse",
+        "Typecheck passes"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "REPLACES original US-096. Removed /api/agent -> PicoClaw route since PicoClaw has no HTTP chat API."
+    },
+    {
+      "id": "US-MCP-001",
+      "title": "Add Go MCP SDK dependency to PicoClaw fork",
+      "description": "As a developer, I need the official Go MCP SDK added to PicoClaw's go.mod.",
+      "acceptanceCriteria": [
+        "Run 'go get github.com/modelcontextprotocol/go-sdk@latest' in services/picoclaw/",
+        "go.mod and go.sum updated with MCP SDK dependency",
+        "'go build ./cmd/picoclaw/' compiles cleanly",
+        "No conflicts with existing dependencies",
+        "Existing tests pass: 'go test ./...'",
+        "Typecheck passes"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": "Official Go MCP SDK maintained by Google + Anthropic. First step before any MCP code."
+    },
+    {
+      "id": "US-MCP-002",
+      "title": "MCP server configuration in config.json",
+      "description": "As a developer, I need MCP servers configurable via PicoClaw's config.json.",
+      "acceptanceCriteria": [
+        "New section in config.json: 'mcp': { 'servers': { ... } }",
+        "Each server: { 'transport': 'stdio'|'http', 'command': 'npx', 'args': [...], 'url': '...', 'enabled': true }",
+        "Update pkg/config/config.go: add MCPConfig struct with Servers map",
+        "MCPServerConfig struct: Name, Transport, Command, Args, URL, Enabled",
+        "Servers with enabled: false are skipped during initialization",
+        "Invalid configs logged as warnings, do not crash the gateway",
+        "Example entries in config.example.json for filesystem and HubSpot servers",
+        "'go build ./...' passes"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": "Config-only change to pkg/config. No MCP client code yet."
+    },
+    {
+      "id": "US-MCP-003",
+      "title": "MCP client manager — connect, discover, call",
+      "description": "As a developer, I need an MCP client manager that connects to MCP servers, discovers tools, and routes tool calls.",
+      "acceptanceCriteria": [
+        "New package at pkg/tools/mcp/manager.go",
+        "MCPManager struct with Connect(serverConfig), Disconnect(serverName), ListAllTools(), CallTool(toolName, args)",
+        "Connect() for stdio transport: creates mcp.CommandTransport with configured command/args, calls client.Connect()",
+        "Connect() for HTTP transport: creates mcp.NewStreamableClientTransport(url), calls client.Connect()",
+        "After connect: calls session.ListTools() to discover available tools, caches tool schemas in memory",
+        "CallTool() looks up which server owns the tool, calls session.CallTool() with CallToolParams",
+        "Returns text content from CallToolResult",
+        "Thread-safe: sync.RWMutex protects server map",
+        "Timeout per tool call configurable (default 30s)",
+        "DisconnectAll() for clean shutdown",
+        "'go build ./...' passes",
+        "Unit tests with in-memory MCP transport"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": "Core MCP client logic. Uses official Go SDK mcp.NewClient() and session.CallTool()."
+    },
+    {
+      "id": "US-MCP-004",
+      "title": "Bridge MCP tools into PicoClaw ToolRegistry",
+      "description": "As a developer, I need MCP-discovered tools registered in PicoClaw's ToolRegistry so the LLM can call them.",
+      "acceptanceCriteria": [
+        "New file pkg/tools/mcp/bridge.go",
+        "RegisterMCPTools(registry, manager) function",
+        "For each MCP tool: creates wrapper implementing PicoClaw's tool interface",
+        "Wrapper converts PicoClaw tool call (name + JSON args) to MCP CallToolParams and back",
+        "Tool names prefixed: mcp_{serverName}_{toolName} to avoid collisions",
+        "Tool descriptions from MCP schema included in PicoClaw context building",
+        "JSON schema from MCP tool formatted into description so LLM knows parameter types",
+        "If MCP server disconnects, its tools are removed from registry",
+        "'go build ./...' passes",
+        "Unit tests with mock tools"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": "Bridges MCP tool format to PicoClaw tool format. Prefix avoids collision with built-in tools."
+    },
+    {
+      "id": "US-MCP-005",
+      "title": "Initialize MCP on gateway and agent startup",
+      "description": "As a developer, I need MCP servers connected when PicoClaw starts so tools are available immediately.",
+      "acceptanceCriteria": [
+        "In cmd/picoclaw/main.go gatewayCmd(): after existing tool registration, read MCP config",
+        "Call MCPManager.Connect() for each enabled server in config",
+        "Call RegisterMCPTools() to add discovered tools to registry",
+        "Startup log: 'MCP: Connected to N servers, M tools registered'",
+        "If an MCP server fails to connect: log warning, continue with other servers",
+        "On gateway shutdown: call MCPManager.DisconnectAll()",
+        "Also wire up for agentCmd() so MCP tools work in one-shot docker exec mode",
+        "'go build ./...' passes"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": "Wiring in main.go. Minimal changes: ~20 lines in gatewayCmd(), ~15 lines in agentCmd()."
+    },
+    {
+      "id": "US-MCP-006",
+      "title": "End-to-end MCP tool usage in agent conversation",
+      "description": "As a user, I want PicoClaw to use MCP tools when relevant to my request.",
+      "acceptanceCriteria": [
+        "Configure filesystem MCP server in config.json (stdio transport, npx @modelcontextprotocol/server-filesystem /tmp/test-dir)",
+        "Create test files in /tmp/test-dir",
+        "Send: 'docker exec picoclaw-gateway picoclaw agent -m \"List files in /tmp/test-dir\"'",
+        "Agent discovers mcp_filesystem_list_directory tool and calls it",
+        "Response includes actual file listing from MCP tool",
+        "Tool usage visible in debug logs (--debug flag)",
+        "Works in both gateway mode (Telegram) and agent mode (docker exec)",
+        "No regression: built-in ReadFile, Exec, WebSearch tools still work",
+        "'go build ./...' passes"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": "Integration test. Proves the full chain: config -> connect -> discover -> call -> response."
+    },
+    {
+      "id": "US-MCP-007",
+      "title": "MCP setup documentation and docker-compose sidecar support",
+      "description": "As a developer, I need docs and optional docker-compose entries for running MCP servers alongside PicoClaw.",
+      "acceptanceCriteria": [
+        "Create services/picoclaw/MCP_SETUP.md with setup guide",
+        "Document stdio transport (PicoClaw launches subprocess — npx, python, etc.)",
+        "Document HTTP transport (connect to running MCP server URL)",
+        "Add commented-out MCP server services in docker-compose.yml as examples",
+        "Document how to add HubSpot, Supabase, or custom MCP servers",
+        "docker compose --profile gateway up -d still works with MCP servers disabled",
+        "Typecheck passes"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": "Documentation + optional compose entries. No code changes."
+    }
+  ]
+}
