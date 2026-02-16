@@ -408,6 +408,9 @@ CREATE TRIGGER handle_new_user_profile_update
 -- 5. FIX EXISTING USERS WITHOUT PROFILES
 -- ===============================================
 
+-- Drop the existing function first to avoid return type conflicts
+DROP FUNCTION IF EXISTS fix_users_without_profiles();
+
 -- Create an idempotent function to fix users who might be stuck without profiles
 CREATE OR REPLACE FUNCTION fix_users_without_profiles()
 RETURNS TABLE(user_id UUID, user_email VARCHAR(255), profile_created BOOLEAN, error_message TEXT) AS $$

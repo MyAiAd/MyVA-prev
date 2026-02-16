@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { Suspense } from 'react'
 import type { Metadata } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
@@ -7,14 +7,15 @@ import { ThemeProvider } from '@/lib/theme'
 import SkipNavigation from '@/components/layout/SkipNavigation'
 import CookieConsent from '@/components/gdpr/CookieConsent'
 import { InstallPrompt } from '@/components/mobile/InstallPrompt'
+import { AnalyticsProvider, AnalyticsScript } from '@/lib/analytics'
 
 const inter = Inter({ subsets: ['latin'] })
 
 export const metadata: Metadata = {
-  title: 'MindShifting - AI-Powered Mindset Transformation',
-  description: 'A revolutionary AI-powered platform for mindset transformation and personal growth',
-  keywords: 'mindset, personal growth, AI, coaching, transformation',
-  authors: [{ name: 'MindShifting' }],
+  title: 'MyVA - Life Wheel & App Builder',
+  description: 'Make better decisions with the Life Wheel Decision Engine, then build apps with AI-powered development tools',
+  keywords: 'life wheel, decision making, app builder, PRD, AI development, Ralphy',
+  authors: [{ name: 'MyVA' }],
   manifest: '/manifest.json',
   viewport: {
     width: 'device-width',
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'MindShifting',
+    title: 'MyVA',
   },
   formatDetection: {
     telephone: false,
@@ -93,17 +94,22 @@ export default function RootLayout({
             `,
           }}
         />
+        <AnalyticsScript />
       </head>
       <body className={inter.className}>
         {/* Version: 2025-12-31 - Community Tags Fix (Migration 048) */}
         <ThemeProvider>
           <AuthProvider>
-            <SkipNavigation />
-            <main id="main-content" className="min-h-screen bg-background text-foreground">
-              {children}
-            </main>
-            <CookieConsent />
-            <InstallPrompt />
+            <Suspense fallback={null}>
+              <AnalyticsProvider>
+                <SkipNavigation />
+                <main id="main-content" className="min-h-screen bg-background text-foreground">
+                  {children}
+                </main>
+                <CookieConsent />
+                <InstallPrompt />
+              </AnalyticsProvider>
+            </Suspense>
           </AuthProvider>
         </ThemeProvider>
       </body>

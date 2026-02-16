@@ -23,16 +23,20 @@ import {
   BarChart3,
   UserPlus,
   Sparkles,
-  MoreHorizontal
+  MoreHorizontal,
+  FolderKanban,
+  Target,
+  CircleDot
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 
 // Main navigation items (matches mobile bottom nav)
 const mainSidebarItems = [
   { icon: Brain, label: 'Home', href: '/dashboard' },
-  { icon: Sparkles, label: 'Shifting', href: '/dashboard/sessions/treatment-v4' },
-  { icon: Users, label: 'Connect', href: '/dashboard/community' },
-  { icon: Settings, label: 'Profile', href: '/dashboard/settings' },
+  { icon: CircleDot, label: 'Life Wheel', href: '/wheels/new' },
+  { icon: Target, label: 'Actions', href: '/actions' },
+  { icon: FolderKanban, label: 'Projects', href: '/projects' },
+  { icon: Settings, label: 'Settings', href: '/dashboard/settings' },
 ];
 
 export default function DashboardLayout({
@@ -56,8 +60,8 @@ export default function DashboardLayout({
   
   const router = useRouter();
 
-  // Determine if we should hide the mobile nav (orb mode on mobile)
-  const isV4TreatmentRoute = pathname?.startsWith('/dashboard/sessions/treatment-v4');
+  // Determine if we should hide the mobile nav
+  const isV4TreatmentRoute = false; // Treatment routes removed
 
   // Save sidebar state to localStorage
   useEffect(() => {
@@ -189,9 +193,9 @@ function SidebarContent({
       {/* Logo and branding - simplified */}
       <div className="flex items-center justify-between h-16 flex-shrink-0 pl-16 pr-4 bg-primary">
         <div className="flex items-center space-x-3">
-          <Image src="/logo.jpg" alt="MindShifting Logo" width={32} height={32} className="h-8 w-8 rounded" />
+          <Image src="/logo.jpg" alt="MyVA Logo" width={32} height={32} className="h-8 w-8 rounded" />
           <div>
-            <h1 className="text-primary-foreground font-semibold">MindShifting</h1>
+            <h1 className="text-primary-foreground font-semibold">MyVA</h1>
           </div>
         </div>
         {/* Theme Dropdown */}

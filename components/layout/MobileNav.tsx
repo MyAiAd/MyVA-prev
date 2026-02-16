@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Home, Sparkles, Users, Settings } from 'lucide-react';
+import { Home, CircleDot, Target, FolderKanban, Settings } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const navItems = [
@@ -12,19 +12,19 @@ const navItems = [
     icon: Home,
   },
   {
-    label: 'Shifting',
-    href: '/dashboard/sessions/treatment-v4',
-    icon: Sparkles,
+    label: 'Wheels',
+    href: '/wheels',
+    icon: CircleDot,
   },
   {
-    label: 'Connect',
-    href: '/dashboard/community',
-    icon: Users,
+    label: 'Actions',
+    href: '/actions',
+    icon: Target,
   },
   {
-    label: 'Profile',
-    href: '/dashboard/settings',
-    icon: Settings,
+    label: 'Projects',
+    href: '/projects',
+    icon: FolderKanban,
   },
 ];
 

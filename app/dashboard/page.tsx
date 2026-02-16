@@ -4,60 +4,30 @@ import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { PullToRefresh } from '@/components/mobile/PullToRefresh';
-import {
-  Brain,
-  Users,
-  Target,
-  TrendingUp,
-  Calendar,
-  Clock,
-  Activity,
-  CheckCircle,
-  X,
-  Play,
-  BookOpen,
-  Zap,
-  Timer,
-  Hash,
-  CalendarDays,
-  Sparkles,
-  ChevronDown
-} from 'lucide-react';
-
-interface MindShiftingStats {
-  activeSessionsCount: number;
-  totalSessionsCount: number;
-  daysActive: number;
-  problemsCleared: number;
-  goalsOptimised: number;
-  negativeExperiencesCleared: number;
-  totalMinutes: number;
-  avgMinutesPerProblem: number;
-}
-
-type TimePeriod = 'week' | 'month' | 'year' | 'custom';
+import { Plus, CircleDot, Calendar, TrendingUp, X, CheckCircle, Heart } from 'lucide-react';
+import { getMyWheels, WheelSummary } from '@/app/actions/getMyWheels';
 
 function DashboardContent() {
-  const { profile, tenant } = useAuth();
+  const { profile } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [showConfirmationBanner, setShowConfirmationBanner] = useState(false);
-  const [timePeriod, setTimePeriod] = useState<TimePeriod>('week');
-  const [showTimePicker, setShowTimePicker] = useState(false);
-  const [stats, setStats] = useState<MindShiftingStats>({
-    activeSessionsCount: 0,
-    totalSessionsCount: 0,
-    daysActive: 0,
-    problemsCleared: 0,
-    goalsOptimised: 0,
-    negativeExperiencesCleared: 0,
-    totalMinutes: 0,
-    avgMinutesPerProblem: 0
-  });
+  const [wheels, setWheels] = useState<WheelSummary[]>([]);
+  const [showReassessmentBanner, setShowReassessmentBanner] = useState(false);
+  const [daysSinceLastWheel, setDaysSinceLastWheel] = useState(0);
+  const [actionStats, setActionStats] = useState<{
+    total: number;
+    completedOnTime: number;
+    completedLate: number;
+    abandoned: number;
+    active: number;
+    completionPercentage: number;
+  } | null>(null);
+  const [encouragements, setEncouragements] = useState<any[]>([]);
 
   // Check for email confirmation success
   useEffect(() => {
@@ -74,118 +44,136 @@ function DashboardContent() {
     }
   }, [searchParams]);
 
-  // Fetch stats based on time period
+  // Fetch wheels
   useEffect(() => {
-    const fetchStats = async () => {
+    const fetchWheels = async () => {
       setLoading(true);
       try {
-        // Calculate days based on time period
-        const days = timePeriod === 'week' ? 7 : timePeriod === 'month' ? 30 : 365;
-        
-        const [sessionsResponse, treatmentResponse] = await Promise.all([
-          fetch(`/api/sessions/stats?days=${days}`),
-          fetch('/api/sessions/treatment')
-        ]);
+        const data = await getMyWheels();
+        setWheels(data);
 
-        const [sessionsData, treatmentData] = await Promise.all([
-          sessionsResponse.json(),
-          treatmentResponse.json()
-        ]);
+        // Check if re-assessment prompt needed
+        if (data.length > 0 && profile?.settings) {
+          const mostRecentWheel = data[0]; // Already sorted newest first
+          const lastWheelDate = new Date(mostRecentWheel.created_at);
+          const now = new Date();
+          const daysSince = Math.floor((now.getTime() - lastWheelDate.getTime()) / (1000 * 60 * 60 * 24));
+          setDaysSinceLastWheel(daysSince);
 
-        // Get stats from the API (now includes new metrics fields)
-        const apiStats = sessionsData.stats || {};
-        
-        // Get treatment sessions for fallback calculation
-        const treatmentSessions = treatmentData.treatmentSessions || [];
-        
-        // Filter sessions by time period
-        const cutoffDate = new Date();
-        cutoffDate.setDate(cutoffDate.getDate() - days);
-        
-        const filteredSessions = treatmentSessions.filter((s: any) => 
-          new Date(s.created_at) >= cutoffDate
-        );
-
-        // Calculate stats - prefer API values, fallback to local calculation
-        const activeCount = apiStats.active_treatment_sessions ?? 
-          filteredSessions.filter((s: any) => s.status === 'active' || s.status === 'paused').length;
-        
-        const totalSessions = apiStats.treatment_sessions ?? filteredSessions.length;
-        
-        // Get unique days where user did mind shifting
-        const uniqueDays = apiStats.unique_days_active ?? new Set(
-          filteredSessions.map((s: any) => new Date(s.created_at).toDateString())
-        ).size;
-
-        // Calculate total minutes
-        const totalMinutes = filteredSessions.reduce((sum: number, s: any) => 
-          sum + (s.duration_minutes || 0), 0
-        );
-
-        // Use API values for new metrics, with fallback calculations
-        const problemsCleared = apiStats.problems_cleared ?? 
-          filteredSessions.reduce((sum: number, s: any) => 
-            sum + (s.problems_count || (s.status === 'completed' ? 1 : 0)), 0
-          );
-        
-        const goalsOptimised = apiStats.goals_optimized ?? 
-          filteredSessions.reduce((sum: number, s: any) => sum + (s.goals_count || 0), 0);
-        
-        const experiencesCleared = apiStats.experiences_cleared ?? 
-          filteredSessions.reduce((sum: number, s: any) => sum + (s.experiences_count || 0), 0);
-        
-        // Average time per problem
-        const avgMinutes = apiStats.avg_minutes_per_problem ?? 
-          (problemsCleared > 0 ? Math.round(totalMinutes / problemsCleared) : 0);
-
-        setStats({
-          activeSessionsCount: activeCount,
-          totalSessionsCount: totalSessions,
-          daysActive: uniqueDays,
-          problemsCleared: problemsCleared,
-          goalsOptimised: goalsOptimised,
-          negativeExperiencesCleared: experiencesCleared,
-          totalMinutes: totalMinutes,
-          avgMinutesPerProblem: avgMinutes
-        });
-
+          // Get reassessment interval from user settings (default 90 days)
+          const reassessmentInterval = profile.settings?.reassessmentInterval || 90;
+          
+          if (daysSince >= reassessmentInterval) {
+            setShowReassessmentBanner(true);
+          }
+        }
       } catch (error) {
-        console.error('Error fetching stats:', error);
+        console.error('Error fetching wheels:', error);
       } finally {
         setLoading(false);
       }
     };
 
     if (profile) {
+      fetchWheels();
+    }
+  }, [profile]);
+
+  // Fetch action plan stats
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const response = await fetch('/api/action-plans');
+        if (!response.ok) return;
+        
+        const data = await response.json();
+        const plans = data.actionPlans || [];
+        
+        const now = new Date();
+        let completedOnTime = 0;
+        let completedLate = 0;
+        let abandoned = 0;
+        let active = 0;
+        
+        plans.forEach((plan: any) => {
+          if (plan.status === 'completed') {
+            const completedDate = new Date(plan.completed_at);
+            const deadline = new Date(plan.deadline);
+            if (completedDate <= deadline) {
+              completedOnTime++;
+            } else {
+              completedLate++;
+            }
+          } else if (plan.status === 'abandoned') {
+            abandoned++;
+          } else if (plan.status === 'pending' || plan.status === 'in_progress') {
+            active++;
+          }
+        });
+        
+        const total = plans.length;
+        const completed = completedOnTime + completedLate;
+        const completionPercentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+        
+        setActionStats({
+          total,
+          completedOnTime,
+          completedLate,
+          abandoned,
+          active,
+          completionPercentage
+        });
+      } catch (error) {
+        console.error('Error fetching action plan stats:', error);
+      }
+    };
+    
+    if (profile) {
       fetchStats();
     }
-  }, [profile, timePeriod]);
+  }, [profile]);
+
+  // Fetch encouragements
+  useEffect(() => {
+    const fetchEncouragements = async () => {
+      try {
+        const response = await fetch('/api/encouragements');
+        if (response.ok) {
+          const data = await response.json();
+          setEncouragements(data.encouragements || []);
+        }
+      } catch (error) {
+        console.error('Error fetching encouragements:', error);
+      }
+    };
+
+    if (profile) {
+      fetchEncouragements();
+    }
+  }, [profile]);
 
   // Pull-to-refresh handler
   const handleRefresh = async () => {
-    setLoading(true);
-    // Re-trigger the effect by toggling time period
-    setTimePeriod(prev => prev);
-    setTimeout(() => setLoading(false), 1000);
+    const data = await getMyWheels();
+    setWheels(data);
   };
 
-  const handleStartShifting = () => {
-    const sessionId = `session-v4-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-    router.push(`/dashboard/sessions/treatment-v4?sessionId=${sessionId}`);
+  const handleStartReassessment = () => {
+    if (wheels.length > 0) {
+      const mostRecentWheel = wheels[0];
+      // Store previous categories in sessionStorage for pre-population
+      sessionStorage.setItem('reassessmentSourceWheelId', mostRecentWheel.id);
+      router.push('/wheels/new/reassess');
+    }
   };
 
-  const timePeriodLabels: Record<TimePeriod, string> = {
-    week: 'This Week',
-    month: 'This Month',
-    year: 'This Year',
-    custom: 'Custom'
-  };
-
-  const formatMinutes = (minutes: number): string => {
-    if (minutes < 60) return `${minutes}m`;
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+  const formatDate = (dateString: string): string => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+    });
   };
 
   return (
@@ -202,7 +190,7 @@ function DashboardContent() {
               </div>
               <div className="flex-1">
                 <h3 className="text-base font-bold text-green-900 dark:text-green-100">
-                  🎉 Welcome to MindShifting!
+                  🎉 Welcome to MyVA!
                 </h3>
                 <p className="text-sm text-green-800 dark:text-green-200">
                   Your email has been verified. You're ready to start!
@@ -219,223 +207,219 @@ function DashboardContent() {
           </div>
         )}
 
-        {/* Header - Compact */}
-        <div className="mb-4">
-          <h1 className="text-xl sm:text-2xl font-bold text-foreground">
-            Welcome back, {profile?.first_name}!
-          </h1>
-        </div>
-
-        {/* Quick Action Buttons - Compact row */}
-        <div className="flex flex-wrap gap-2 sm:gap-3 mb-6">
-          <Button 
-            onClick={handleStartShifting}
-            className="flex-1 sm:flex-none bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-2 px-4 sm:px-6"
-          >
-            <Play className="h-4 w-4 mr-2" />
-            START SHIFTING
-          </Button>
-          
-          <Button 
-            variant="outline"
-            onClick={() => router.push('/dashboard/tutorials')}
-            className="flex-1 sm:flex-none py-2 px-4 sm:px-6"
-          >
-            <BookOpen className="h-4 w-4 mr-2" />
-            TUTORIALS
-          </Button>
-          
-          <Button 
-            variant="outline"
-            onClick={() => router.push('/dashboard/community')}
-            className="flex-1 sm:flex-none py-2 px-4 sm:px-6"
-          >
-            <Users className="h-4 w-4 mr-2" />
-            CONNECT
-          </Button>
-        </div>
-
-        {/* Time Period Selector */}
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-foreground">Your Progress</h2>
-          <div className="relative">
-            <button
-              onClick={() => setShowTimePicker(!showTimePicker)}
-              className="flex items-center gap-2 px-3 py-1.5 text-sm font-medium bg-secondary hover:bg-secondary/80 rounded-lg transition-colors"
-            >
-              <CalendarDays className="h-4 w-4" />
-              {timePeriodLabels[timePeriod]}
-              <ChevronDown className={`h-4 w-4 transition-transform ${showTimePicker ? 'rotate-180' : ''}`} />
-            </button>
-            
-            {showTimePicker && (
-              <>
-                <div 
-                  className="fixed inset-0 z-10" 
-                  onClick={() => setShowTimePicker(false)}
-                />
-                <div className="absolute right-0 top-full mt-1 bg-card border border-border rounded-lg shadow-lg z-20 py-1 min-w-[140px]">
-                  {(['week', 'month', 'year'] as TimePeriod[]).map((period) => (
-                    <button
-                      key={period}
-                      onClick={() => {
-                        setTimePeriod(period);
-                        setShowTimePicker(false);
-                      }}
-                      className={`w-full text-left px-4 py-2 text-sm hover:bg-accent transition-colors ${
-                        timePeriod === period ? 'bg-accent font-medium' : ''
-                      }`}
-                    >
-                      {timePeriodLabels[period]}
-                    </button>
-                  ))}
+        {/* Re-assessment Prompt Banner */}
+        {showReassessmentBanner && (
+          <div className="mb-4 animate-in slide-in-from-top duration-500">
+            <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/30 border-2 border-blue-500 dark:border-blue-600 rounded-xl p-4 shadow-lg">
+              <div className="flex items-start gap-3">
+                <div className="flex-shrink-0">
+                  <div className="w-10 h-10 bg-blue-500 dark:bg-blue-600 rounded-full flex items-center justify-center">
+                    <Calendar className="h-5 w-5 text-white" />
+                  </div>
                 </div>
-              </>
-            )}
+                <div className="flex-1">
+                  <h3 className="text-base font-bold text-blue-900 dark:text-blue-100">
+                    Time for a Fresh Assessment?
+                  </h3>
+                  <p className="text-sm text-blue-800 dark:text-blue-200 mb-3">
+                    It's been {daysSinceLastWheel} days since your last wheel. Ready for a fresh one?
+                  </p>
+                  <button
+                    onClick={handleStartReassessment}
+                    className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-sm font-medium transition-colors"
+                  >
+                    Start Re-assessment
+                  </button>
+                </div>
+                <button
+                  onClick={() => setShowReassessmentBanner(false)}
+                  className="flex-shrink-0 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+                  aria-label="Dismiss banner"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
           </div>
+        )}
+
+        {/* Header */}
+        <div className="mb-6">
+          <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-2">
+            My Wheels
+          </h1>
+          <p className="text-muted-foreground">
+            Track your life balance and make better decisions
+          </p>
         </div>
 
-        {/* Stats Grid - 2x4 on desktop, 2x4 on mobile */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {loading ? (
-            // Loading skeleton
-            Array.from({ length: 8 }).map((_, i) => (
-              <Card key={i} className="p-3 sm:p-4">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-secondary rounded-lg">
-                    <div className="h-5 w-5 bg-secondary animate-pulse rounded"></div>
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="h-6 bg-secondary rounded animate-pulse mb-1"></div>
-                    <div className="h-3 bg-secondary rounded animate-pulse w-2/3"></div>
-                  </div>
+        {/* Encouragements */}
+        {encouragements.length > 0 && (
+          <Card className="mb-6 p-6 border-pink-200 dark:border-pink-800">
+            <div className="flex items-center gap-2 mb-4">
+              <Heart className="h-5 w-5 text-pink-500" />
+              <h2 className="text-lg font-semibold text-foreground">
+                Encouragements from Your Partners
+              </h2>
+            </div>
+            <div className="space-y-3">
+              {encouragements.slice(0, 3).map((enc: any) => (
+                <div key={enc.id} className="p-4 bg-pink-50 dark:bg-pink-900/20 rounded-lg">
+                  <p className="text-sm text-foreground mb-2">&ldquo;{enc.message}&rdquo;</p>
+                  <p className="text-xs text-muted-foreground">
+                    — {enc.accountability_partner?.partner?.display_name || enc.accountability_partner?.partner?.email}
+                    {' • '}
+                    {new Date(enc.created_at).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </p>
                 </div>
-              </Card>
-            ))
-          ) : (
-            <>
-              {/* Active Sessions */}
-              <Card className="p-3 sm:p-4 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-yellow-100 dark:bg-yellow-900/30 rounded-lg">
-                    <Activity className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xl sm:text-2xl font-bold text-foreground">{stats.activeSessionsCount}</p>
-                    <p className="text-xs text-muted-foreground truncate">Active Sessions</p>
-                  </div>
-                </div>
-              </Card>
+              ))}
+            </div>
+          </Card>
+        )}
 
-              {/* Total Sessions */}
-              <Card className="p-3 sm:p-4 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-blue-100 dark:bg-blue-900/30 rounded-lg">
-                    <Brain className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xl sm:text-2xl font-bold text-foreground">{stats.totalSessionsCount}</p>
-                    <p className="text-xs text-muted-foreground truncate">Mind Shifting Sessions</p>
-                  </div>
-                </div>
-              </Card>
+        {/* Action Plan Summary Stats */}
+        {actionStats && actionStats.total > 0 && (
+          <Card className="mb-6 p-6">
+            <h2 className="text-lg font-semibold text-foreground mb-4">
+              Action Plan Progress
+            </h2>
+            
+            <div className="mb-4">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-sm text-muted-foreground">Completion Rate</span>
+                <span className="text-2xl font-bold text-primary">
+                  {actionStats.completionPercentage}%
+                </span>
+              </div>
+              <div className="w-full bg-gray-200 rounded-full h-2">
+                <div 
+                  className="bg-primary h-2 rounded-full transition-all duration-500"
+                  style={{ width: `${actionStats.completionPercentage}%` }}
+                />
+              </div>
+            </div>
 
-              {/* Days Active */}
-              <Card className="p-3 sm:p-4 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-green-100 dark:bg-green-900/30 rounded-lg">
-                    <Calendar className="h-5 w-5 text-green-600 dark:text-green-400" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xl sm:text-2xl font-bold text-foreground">{stats.daysActive}</p>
-                    <p className="text-xs text-muted-foreground truncate">Days Active</p>
-                  </div>
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 text-center">
+              <div>
+                <div className="text-2xl font-bold text-foreground">
+                  {actionStats.total}
                 </div>
-              </Card>
+                <div className="text-xs text-muted-foreground">Total</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-green-600">
+                  {actionStats.completedOnTime}
+                </div>
+                <div className="text-xs text-muted-foreground">On Time</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-yellow-600">
+                  {actionStats.completedLate}
+                </div>
+                <div className="text-xs text-muted-foreground">Late</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-gray-600">
+                  {actionStats.abandoned}
+                </div>
+                <div className="text-xs text-muted-foreground">Abandoned</div>
+              </div>
+              <div>
+                <div className="text-2xl font-bold text-blue-600">
+                  {actionStats.active}
+                </div>
+                <div className="text-xs text-muted-foreground">Active</div>
+              </div>
+            </div>
+          </Card>
+        )}
 
-              {/* Problems Cleared */}
-              <Card className="p-3 sm:p-4 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-purple-100 dark:bg-purple-900/30 rounded-lg">
-                    <CheckCircle className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xl sm:text-2xl font-bold text-foreground">{stats.problemsCleared}</p>
-                    <p className="text-xs text-muted-foreground truncate">Problems Cleared</p>
-                  </div>
-                </div>
-              </Card>
-
-              {/* Goals Optimised */}
-              <Card className="p-3 sm:p-4 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-indigo-100 dark:bg-indigo-900/30 rounded-lg">
-                    <Target className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xl sm:text-2xl font-bold text-foreground">{stats.goalsOptimised}</p>
-                    <p className="text-xs text-muted-foreground truncate">Goals Optimised</p>
-                  </div>
-                </div>
-              </Card>
-
-              {/* Negative Experiences Cleared */}
-              <Card className="p-3 sm:p-4 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-rose-100 dark:bg-rose-900/30 rounded-lg">
-                    <Sparkles className="h-5 w-5 text-rose-600 dark:text-rose-400" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xl sm:text-2xl font-bold text-foreground">{stats.negativeExperiencesCleared}</p>
-                    <p className="text-xs text-muted-foreground truncate">Experiences Cleared</p>
-                  </div>
-                </div>
-              </Card>
-
-              {/* Total Time */}
-              <Card className="p-3 sm:p-4 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-cyan-100 dark:bg-cyan-900/30 rounded-lg">
-                    <Clock className="h-5 w-5 text-cyan-600 dark:text-cyan-400" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xl sm:text-2xl font-bold text-foreground">{formatMinutes(stats.totalMinutes)}</p>
-                    <p className="text-xs text-muted-foreground truncate">Total Time</p>
-                  </div>
-                </div>
-              </Card>
-
-              {/* Average Time per Problem */}
-              <Card className="p-3 sm:p-4 hover:shadow-md transition-shadow">
-                <div className="flex items-center gap-3">
-                  <div className="p-2 bg-orange-100 dark:bg-orange-900/30 rounded-lg">
-                    <Timer className="h-5 w-5 text-orange-600 dark:text-orange-400" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xl sm:text-2xl font-bold text-foreground">{formatMinutes(stats.avgMinutesPerProblem)}</p>
-                    <p className="text-xs text-muted-foreground truncate">Avg per Problem</p>
-                  </div>
-                </div>
-              </Card>
-            </>
-          )}
+        {/* Create New Wheel Button */}
+        <div className="mb-6">
+          <Button 
+            onClick={() => router.push('/wheels/new')}
+            className="w-full sm:w-auto gap-2"
+          >
+            <Plus className="h-4 w-4" />
+            Create New Wheel
+          </Button>
         </div>
 
-        {/* Motivational message when no stats */}
-        {!loading && stats.totalSessionsCount === 0 && (
-          <Card className="mt-6 p-6 text-center bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
-            <Brain className="h-12 w-12 mx-auto mb-4 text-primary" />
-            <h3 className="text-lg font-semibold text-foreground mb-2">
-              Ready to Start Your Journey?
+        {/* Wheels List */}
+        {loading ? (
+          // Loading skeleton
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Card key={i} className="p-6">
+                <div className="animate-pulse space-y-3">
+                  <div className="h-6 bg-muted rounded w-3/4"></div>
+                  <div className="h-4 bg-muted rounded w-1/2"></div>
+                  <div className="h-32 bg-muted rounded"></div>
+                  <div className="flex gap-4">
+                    <div className="h-4 bg-muted rounded w-1/3"></div>
+                    <div className="h-4 bg-muted rounded w-1/3"></div>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        ) : wheels.length === 0 ? (
+          // Empty state
+          <Card className="p-12 text-center bg-muted/30">
+            <CircleDot className="h-16 w-16 mx-auto mb-4 text-muted-foreground" />
+            <h3 className="text-xl font-semibold text-foreground mb-2">
+              No wheels yet
             </h3>
-            <p className="text-muted-foreground mb-4 max-w-md mx-auto">
-              Begin your first Mind Shifting session to clear problems and unlock your potential.
+            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
+              Create your first Life Wheel to start tracking your life balance and making better decisions.
             </p>
-            <Button onClick={handleStartShifting} size="lg">
-              <Play className="h-5 w-5 mr-2" />
-              Start Your First Session
+            <Button onClick={() => router.push('/wheels/new')} size="lg" className="gap-2">
+              <Plus className="h-5 w-5" />
+              Create Your First Wheel
             </Button>
           </Card>
+        ) : (
+          // Wheels grid
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {wheels.map((wheel) => (
+              <Link key={wheel.id} href={`/wheels/${wheel.id}`}>
+                <Card className="p-6 hover:shadow-lg transition-shadow cursor-pointer group">
+                  <div className="space-y-4">
+                    {/* Title */}
+                    <div>
+                      <h3 className="font-semibold text-lg text-foreground group-hover:text-primary transition-colors line-clamp-2">
+                        {wheel.title}
+                      </h3>
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                        <Calendar className="h-3 w-3" />
+                        <span>{formatDate(wheel.created_at)}</span>
+                      </div>
+                    </div>
+
+                    {/* Mini wheel thumbnail placeholder */}
+                    <div className="aspect-square bg-gradient-to-br from-primary/10 to-primary/5 rounded-lg flex items-center justify-center">
+                      <CircleDot className="h-12 w-12 text-primary/40" />
+                    </div>
+
+                    {/* Stats */}
+                    <div className="flex items-center justify-between text-sm">
+                      <div className="flex items-center gap-1 text-muted-foreground">
+                        <CircleDot className="h-4 w-4" />
+                        <span>{wheel.categoryCount} categories</span>
+                      </div>
+                      <div className="flex items-center gap-1 font-semibold text-foreground">
+                        <TrendingUp className="h-4 w-4" />
+                        <span>{wheel.averageRating.toFixed(1)}/10</span>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              </Link>
+            ))}
+          </div>
         )}
       </div>
     </PullToRefresh>
@@ -456,3 +440,4 @@ export default function DashboardPage() {
     </Suspense>
   );
 }
+

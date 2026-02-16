@@ -188,7 +188,7 @@ function AuthPageContent() {
             {isSignUp ? 'Create your account' : 'Sign in to your account'}
           </h2>
           <p className="mt-2 text-center text-sm text-muted-foreground">
-                          {isSignUp ? 'Start your mindset transformation journey' : 'Welcome back to MindShifting'}
+                          {isSignUp ? 'Start building better apps today' : 'Welcome back to MyVA'}
           </p>
         </div>
 

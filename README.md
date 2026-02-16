@@ -1,297 +1,256 @@
-# MindShifting
+# MyVA Platform
 
-A revolutionary AI-powered progressive web app for mindset transformation and personal growth. Built mobile-first with a native app-like experience.
+A comprehensive platform combining the Life Wheel Decision Engine with a complete application building system. Build better apps by understanding what truly matters to you.
 
 ## Overview
 
-MindShifting is designed to help users transform their mindset, overcome limiting beliefs, and achieve personal growth through AI-powered insights and personalized coaching. The platform is now a fully-featured PWA with offline support, touch gestures, and accessibility-first design.
+MyVA helps you:
+1. **Decide what to build** - Use the Life Wheel Decision Engine to identify meaningful problems
+2. **Build it fast** - Use the PRD editor and Ralphy build system to go from idea to code
+3. **Stay accountable** - Track action plans and progress with built-in accountability features
 
-## ✨ Mobile-First Features
+## Architecture
 
-### Progressive Web App (PWA)
-- 📲 **Installable** - Add to home screen on iOS and Android
-- 🔄 **Offline Support** - Works without internet connection
-- ⚡ **Fast Loading** - Optimized for 90+ Lighthouse performance score
-- 💾 **Smart Caching** - Service worker with intelligent caching strategies
-- 🔔 **App Shortcuts** - Quick actions from home screen icon
-
-### Touch & Gestures
-- 👆 **Pull-to-Refresh** - iOS-style reload with rubber-band physics
-- 👈 **Swipe Actions** - Swipe cards to delete, archive, or favorite
-- 📊 **Bottom Sheets** - Drag to different heights, dismiss with swipe
-- � **Pinch Zoom** - Images and charts with two-finger zoom
-- ⏱️ **Long Press** - Context menus on tap-and-hold
-- 📳 **Haptic Feedback** - iOS-style vibrations for all interactions
-
-### Mobile UI/UX
-- 🎨 **Dark Mode** - Flicker-free theme switching with system detection
-- 🔘 **Bottom Navigation** - Thumb-friendly navigation bar
-- ✏️ **Smart Forms** - Native inputs with mobile keyboards
-- 🎯 **Touch Targets** - Minimum 44×44px tap areas
-- 📱 **Safe Areas** - Notch and home indicator support
-- 🎭 **Action Sheets** - iOS-style bottom action menus
-- 🍞 **Toast Notifications** - Context-aware feedback system
-
-### Accessibility
-- ♿ **WCAG 2.1 AA** - Fully compliant accessibility
-- 🎤 **Screen Readers** - VoiceOver & TalkBack tested
-- ⌨️ **Keyboard Navigation** - Complete keyboard support
-- 🎨 **Color Contrast** - 4.5:1 minimum ratios
-- 🔍 **Focus Management** - Skip links and focus traps
-- 📢 **ARIA** - Comprehensive ARIA attributes
-
-### Performance
-- 🚀 **90+ Lighthouse Score** - Performance optimized
-- 🖼️ **Image Optimization** - Next.js Image with WebP/AVIF
-- 📦 **Code Splitting** - Lazy loading for heavy components
-- 🎯 **Core Web Vitals** - LCP < 2.5s, CLS < 0.1, FCP < 1.8s
-- 💨 **Fast Refresh** - Instant HMR in development
-
-## Core Features
-
-- �🧠 AI-powered mindset analysis
-- 📊 Personal growth tracking  
-- 🎯 Goal setting and achievement
-- 💡 Personalized recommendations
-- 🔐 Secure user authentication
-- 🌐 Works on all devices (375px to 1920px+)
+```
+┌─────────────────────────────────────────────────────────────┐
+│                       MyVA Platform                         │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│  ┌──────────────────────┐  ┌──────────────────────────┐   │
+│  │  Life Wheel Engine   │  │   MyVA Platform          │   │
+│  ├──────────────────────┤  ├──────────────────────────┤   │
+│  │ • Category Input     │  │ • Projects Dashboard     │   │
+│  │ • Rating System      │  │ • PRD Editor             │   │
+│  │ • Wheel Viz          │  │ • GitHub Integration     │   │
+│  │ • Drill-down         │  │ • PicoClaw Agent Chat    │   │
+│  │ • Action Plans       │  │ • Ralphy Build Queue     │   │
+│  │ • Templates          │  │ • Build Progress View    │   │
+│  └──────────────────────┘  └──────────────────────────┘   │
+│                                                             │
+├─────────────────────────────────────────────────────────────┤
+│                    Core Infrastructure                      │
+├─────────────────────────────────────────────────────────────┤
+│  • Next.js 14 (App Router)     • Supabase (Auth + DB)     │
+│  • TypeScript                   • Row-Level Security       │
+│  • Tailwind CSS                 • Supabase Vault           │
+│  • PWA (next-pwa)               • Push Notifications       │
+├─────────────────────────────────────────────────────────────┤
+│                   Docker Services (Hetzner)                 │
+├─────────────────────────────────────────────────────────────┤
+│  • Redis (job queue + cache)   • PicoClaw (AI agent)      │
+│  • Whisper (speech-to-text)    • Ralphy (build system)    │
+│  • Kokoro (text-to-speech)     • Nginx (reverse proxy)    │
+└─────────────────────────────────────────────────────────────┘
+```
 
 ## Tech Stack
 
 ### Frontend
-- **Framework**: Next.js 14+ (App Router)
+- **Framework**: Next.js 14 (App Router)
 - **Language**: TypeScript
-- **Styling**: Tailwind CSS 3.4+ (mobile-first)
-- **PWA**: next-pwa 5.6.0 with Workbox
-- **Icons**: Lucide React
-- **Components**: Radix UI (accessible primitives)
+- **Styling**: Tailwind CSS
+- **UI Components**: Radix UI
+- **Charts**: D3.js / SVG for wheel visualization
+- **PWA**: next-pwa with service worker
 
 ### Backend
-- **Database**: Supabase (PostgreSQL)
-- **Auth**: Supabase Auth
-- **Storage**: Supabase Storage
-- **API**: Next.js API Routes
+- **Database**: Supabase (PostgreSQL with RLS)
+- **Auth**: Supabase Auth (email/password + OAuth)
+- **Storage**: Supabase Storage (build artifacts)
+- **Secrets**: Supabase Vault (encrypted API keys)
+- **API**: Next.js API routes
 
-### Mobile Enhancements
-- **Gestures**: Custom touch event handlers
-- **Haptics**: Vibration API (iOS patterns)
-- **Accessibility**: focus-trap-react
-- **Forms**: Custom validation hooks
+### Docker Services
+- **Redis**: Job queue and caching layer
+- **Whisper**: Self-hosted speech-to-text (faster-whisper)
+- **Kokoro**: Text-to-speech engine
+- **PicoClaw**: Go-based AI agent with tool calling
+- **Ralphy**: Autonomous build system in isolated containers
+- **Nginx**: Reverse proxy with SSL and rate limiting
 
-### Quality & Testing
-- **Performance**: Lighthouse CI
-- **Accessibility**: axe DevTools, VoiceOver, TalkBack
-- **Device Testing**: BrowserStack, Chrome DevTools
-- **Code Quality**: TypeScript, ESLint
+### Infrastructure
+- **Hosting**: Hetzner VPS (Docker Compose)
+- **CDN**: Cloudflare
+- **SSL**: Cloudflare origin certificates
+- **Monitoring**: Self-hosted analytics (Umami/Plausible CE)
 
-### Deployment
-- **Hosting**: Vercel
-- **CDN**: Vercel Edge Network
-- **Analytics**: Vercel Analytics
-- **Monitoring**: Core Web Vitals (RUM)
+## Repository Links
+
+- **Main Platform**: [github.com/MyAiAd/MyVA](https://github.com/MyAiAd/MyVA)
+- **PicoClaw Agent**: [github.com/MyAiAd/PicoClaw](https://github.com/MyAiAd/PicoClaw)
+- **Ralphy Build System**: [github.com/MyAiAd/Ralphy](https://github.com/MyAiAd/Ralphy)
 
 ## Getting Started
 
 ### Prerequisites
 
-- Node.js (v18 or higher)
-- npm or yarn
-- Git
+- Node.js 18+
+- Docker and Docker Compose (for local services)
+- Supabase account (or self-hosted Supabase)
+- OpenRouter API key (for AI features)
 
-### Installation
+### Local Development Setup
 
-1. Clone the repository:
+1. **Clone the repository**
 ```bash
-git clone https://github.com/MyAiAd/MindShift.git
-cd MindShift
+git clone https://github.com/MyAiAd/MyVA.git
+cd MyVA
 ```
 
-2. Install dependencies:
+2. **Install dependencies**
 ```bash
 npm install
 ```
 
-3. Set up environment variables:
+3. **Set up environment variables**
 ```bash
 cp .env.example .env.local
-# Edit .env.local with your actual values
 ```
 
-4. Run the development server:
+Edit `.env.local` with your credentials:
+```env
+# Supabase
+NEXT_PUBLIC_SUPABASE_URL=your-project-url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-key
+
+# Docker Services (local)
+WHISPER_SERVICE_URL=http://localhost:8000
+KOKORO_SERVICE_URL=http://localhost:8001
+PICOCLAW_SERVICE_URL=http://localhost:8002
+
+# Redis
+REDIS_URL=redis://localhost:6379
+
+# Optional: Analytics
+NEXT_PUBLIC_ANALYTICS_URL=http://localhost:3001
+```
+
+4. **Run Docker services**
+```bash
+docker-compose up -d
+```
+
+5. **Run database migrations**
+```bash
+npm run db:push
+```
+
+6. **Start the development server**
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) to see the app.
 
-### Testing on Mobile Devices
+### First-Time Setup
 
-#### iOS (Safari)
-1. Find your local IP: `ipconfig getifaddr en0` (macOS)
-2. Access `http://YOUR_IP:3000` on iPhone
-3. Test PWA: Share → Add to Home Screen
-4. Test gestures: Pull-to-refresh, swipe, bottom sheets
+1. Register a new account at `/register`
+2. Add your OpenRouter API key in Settings > Voice & AI Utilities
+3. Test the connection
+4. Start creating your first Life Wheel!
 
-#### Android (Chrome)
-1. Find your local IP: `ipconfig getifaddr en0` (macOS) or `hostname -I` (Linux)
-2. Access `http://YOUR_IP:3000` on Android
-3. Test PWA: Chrome menu → Install app
-4. Test gestures and haptics
+## Key Features
 
-#### Device Emulation (Quick Testing)
-1. Open Chrome DevTools (F12)
-2. Toggle device toolbar (Ctrl+Shift+M)
-3. Select device (iPhone 14, Pixel 7, etc.)
-4. Test responsive layouts and touch events
+### Life Wheel Decision Engine
+- **Category Definition**: Add 3-12 categories representing life areas
+- **Happiness Rating**: Rate satisfaction (not skill) from 1-10
+- **Visual Wheel**: See your balance at a glance
+- **Drill-Down**: Break categories into sub-categories for deeper insight
+- **Action Plans**: Commit to +1 improvements with deadlines
+- **Templates**: Start from system templates or create your own
+- **Trends**: Track category ratings over time
+- **Accountability**: Share progress with partners
 
-## Environment Variables
+### MyVA Platform (App Builder)
+- **Projects**: Manage multiple app-building projects
+- **PRD Editor**: Markdown editor with preview
+- **AI Brainstorming**: Generate PRD from voice or text descriptions
+- **GitHub Integration**: OAuth connection for auto-commits
+- **Ralphy Integration**: Queue builds and track progress
+- **PicoClaw Chat**: AI agent for project guidance
+- **Voice Mode**: Continuous voice conversation with VAD
 
-See `vercel-environment-variables.txt` for a complete list of environment variables needed for deployment.
+### Voice & AI Utilities
+- **Speech-to-Text**: Self-hosted Whisper (faster than cloud APIs)
+- **Text-to-Speech**: Kokoro TTS with natural voices
+- **Voice Input**: Microphone buttons on all text inputs
+- **Continuous Voice Mode**: Hands-free conversations with VAD
 
-### Required Variables:
-- `NEXT_PUBLIC_SUPABASE_URL` - Your Supabase project URL
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY` - Your Supabase anon key
-- `SUPABASE_SERVICE_ROLE_KEY` - Your Supabase service role key
+### Privacy & Security
+- **Row-Level Security**: Every user sees only their data
+- **Encrypted Secrets**: API keys stored in Supabase Vault
+- **GDPR Compliant**: Data export, deletion with 7-day grace
+- **No Tracking**: Self-hosted analytics, no third-party cookies
+- **OAuth Support**: Google, Apple, GitHub
 
-## 📖 Documentation
+## Project Structure
 
-### Mobile PWA Documentation
-- **[MOBILE_FEATURES.md](./MOBILE_FEATURES.md)** - Complete feature catalog with metrics
-- **[GESTURES.md](./GESTURES.md)** - Touch gesture interactions reference
-- **[MOBILE_FORM_COMPONENTS.md](./MOBILE_FORM_COMPONENTS.md)** - Form system guide
-- **[ACCESSIBILITY_TESTING_GUIDE.md](./ACCESSIBILITY_TESTING_GUIDE.md)** - A11y procedures
-- **[CROSS_DEVICE_TESTING.md](./CROSS_DEVICE_TESTING.md)** - Device testing matrix
-- **[LIGHTHOUSE_AUDIT_GUIDE.md](./LIGHTHOUSE_AUDIT_GUIDE.md)** - Performance auditing
+```
+MyVA/
+├── app/                    # Next.js App Router
+│   ├── api/               # API routes
+│   ├── dashboard/         # Main app pages
+│   └── (auth)/            # Auth pages (login, register)
+├── components/            # React components
+│   ├── ui/               # Base UI components
+│   ├── layout/           # Layout components
+│   ├── auth/             # Auth components
+│   └── voice/            # Voice components
+├── lib/                   # Utility functions
+│   ├── database.ts       # Supabase client
+│   ├── auth.ts           # Auth helpers
+│   └── config.ts         # Config utilities
+├── services/              # External services
+│   ├── picoclaw/         # PicoClaw agent service
+│   └── ralphy/           # Ralphy build system
+├── supabase/
+│   └── migrations/       # Database migrations
+├── public/               # Static assets
+│   ├── vad/              # VAD model files
+│   └── manifest.json     # PWA manifest
+└── docker-compose.yml    # Local services stack
+```
 
-### Setup Guides
-- **[ENVIRONMENT_SETUP.md](./ENVIRONMENT_SETUP.md)** - Environment configuration
-- **[PRODUCTION_SETUP.md](./PRODUCTION_SETUP.md)** - Production deployment
-- **[STRIPE_SETUP_GUIDE.md](./STRIPE_SETUP_GUIDE.md)** - Payment integration
+## Development Scripts
 
-### Architecture
-- **[ARCHITECTURE_ANALYSIS.md](./ARCHITECTURE_ANALYSIS.md)** - System architecture
-- **[SECURITY.md](./SECURITY.md)** - Security best practices
+```bash
+npm run dev          # Start dev server
+npm run build        # Build for production
+npm run start        # Start production server
+npm run type-check   # Run TypeScript checks
+npm run lint         # Run ESLint
+npm run db:push      # Push Supabase migrations
+```
 
 ## Deployment
 
-### Vercel Deployment (Recommended)
+See [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) for full deployment instructions to Hetzner VPS with Docker Compose.
 
-1. Push your code to GitHub
-2. Connect your repository to Vercel
-3. Set environment variables in Vercel dashboard
-4. Deploy!
-
-### PWA Deployment Checklist
-- [ ] Update `public/manifest.json` with production URLs
-- [ ] Generate PWA icons (192×192, 512×512, apple-touch-icon)
-- [ ] Configure service worker caching strategies
-- [ ] Test PWA installation on iOS and Android
-- [ ] Run Lighthouse audit (target 90+)
-- [ ] Verify offline functionality
-- [ ] Check Core Web Vitals in production
-- [ ] Enable HTTPS (required for PWA)
-- [ ] Test on real devices (iPhone, Android)
-
-### Post-Deployment Monitoring
-```bash
-# Install Lighthouse CI
-npm install -g @lhci/cli
-
-# Run audit
-lhci autorun --upload.target=temporary-public-storage
-```
-
-Monitor Core Web Vitals:
-- **LCP**: < 2.5s (Largest Contentful Paint)
-- **FID**: < 100ms (First Input Delay)
-- **CLS**: < 0.1 (Cumulative Layout Shift)
+Quick steps:
+1. Provision Hetzner VPS (4 CPU, 16GB RAM minimum)
+2. Install Docker and Docker Compose
+3. Configure Cloudflare DNS and SSL
+4. Clone repo and set environment variables
+5. Run `./scripts/deploy.sh`
+6. Configure Nginx reverse proxy
+7. Run database migrations
+8. Verify health checks
 
 ## Contributing
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+We welcome contributions! Please see [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+MIT License - see [LICENSE](LICENSE) file for details.
 
 ## Support
 
-For support, email support@myai.com or join our Slack channel.
-
-## Browser Support
-
-### Supported Browsers
-- **iOS**: Safari 15+, Chrome iOS, Firefox iOS, Edge iOS
-- **Android**: Chrome 90+, Firefox 90+, Samsung Internet, Edge
-- **Desktop**: Chrome, Firefox, Safari 15+, Edge (Chromium)
-
-### PWA Support
-- iOS 15+ (Safari only for installation)
-- Android 5+ (Chrome, Samsung Internet)
-- Desktop: Chrome, Edge (Chromium)
-
-## Performance Metrics
-
-### Target Lighthouse Scores
-- **Performance**: 90+ 🎯
-- **Accessibility**: 95+ ♿
-- **Best Practices**: 95+ ✅
-- **SEO**: 95+ 🔍
-- **PWA**: Pass 📱
-
-### Core Web Vitals
-- **First Contentful Paint (FCP)**: < 1.8s
-- **Largest Contentful Paint (LCP)**: < 2.5s
-- **Total Blocking Time (TBT)**: < 200ms
-- **Cumulative Layout Shift (CLS)**: < 0.1
-- **Speed Index**: < 3.4s
-
-## Accessibility Compliance
-
-- **WCAG 2.1 Level AA** compliant
-- Screen reader tested (VoiceOver, TalkBack, NVDA)
-- Keyboard navigable (all features accessible via keyboard)
-- Color contrast ratios meet 4.5:1 minimum
-- Focus indicators visible and clear
-- ARIA attributes throughout
-- Skip navigation links
-- Alt text for all images
-
-## Roadmap
-
-### ✅ Completed (Mobile-First Transformation)
-- [x] Progressive Web App (installable, offline)
-- [x] Mobile-first responsive design
-- [x] Touch gestures (pull-to-refresh, swipe, drag)
-- [x] Haptic feedback system
-- [x] Dark mode (flicker-free)
-- [x] Accessibility (WCAG 2.1 AA)
-- [x] Performance optimization (90+ Lighthouse)
-- [x] Form components (mobile-optimized)
-- [x] Bottom sheets and action sheets
-- [x] Toast notification system
-
-### 🚧 In Progress
-- [ ] Push notifications for appointments
-- [ ] Background sync for offline actions
-- [ ] Advanced AI models integration
-
-### 📋 Planned
-- [ ] Web Share API for social sharing
-- [ ] Camera access for profile photos
-- [ ] Biometric authentication (Face ID, Touch ID)
-- [ ] Payment Request API integration
-- [ ] Contact Picker API
-- [ ] Voice recording for journal entries
-- [ ] Geolocation for location-based content
-- [ ] Community features
-- [ ] Progress tracking and analytics
-- [ ] Personalized coaching recommendations
+For issues and questions:
+- GitHub Issues: [github.com/MyAiAd/MyVA/issues](https://github.com/MyAiAd/MyVA/issues)
+- Email: support@myva.app
 
 ---
 
-Built with ❤️ by [MyAi](https://MyAi.ad) # 2FA System Ready - Sat Jul 19 07:44:35 PM WEST 2025
+**MyVA** - Make better decisions. Build better apps. Live a better life.

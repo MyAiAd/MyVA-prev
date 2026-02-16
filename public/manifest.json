@@ -1,7 +1,7 @@
 {
-  "name": "MindShifting - Personal Growth & Coaching",
-  "short_name": "MindShifting",
-  "description": "Transform your mindset with guided coaching sessions, goal tracking, and personalized treatment programs.",
+  "name": "MyVA - Life Wheel & App Builder",
+  "short_name": "MyVA",
+  "description": "Make better decisions with the Life Wheel, then build apps with AI-powered development tools.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -37,14 +37,14 @@
       "sizes": "390x844",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Dashboard overview with stats and activities"
+      "label": "Dashboard with Life Wheel and projects"
     },
     {
-      "src": "/screenshots/treatments-mobile.png",
+      "src": "/screenshots/life-wheel-mobile.png",
       "sizes": "390x844",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Browse coaching treatments and sessions"
+      "label": "Life Wheel visualization and ratings"
     }
   ],
   "shortcuts": [
@@ -61,10 +61,10 @@
       ]
     },
     {
-      "name": "Start Session",
-      "short_name": "Session",
-      "description": "Begin a new coaching session",
-      "url": "/dashboard/treatments",
+      "name": "Life Wheel",
+      "short_name": "Wheel",
+      "description": "View your Life Wheel",
+      "url": "/dashboard/life-wheel",
       "icons": [
         {
           "src": "/icon-192x192.png",

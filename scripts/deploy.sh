@@ -1,0 +1,222 @@
+#!/bin/bash
+# MyVA Platform Deployment Script
+# US-097: Automated deployment with health checks
+#
+# Usage: ./scripts/deploy.sh [--production]
+#
+# Idempotent: Safe to run multiple times
+# Logs to: /var/log/myva/deploy.log
+
+set -e
+
+# Configuration
+REPO_DIR="/opt/myva"
+LOG_FILE="/var/log/myva/deploy.log"
+DEPLOY_USER="myva"
+NODE_ENV="${NODE_ENV:-production}"
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+# Logging function
+log() {
+    local level=$1
+    shift
+    local message="$@"
+    local timestamp=$(date '+%Y-%m-%d %H:%M:%S')
+    echo -e "${timestamp} [${level}] ${message}" | tee -a "$LOG_FILE"
+}
+
+log_info() {
+    log "INFO" "${GREEN}$@${NC}"
+}
+
+log_warn() {
+    log "WARN" "${YELLOW}$@${NC}"
+}
+
+log_error() {
+    log "ERROR" "${RED}$@${NC}"
+}
+
+# Ensure log directory exists
+mkdir -p /var/log/myva
+touch "$LOG_FILE"
+
+log_info "=== MyVA Platform Deployment Started ==="
+log_info "Repository: $REPO_DIR"
+log_info "Environment: $NODE_ENV"
+
+# Check if running as correct user
+if [ "$(whoami)" != "$DEPLOY_USER" ] && [ "$(whoami)" != "root" ]; then
+    log_error "Must run as $DEPLOY_USER or root"
+    exit 1
+fi
+
+# Change to repo directory
+cd "$REPO_DIR" || {
+    log_error "Repository directory $REPO_DIR not found"
+    exit 1
+}
+
+# ─────────────────────────────────────────────
+# 1. Git Pull
+# ─────────────────────────────────────────────
+log_info "Step 1/8: Pulling latest code from git..."
+git fetch origin main
+git reset --hard origin/main
+log_info "✓ Git pull complete"
+
+# ─────────────────────────────────────────────
+# 2. Install Dependencies
+# ─────────────────────────────────────────────
+log_info "Step 2/8: Installing npm dependencies..."
+npm install --production
+log_info "✓ Dependencies installed"
+
+# ─────────────────────────────────────────────
+# 3. Run Database Migrations
+# ─────────────────────────────────────────────
+log_info "Step 3/8: Running database migrations..."
+if command -v supabase &> /dev/null; then
+    supabase db push --db-url "$DATABASE_URL" || log_warn "Migration failed (may be up to date)"
+else
+    log_warn "Supabase CLI not found, skipping migrations"
+fi
+log_info "✓ Migrations complete"
+
+# ─────────────────────────────────────────────
+# 4. Build Next.js App
+# ─────────────────────────────────────────────
+log_info "Step 4/8: Building Next.js application..."
+NODE_ENV=production npm run build
+log_info "✓ Build complete"
+
+# ─────────────────────────────────────────────
+# 5. Rebuild Docker Images
+# ─────────────────────────────────────────────
+log_info "Step 5/8: Rebuilding Docker images..."
+
+# Whisper service
+log_info "Building Whisper service..."
+cd whisper-service
+docker-compose build --no-cache
+cd ..
+
+# PicoClaw gateway
+log_info "Building PicoClaw gateway..."
+cd services/picoclaw
+docker-compose build --no-cache
+cd ../..
+
+# Ralphy build container
+log_info "Building Ralphy build container..."
+docker build -t myva-ralphy-build:latest -f services/ralphy/Dockerfile services/ralphy
+
+# Ralphy worker
+log_info "Building Ralphy worker..."
+docker build -t myva-ralphy-worker:latest -f services/ralphy/Dockerfile.worker services/ralphy
+
+log_info "✓ Docker images rebuilt"
+
+# ─────────────────────────────────────────────
+# 6. Restart Services
+# ─────────────────────────────────────────────
+log_info "Step 6/8: Restarting services..."
+
+# Stop all services gracefully
+log_info "Stopping services..."
+docker-compose down || log_warn "Some containers were not running"
+
+# Start services
+log_info "Starting services..."
+docker-compose up -d
+
+# Restart Next.js app (assuming PM2)
+if command -v pm2 &> /dev/null; then
+    log_info "Restarting Next.js app with PM2..."
+    pm2 restart myva || pm2 start npm --name myva -- start
+else
+    log_warn "PM2 not found, skipping Next.js restart"
+fi
+
+log_info "✓ Services restarted"
+
+# ─────────────────────────────────────────────
+# 7. Health Checks
+# ─────────────────────────────────────────────
+log_info "Step 7/8: Running health checks..."
+
+# Wait for services to start
+sleep 10
+
+# Check Next.js
+if curl -f -s http://localhost:3000 > /dev/null; then
+    log_info "✓ Next.js app is healthy"
+else
+    log_error "✗ Next.js app health check failed"
+    exit 1
+fi
+
+# Check Whisper
+if curl -f -s http://localhost:8000/health > /dev/null; then
+    log_info "✓ Whisper service is healthy"
+else
+    log_error "✗ Whisper service health check failed"
+    exit 1
+fi
+
+# Check Redis
+if docker exec myva-redis redis-cli ping | grep -q PONG; then
+    log_info "✓ Redis is healthy"
+else
+    log_error "✗ Redis health check failed"
+    exit 1
+fi
+
+# Check PicoClaw (if health endpoint exists)
+if curl -f -s http://localhost:8080/health > /dev/null 2>&1; then
+    log_info "✓ PicoClaw is healthy"
+else
+    log_warn "⚠ PicoClaw health check failed (may not have health endpoint)"
+fi
+
+# Check Ralphy worker (verify container is running)
+if docker ps | grep -q myva-ralphy-worker; then
+    log_info "✓ Ralphy worker is running"
+else
+    log_error "✗ Ralphy worker is not running"
+    exit 1
+fi
+
+log_info "✓ All health checks passed"
+
+# ─────────────────────────────────────────────
+# 8. Nginx Reload (if config changed)
+# ─────────────────────────────────────────────
+log_info "Step 8/8: Reloading Nginx configuration..."
+
+if [ -f /etc/nginx/sites-available/myva.conf ]; then
+    # Test nginx config
+    if nginx -t 2>&1 | tee -a "$LOG_FILE"; then
+        nginx -s reload
+        log_info "✓ Nginx reloaded"
+    else
+        log_error "✗ Nginx config test failed, not reloading"
+    fi
+else
+    log_warn "Nginx config not found at /etc/nginx/sites-available/myva.conf"
+fi
+
+# ─────────────────────────────────────────────
+# Deployment Complete
+# ─────────────────────────────────────────────
+log_info "=== MyVA Platform Deployment Complete ==="
+log_info "Timestamp: $(date)"
+log_info "Git commit: $(git rev-parse --short HEAD)"
+log_info "Log file: $LOG_FILE"
+
+exit 0

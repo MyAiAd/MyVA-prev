@@ -8,19 +8,15 @@ import { useNotifications } from '@/services/notification/notification.service';
 import { AccessibilityService } from '@/services/accessibility/accessibility.service';
 import { GDPRService } from '@/services/gdpr/gdpr.service';
 import TwoFactorAuth from '@/components/auth/TwoFactorAuth';
+import AccountabilityPartnersSection from '@/components/settings/AccountabilityPartnersSection';
+import { GitHubConnectionSection } from '@/components/settings/GitHubConnectionSection';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Settings, User, Bell, Shield, CreditCard, Globe, Moon, Sun, Check, X, AlertCircle, Eye, Type, Contrast, MousePointer, Download, Trash2, Lock, Cookie, Beaker, Brain, Mic, Volume2, Gauge } from 'lucide-react';
-import { InteractionMode, getInteractionMode, setInteractionMode, getVoicePreferences, setVoicePreferences, V4_EVENTS } from '@/lib/v4/v4-preferences';
-import RealityShiftingDemo from '@/components/labs/RealityShiftingDemo';
-import BeliefShiftingDemo from '@/components/labs/BeliefShiftingDemo';
-import IdentityShiftingDemo from '@/components/labs/IdentityShiftingDemo';
-import BlockageShiftingDemo from '@/components/labs/BlockageShiftingDemo';
-import TraumaShiftingDemo from '@/components/labs/TraumaShiftingDemo';
+import { Settings, User, Bell, Shield, CreditCard, Globe, Moon, Sun, Check, X, AlertCircle, Eye, Type, Contrast, MousePointer, Download, Trash2, Lock, Cookie, Beaker, Brain } from 'lucide-react';
 import { ThemeDropdown } from '@/components/theme/ThemeDropdown';
 import { ThemePreviewCard } from '@/components/theme/ThemePreviewCard';
 import { themes } from '@/lib/themes';
@@ -85,6 +81,7 @@ export default function SettingsPage() {
   const [profileState, setProfileState] = useState<FormState>({ loading: false, success: false, error: '' });
   const [passwordState, setPasswordState] = useState<FormState>({ loading: false, success: false, error: '' });
   const [notificationState, setNotificationState] = useState<FormState>({ loading: false, success: false, error: '' });
+  const [apiKeyState, setApiKeyState] = useState<FormState>({ loading: false, success: false, error: '' });
   
   // Form data
   const [profileData, setProfileData] = useState<ProfileData>({
@@ -128,20 +125,27 @@ export default function SettingsPage() {
     loading: true
   });
 
-  // Labs toggle states
+  // OpenRouter API Key state
+  const [apiKey, setApiKey] = useState('');
+  const [hasApiKey, setHasApiKey] = useState(false);
+  const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
+  const [isTestingConnection, setIsTestingConnection] = useState(false);
+
+  // TTS (Text-to-Speech) settings - US-062
+  const [ttsEnabled, setTtsEnabled] = useState(false);
+
+  // Load TTS setting from profile
+  useEffect(() => {
+    if (profile?.settings) {
+      setTtsEnabled(profile.settings.tts_enabled === true);
+    }
+  }, [profile?.settings]);
+
+  // Labs toggle states - Voice settings removed with therapy code
   const [labsToggles, setLabsToggles] = useState({
     v2TreatmentDemo: true,
     v3TreatmentDemo: true,
     v4TreatmentDemo: true
-  });
-
-  // V4 Voice & Interaction Settings
-  const [v4Settings, setV4Settings] = useState({
-    interactionMode: 'text_first' as InteractionMode,
-    selectedVoice: 'heart',
-    playbackSpeed: 1.0,
-    vadSensitivity: 0.5,
-    loading: true
   });
 
   // Load notification preferences on component mount
@@ -280,48 +284,7 @@ export default function SettingsPage() {
     }
   }, [user]);
 
-  // Load V4 Voice & Interaction settings
-  useEffect(() => {
-    const loadV4Settings = () => {
-      try {
-        const mode = getInteractionMode();
-        const voicePrefs = getVoicePreferences();
-        setV4Settings({
-          interactionMode: mode,
-          selectedVoice: voicePrefs.selectedVoice,
-          playbackSpeed: voicePrefs.playbackSpeed,
-          vadSensitivity: voicePrefs.vadSensitivity,
-          loading: false
-        });
-      } catch (error) {
-        console.error('Failed to load V4 settings:', error);
-        setV4Settings(prev => ({ ...prev, loading: false }));
-      }
-    };
-
-    if (user) {
-      loadV4Settings();
-    }
-
-    // Listen for changes from treatment session
-    const handleModeChange = (e: Event) => {
-      const customEvent = e as CustomEvent<InteractionMode>;
-      setV4Settings(prev => ({ ...prev, interactionMode: customEvent.detail }));
-    };
-
-    const handleVoiceChange = (e: Event) => {
-      const customEvent = e as CustomEvent<Partial<typeof v4Settings>>;
-      setV4Settings(prev => ({ ...prev, ...customEvent.detail }));
-    };
-
-    window.addEventListener(V4_EVENTS.INTERACTION_MODE_CHANGED, handleModeChange);
-    window.addEventListener(V4_EVENTS.VOICE_SETTINGS_CHANGED, handleVoiceChange);
-
-    return () => {
-      window.removeEventListener(V4_EVENTS.INTERACTION_MODE_CHANGED, handleModeChange);
-      window.removeEventListener(V4_EVENTS.VOICE_SETTINGS_CHANGED, handleVoiceChange);
-    };
-  }, [user]);
+  // V4 Voice settings removed with therapy code - useEffect removed
 
   // Handle notification toggle changes
   const handleNotificationToggle = async (type: 'email' | 'push' | 'sms', enabled: boolean) => {
@@ -525,36 +488,7 @@ export default function SettingsPage() {
     }));
   };
 
-  // Handle V4 interaction mode change
-  const handleInteractionModeChange = (mode: InteractionMode) => {
-    try {
-      setV4Settings(prev => ({ ...prev, interactionMode: mode }));
-      setInteractionMode(mode);
-      console.log('Interaction mode changed to:', mode);
-    } catch (error) {
-      console.error('Failed to update interaction mode:', error);
-    }
-  };
-
-  // Handle V4 voice preference changes
-  const handleV4VoiceChange = (setting: 'selectedVoice' | 'playbackSpeed' | 'vadSensitivity', value: string | number) => {
-    try {
-      const newSettings = { ...v4Settings, [setting]: value };
-      setV4Settings(newSettings);
-      
-      // Update localStorage
-      setVoicePreferences({ [setting]: value });
-      console.log(`V4 ${setting} changed to:`, value);
-    } catch (error) {
-      console.error(`Failed to update ${setting}:`, error);
-    }
-  };
-
-  const getSpeedLabel = (speed: number): string => {
-    if (speed < 0.9) return 'Slower';
-    if (speed > 1.1) return 'Faster';
-    return 'Normal';
-  };
+  // V4 handler functions removed with therapy code
 
   // Update profile data
   const handleProfileSubmit = async (e: React.FormEvent) => {
@@ -650,6 +584,124 @@ export default function SettingsPage() {
     }
   };
 
+  // OpenRouter API Key handlers
+  const handleSaveApiKey = async () => {
+    if (!apiKey.trim()) {
+      setApiKeyState({ loading: false, success: false, error: 'API key cannot be empty' });
+      return;
+    }
+
+    setApiKeyState({ loading: true, success: false, error: '' });
+    setTestResult(null);
+
+    try {
+      const response = await fetch('/api/settings/openrouter-key', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ apiKey: apiKey.trim() })
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to save API key');
+      }
+
+      setApiKeyState({ loading: false, success: true, error: '' });
+      setHasApiKey(true);
+      setApiKey(''); // Clear input after successful save
+      
+      setTimeout(() => {
+        setApiKeyState({ loading: false, success: false, error: '' });
+      }, 3000);
+    } catch (error) {
+      setApiKeyState({ 
+        loading: false, 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Failed to save API key'
+      });
+    }
+  };
+
+  const handleRemoveApiKey = async () => {
+    if (!confirm('Are you sure you want to remove your OpenRouter API key?')) {
+      return;
+    }
+
+    setApiKeyState({ loading: true, success: false, error: '' });
+
+    try {
+      const response = await fetch('/api/settings/openrouter-key', {
+        method: 'DELETE'
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to remove API key');
+      }
+
+      setApiKeyState({ loading: false, success: true, error: '' });
+      setHasApiKey(false);
+      setApiKey('');
+      setTestResult(null);
+      
+      setTimeout(() => {
+        setApiKeyState({ loading: false, success: false, error: '' });
+      }, 3000);
+    } catch (error) {
+      setApiKeyState({ 
+        loading: false, 
+        success: false, 
+        error: error instanceof Error ? error.message : 'Failed to remove API key'
+      });
+    }
+  };
+
+  const handleTestConnection = async () => {
+    setIsTestingConnection(true);
+    setTestResult(null);
+
+    try {
+      const response = await fetch('/api/settings/test-openrouter', {
+        method: 'POST'
+      });
+
+      const data = await response.json();
+
+      setTestResult({
+        success: data.success,
+        message: data.message || data.error || 'Unknown response'
+      });
+    } catch (error) {
+      setTestResult({
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to test connection'
+      });
+    } finally {
+      setIsTestingConnection(false);
+    }
+  };
+
+  // Check if API key exists on mount
+  useEffect(() => {
+    const checkApiKey = async () => {
+      try {
+        const response = await fetch('/api/settings/openrouter-key');
+        if (response.ok) {
+          const data = await response.json();
+          setHasApiKey(data.exists);
+        }
+      } catch (error) {
+        console.error('Error checking API key:', error);
+      }
+    };
+
+    if (user) {
+      checkApiKey();
+    }
+  }, [user]);
+
   return (
     <TooltipProvider>
       <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
@@ -682,11 +734,7 @@ export default function SettingsPage() {
                 <span className="text-xs sm:text-sm text-left">Notifications</span>
               </a>
               
-              {/* Column 1 */}
-              <a href="#voice" className="flex items-center !justify-start space-x-2 p-2 rounded-lg text-muted-foreground hover:bg-accent w-full min-w-[44px] min-h-[44px]">
-                <Mic className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
-                <span className="text-xs sm:text-sm text-left">Voice</span>
-              </a>
+              {/* Voice section removed - therapy code removed */}
               
               {/* Column 2 */}
               <a href="#security" className="flex items-center !justify-start space-x-2 p-2 rounded-lg text-muted-foreground hover:bg-accent w-full min-w-[44px] min-h-[44px]">
@@ -807,187 +855,8 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Voice & Interaction Settings */}
-          <Card id="voice" className="bg-card border-border scroll-mt-20">
-            <CardHeader>
-              <CardTitle className="text-foreground flex items-center">
-                <Mic className="h-5 w-5 text-indigo-600 dark:text-indigo-400 mr-2" />
-                Voice & Interaction
-              </CardTitle>
-              <CardDescription className="text-muted-foreground">
-                Configure how you interact with Mind Shifting sessions
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              {v4Settings.loading ? (
-                <div className="flex items-center justify-center py-8">
-                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {/* Interaction Mode Selection */}
-                  <div className="space-y-3">
-                    <h4 className="font-medium text-foreground">Interaction Mode</h4>
-                    <p className="text-sm text-muted-foreground mb-4">
-                      Choose how you prefer to interact during sessions
-                    </p>
-                    <div className="grid gap-3">
-                      <button
-                        onClick={() => handleInteractionModeChange('orb_ptt')}
-                        className={`w-full text-left px-4 py-3 rounded-lg border transition-colors ${
-                          v4Settings.interactionMode === 'orb_ptt'
-                            ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border-indigo-500 ring-2 ring-indigo-500'
-                            : 'bg-secondary dark:bg-[#586e75] text-muted-foreground dark:text-[#93a1a1] border-border hover:bg-secondary/80 dark:hover:bg-[#657b83]'
-                        }`}
-                      >
-                        <div className="font-medium mb-1">Voice Orb (Mobile)</div>
-                        <div className="text-xs opacity-75">Push-to-talk orb interface, ideal for mobile voice sessions</div>
-                      </button>
-                      
-                      <button
-                        onClick={() => handleInteractionModeChange('listen_only')}
-                        className={`w-full text-left px-4 py-3 rounded-lg border transition-colors ${
-                          v4Settings.interactionMode === 'listen_only'
-                            ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border-indigo-500 ring-2 ring-indigo-500'
-                            : 'bg-secondary dark:bg-[#586e75] text-muted-foreground dark:text-[#93a1a1] border-border hover:bg-secondary/80 dark:hover:bg-[#657b83]'
-                        }`}
-                      >
-                        <div className="font-medium mb-1">Listen Only</div>
-                        <div className="text-xs opacity-75">Hear AI responses, type your replies (accessibility mode)</div>
-                      </button>
-                      
-                      <button
-                        onClick={() => handleInteractionModeChange('text_first')}
-                        className={`w-full text-left px-4 py-3 rounded-lg border transition-colors ${
-                          v4Settings.interactionMode === 'text_first'
-                            ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 border-indigo-500 ring-2 ring-indigo-500'
-                            : 'bg-secondary dark:bg-[#586e75] text-muted-foreground dark:text-[#93a1a1] border-border hover:bg-secondary/80 dark:hover:bg-[#657b83]'
-                        }`}
-                      >
-                        <div className="font-medium mb-1">Text First</div>
-                        <div className="text-xs opacity-75">Traditional chat interface with optional voice playback</div>
-                      </button>
-                    </div>
-                  </div>
 
-                  {/* Voice Actor Selection */}
-                  <div className="space-y-3 pt-4 border-t border-border">
-                    <div className="flex items-center space-x-2">
-                      <Volume2 className="h-4 w-4 text-indigo-500" />
-                      <h4 className="font-medium text-foreground">Voice Actor</h4>
-                    </div>
-                    <div className="grid grid-cols-2 gap-2">
-                      <button
-                        onClick={() => handleV4VoiceChange('selectedVoice', 'heart')}
-                        className={`px-3 py-2 rounded-lg text-sm transition-colors ${
-                          v4Settings.selectedVoice === 'heart'
-                            ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 ring-2 ring-indigo-500'
-                            : 'bg-secondary dark:bg-[#586e75] text-muted-foreground dark:text-[#93a1a1] hover:bg-secondary/80 dark:hover:bg-[#657b83]'
-                        }`}
-                      >
-                        Heart (Female)
-                      </button>
-                      <button
-                        onClick={() => handleV4VoiceChange('selectedVoice', 'michael')}
-                        className={`px-3 py-2 rounded-lg text-sm transition-colors ${
-                          v4Settings.selectedVoice === 'michael'
-                            ? 'bg-indigo-100 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 ring-2 ring-indigo-500'
-                            : 'bg-secondary dark:bg-[#586e75] text-muted-foreground dark:text-[#93a1a1] hover:bg-secondary/80 dark:hover:bg-[#657b83]'
-                        }`}
-                      >
-                        Michael (Male)
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Playback Speed */}
-                  <div className="space-y-3 pt-4 border-t border-border">
-                    <div className="flex items-center space-x-2">
-                      <Gauge className="h-4 w-4 text-indigo-500" />
-                      <h4 className="font-medium text-foreground">Playback Speed</h4>
-                    </div>
-                    
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>Speed: {v4Settings.playbackSpeed.toFixed(2)}x</span>
-                      <span className={`font-medium ${
-                        v4Settings.playbackSpeed === 1.0 ? 'text-green-600 dark:text-green-400' : 'text-indigo-600 dark:text-indigo-400'
-                      }`}>
-                        {getSpeedLabel(v4Settings.playbackSpeed)}
-                      </span>
-                    </div>
-                    
-                    <input
-                      type="range"
-                      min="0.75"
-                      max="1.5"
-                      step="0.05"
-                      value={v4Settings.playbackSpeed}
-                      onChange={(e) => handleV4VoiceChange('playbackSpeed', parseFloat(e.target.value))}
-                      className="w-full h-2 bg-secondary dark:bg-[#586e75] rounded-lg appearance-none cursor-pointer accent-indigo-600"
-                      aria-label="Playback speed slider"
-                    />
-                    
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>0.75x</span>
-                      <span className="text-green-600 dark:text-green-400">1.0x</span>
-                      <span>1.5x</span>
-                    </div>
-
-                    <div className="grid grid-cols-5 gap-2">
-                      {[0.75, 0.9, 1.0, 1.15, 1.5].map((speed) => (
-                        <button
-                          key={speed}
-                          onClick={() => handleV4VoiceChange('playbackSpeed', speed)}
-                          className={`px-2 py-1.5 text-xs rounded-lg transition-colors ${
-                            Math.abs(v4Settings.playbackSpeed - speed) < 0.01
-                              ? 'bg-indigo-600 text-white'
-                              : 'bg-secondary dark:bg-[#586e75] text-muted-foreground dark:text-[#93a1a1] hover:bg-secondary/80 dark:hover:bg-[#657b83]'
-                          }`}
-                        >
-                          {speed === 1.0 ? '1x' : `${speed}x`}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* VAD Sensitivity (Advanced) */}
-                  {v4Settings.interactionMode === 'orb_ptt' && (
-                    <div className="space-y-3 pt-4 border-t border-border">
-                      <div>
-                        <h4 className="font-medium text-foreground mb-1">Voice Detection Sensitivity</h4>
-                        <p className="text-xs text-muted-foreground">
-                          Adjust how easily the system detects when you start speaking
-                        </p>
-                      </div>
-                      
-                      <input
-                        type="range"
-                        min="0.1"
-                        max="0.9"
-                        step="0.1"
-                        value={v4Settings.vadSensitivity}
-                        onChange={(e) => handleV4VoiceChange('vadSensitivity', parseFloat(e.target.value))}
-                        className="w-full h-2 bg-secondary dark:bg-[#586e75] rounded-lg appearance-none cursor-pointer accent-indigo-600"
-                        aria-label="Voice detection sensitivity slider"
-                      />
-                      
-                      <div className="flex justify-between text-xs text-muted-foreground">
-                        <span>Less Sensitive</span>
-                        <span>More Sensitive</span>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Help Text */}
-                  <div className="pt-4 border-t border-border">
-                    <p className="text-xs text-muted-foreground">
-                      <strong className="text-foreground">Note:</strong> Changes take effect immediately and sync across all your sessions.
-                    </p>
-                  </div>
-                </div>
-              )}
-            </CardContent>
-          </Card>
+          {/* Voice & Interaction Settings removed - therapy code removed */}
 
           {/* Notification Settings */}
           <div id="notifications" className="bg-card rounded-lg shadow-sm border border-border p-4 sm:p-6 scroll-mt-20">
@@ -1088,6 +957,123 @@ export default function SettingsPage() {
                   </div>
                 </div>
               )}
+
+              {/* US-048: Additional Notification Preferences */}
+              <div className="mt-6 pt-6 border-t border-border">
+                <h4 className="font-medium text-foreground mb-4">Notification Types</h4>
+                <div className="space-y-4">
+                  {/* Deadline Reminders */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h5 className="font-medium text-foreground">Deadline Reminders</h5>
+                      <p className="text-sm text-muted-foreground">
+                        Get notified about upcoming action plan deadlines
+                      </p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input 
+                        type="checkbox" 
+                        className="sr-only peer" 
+                        checked={true}
+                        onChange={(e) => {
+                          // TODO: Store in user settings
+                          console.log('Deadline reminders:', e.target.checked);
+                        }}
+                      />
+                      <div className="w-11 h-6 bg-secondary dark:bg-[#657b83] peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                    </label>
+                  </div>
+
+                  {/* Daily Check-in Reminder */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h5 className="font-medium text-foreground">Daily Check-in Reminder</h5>
+                      <p className="text-sm text-muted-foreground">
+                        Daily reminder to check in on your progress
+                      </p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input 
+                        type="checkbox" 
+                        className="sr-only peer" 
+                        checked={false}
+                        onChange={(e) => {
+                          // TODO: Store in user settings
+                          console.log('Daily check-in reminder:', e.target.checked);
+                        }}
+                      />
+                      <div className="w-11 h-6 bg-secondary dark:bg-[#657b83] peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                    </label>
+                  </div>
+
+                  {/* Encouragement Messages */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h5 className="font-medium text-foreground">Encouragement Messages</h5>
+                      <p className="text-sm text-muted-foreground">
+                        Receive motivational messages to keep you on track
+                      </p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input 
+                        type="checkbox" 
+                        className="sr-only peer" 
+                        checked={true}
+                        onChange={(e) => {
+                          // TODO: Store in user settings
+                          console.log('Encouragement messages:', e.target.checked);
+                        }}
+                      />
+                      <div className="w-11 h-6 bg-secondary dark:bg-[#657b83] peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                    </label>
+                  </div>
+
+                  {/* Streak Counter Notifications */}
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h5 className="font-medium text-foreground">Streak Milestones</h5>
+                      <p className="text-sm text-muted-foreground">
+                        Celebrate consecutive days of progress
+                      </p>
+                    </div>
+                    <label className="relative inline-flex items-center cursor-pointer">
+                      <input 
+                        type="checkbox" 
+                        className="sr-only peer" 
+                        checked={true}
+                        onChange={(e) => {
+                          // TODO: Store in user settings
+                          console.log('Streak notifications:', e.target.checked);
+                        }}
+                      />
+                      <div className="w-11 h-6 bg-secondary dark:bg-[#657b83] peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-card after:border-border after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                    </label>
+                  </div>
+
+                  {/* Reassessment Interval */}
+                  <div className="space-y-2 pt-2">
+                    <Label htmlFor="reassessment-interval" className="text-foreground">
+                      Re-assessment Reminder Interval
+                    </Label>
+                    <p className="text-sm text-muted-foreground mb-2">
+                      How often should we remind you to re-assess your Life Wheel?
+                    </p>
+                    <Select defaultValue="90">
+                      <SelectTrigger id="reassessment-interval" className="w-full sm:w-64">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="30">Every 30 days</SelectItem>
+                        <SelectItem value="60">Every 60 days</SelectItem>
+                        <SelectItem value="90">Every 90 days (Recommended)</SelectItem>
+                        <SelectItem value="120">Every 120 days</SelectItem>
+                        <SelectItem value="180">Every 180 days</SelectItem>
+                        <SelectItem value="never">Never</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1679,12 +1665,10 @@ export default function SettingsPage() {
                       </div>
                     </div>
                     <div className="flex space-x-3">
-                      <a
-                        href="/dashboard/sessions/treatment-v2"
-                        className="flex-1 px-4 py-2 bg-blue-600 text-white text-center rounded-lg hover:bg-blue-700 transition-colors font-medium text-sm"
-                      >
-                        Try V2 Treatment
-                      </a>
+                      {/* Treatment V2 removed - placeholder for future MyVA features */}
+                      <div className="flex-1 px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400 text-center rounded-lg cursor-not-allowed font-medium text-sm">
+                        V2 Removed
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1739,12 +1723,10 @@ export default function SettingsPage() {
                       </div>
                     </div>
                     <div className="flex space-x-3">
-                      <a
-                        href="/dashboard/sessions/treatment-v3"
-                        className="flex-1 px-4 py-2 bg-orange-600 text-white text-center rounded-lg hover:bg-orange-700 transition-colors font-medium text-sm"
-                      >
-                        Try V3 Treatment
-                      </a>
+                      {/* Treatment V3 removed - placeholder for future MyVA features */}
+                      <div className="flex-1 px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400 text-center rounded-lg cursor-not-allowed font-medium text-sm">
+                        V3 Removed
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1803,12 +1785,10 @@ export default function SettingsPage() {
                       </div>
                     </div>
                     <div className="flex space-x-3">
-                      <a
-                        href="/dashboard/sessions/treatment-v4"
-                        className="flex-1 px-4 py-2 bg-green-600 text-white text-center rounded-lg hover:bg-green-700 transition-colors font-medium text-sm"
-                      >
-                        Try V4 Treatment
-                      </a>
+                      {/* Treatment V4 removed - placeholder for future MyVA features */}
+                      <div className="flex-1 px-4 py-2 bg-gray-300 dark:bg-gray-600 text-gray-600 dark:text-gray-400 text-center rounded-lg cursor-not-allowed font-medium text-sm">
+                        V4 Removed
+                      </div>
                     </div>
                   </div>
                 )}
@@ -1825,6 +1805,234 @@ export default function SettingsPage() {
             </div>
             </CardContent>
           </Card>
+
+          {/* Voice & AI Utilities */}
+          <Card className="bg-card">
+            <CardHeader>
+              <CardTitle className="text-foreground">Voice & AI Utilities</CardTitle>
+              <CardDescription>
+                Configure AI model access for voice features and agent conversations
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="openrouter-key" className="text-foreground">
+                    OpenRouter API Key
+                  </Label>
+                  <p className="text-sm text-muted-foreground">
+                    Your OpenRouter API key enables AI features including voice conversations, 
+                    PRD generation, and PicoClaw agent interactions.{' '}
+                    <a 
+                      href="https://openrouter.ai/keys" 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      Get your API key →
+                    </a>
+                  </p>
+                  
+                  {hasApiKey ? (
+                    <div className="space-y-3">
+                      <div className="flex items-center space-x-2 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md">
+                        <Check className="h-5 w-5 text-green-600 dark:text-green-400" />
+                        <span className="text-sm text-green-700 dark:text-green-300">
+                          API key is configured
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          onClick={() => setHasApiKey(false)}
+                          variant="outline"
+                          size="sm"
+                          className="flex-1 sm:flex-none"
+                        >
+                          Update Key
+                        </Button>
+                        <Button
+                          onClick={handleRemoveApiKey}
+                          variant="destructive"
+                          size="sm"
+                          className="flex-1 sm:flex-none"
+                          disabled={apiKeyState.loading}
+                        >
+                          {apiKeyState.loading ? 'Removing...' : 'Remove Key'}
+                        </Button>
+                        <Button
+                          onClick={handleTestConnection}
+                          variant="secondary"
+                          size="sm"
+                          className="flex-1 sm:flex-none"
+                          disabled={isTestingConnection}
+                        >
+                          {isTestingConnection ? 'Testing...' : 'Test Connection'}
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      <Input
+                        id="openrouter-key"
+                        type="password"
+                        placeholder="sk-or-v1-..."
+                        value={apiKey}
+                        onChange={(e) => setApiKey(e.target.value)}
+                        className="font-mono text-sm"
+                        aria-label="OpenRouter API Key"
+                      />
+                      <div className="flex flex-wrap gap-2">
+                        <Button
+                          onClick={handleSaveApiKey}
+                          disabled={!apiKey.trim() || apiKeyState.loading}
+                          className="flex-1 sm:flex-none"
+                        >
+                          {apiKeyState.loading ? 'Saving...' : 'Save API Key'}
+                        </Button>
+                        {apiKey.trim() && (
+                          <Button
+                            onClick={handleTestConnection}
+                            variant="secondary"
+                            disabled={isTestingConnection}
+                            className="flex-1 sm:flex-none"
+                          >
+                            {isTestingConnection ? 'Testing...' : 'Test Connection'}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Status messages */}
+                  {apiKeyState.success && (
+                    <div 
+                      className="flex items-center space-x-2 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md"
+                      role="status"
+                      aria-live="polite"
+                    >
+                      <Check className="h-5 w-5 text-green-600 dark:text-green-400" />
+                      <span className="text-sm text-green-700 dark:text-green-300">
+                        API key saved successfully
+                      </span>
+                    </div>
+                  )}
+                  
+                  {apiKeyState.error && (
+                    <div 
+                      className="flex items-center space-x-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md"
+                      role="alert"
+                      aria-live="assertive"
+                    >
+                      <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+                      <span className="text-sm text-red-700 dark:text-red-300">
+                        {apiKeyState.error}
+                      </span>
+                    </div>
+                  )}
+
+                  {testResult && (
+                    <div 
+                      className={`flex items-center space-x-2 p-3 rounded-md ${
+                        testResult.success
+                          ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800'
+                          : 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800'
+                      }`}
+                      role="status"
+                      aria-live="polite"
+                    >
+                      {testResult.success ? (
+                        <Check className="h-5 w-5 text-green-600 dark:text-green-400" />
+                      ) : (
+                        <X className="h-5 w-5 text-red-600 dark:text-red-400" />
+                      )}
+                      <span className={`text-sm ${
+                        testResult.success
+                          ? 'text-green-700 dark:text-green-300'
+                          : 'text-red-700 dark:text-red-300'
+                      }`}>
+                        {testResult.message}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* TTS (Text-to-Speech) Settings - US-062 */}
+                {hasApiKey && (
+                  <div className="space-y-2 pt-4 border-t border-border">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-1">
+                        <Label htmlFor="tts-toggle" className="text-foreground font-medium">
+                          Read Prompts Aloud
+                        </Label>
+                        <p className="text-sm text-muted-foreground">
+                          Use text-to-speech to read prompts and questions aloud via Kokoro TTS
+                        </p>
+                      </div>
+                      <button
+                        id="tts-toggle"
+                        role="switch"
+                        aria-checked={ttsEnabled}
+                        onClick={async () => {
+                          const newValue = !ttsEnabled;
+                          setTtsEnabled(newValue);
+                          
+                          // Save to user settings
+                          try {
+                            const { error } = await supabase
+                              .from('users')
+                              .update({
+                                settings: {
+                                  ...profile?.settings,
+                                  tts_enabled: newValue
+                                }
+                              })
+                              .eq('id', user?.id);
+                            
+                            if (error) {
+                              console.error('Error saving TTS setting:', error);
+                            }
+                          } catch (error) {
+                            console.error('Error updating TTS setting:', error);
+                          }
+                        }}
+                        className={`
+                          relative inline-flex h-6 w-11 items-center rounded-full
+                          transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2
+                          ${ttsEnabled ? 'bg-primary' : 'bg-gray-200 dark:bg-gray-700'}
+                        `}
+                      >
+                        <span
+                          className={`
+                            inline-block h-4 w-4 transform rounded-full bg-white transition-transform
+                            ${ttsEnabled ? 'translate-x-6' : 'translate-x-1'}
+                          `}
+                        />
+                      </button>
+                    </div>
+                    <p className="text-xs text-muted-foreground italic">
+                      Tip: You can tap to skip or stop audio playback at any time
+                    </p>
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* GitHub OAuth Connection - US-082 */}
+          <Card className="bg-card">
+            <CardHeader>
+              <CardTitle className="text-foreground">GitHub Connection</CardTitle>
+              <CardDescription>
+                Connect your GitHub account to enable code repository integration for build artifacts
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <GitHubConnectionSection />
+            </CardContent>
+          </Card>
+
+          {/* Accountability Partners */}
+          <AccountabilityPartnersSection />
 
           {/* Danger Zone */}
           <Card className="bg-card border-red-200 dark:border-red-800">

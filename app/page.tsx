@@ -11,8 +11,8 @@ export default function HomePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center space-x-2">
-              <Image src="/logo.jpg" alt="MindShifting Logo" width={32} height={32} className="h-8 w-8 rounded" priority />
-              <span className="text-2xl font-bold text-foreground">MindShifting</span>
+              <Image src="/logo.jpg" alt="MyVA Logo" width={32} height={32} className="h-8 w-8 rounded" priority />
+              <span className="text-2xl font-bold text-foreground">MyVA</span>
             </div>
             <nav className="hidden md:flex space-x-8">
               <a href="/features" className="text-muted-foreground hover:text-primary transition-colors">Features</a>
@@ -43,11 +43,11 @@ export default function HomePage() {
           <div className="mb-8">
             <Sparkles className="h-16 w-16 text-primary mx-auto mb-4" />
             <h1 className="text-5xl md:text-6xl font-bold text-foreground mb-6">
-              Transform Your <span className="text-primary">Mindset</span>
+              Build Better <span className="text-primary">Apps</span>
             </h1>
             <p className="text-xl text-muted-foreground max-w-3xl mx-auto mb-8">
-              Harness the power of AI to overcome limiting beliefs, achieve personal growth, 
-              and unlock your true potential with personalized coaching and insights.
+              Make better decisions with the Life Wheel Decision Engine, then build apps with 
+              AI-powered development tools. From idea to code in minutes.
             </p>
           </div>
           

@@ -5,6 +5,10 @@ const withPWA = require('next-pwa')({
   register: true,
   skipWaiting: true,
   disable: process.env.NODE_ENV === 'development',
+  // Import custom push notification handlers
+  additionalManifestEntries: [
+    { url: '/sw-custom.js', revision: null }
+  ],
   runtimeCaching: [
     {
       urlPattern: /^https:\/\/fonts\.(?:gstatic)\.com\/.*/i,

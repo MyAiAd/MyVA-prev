@@ -1,0 +1,197 @@
+version: '3.8'
+
+# MyVA Full Platform Stack
+# Services: Redis, Whisper STT, PicoClaw Agent Gateway, Ralphy Worker
+# Infrastructure for voice features, AI agents, and build system
+
+services:
+  # ─────────────────────────────────────────────
+  # Redis - Shared cache and job queue
+  # ─────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    container_name: myva-redis
+    command: redis-server --maxmemory 512mb --maxmemory-policy allkeys-lru
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - myva-network
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+  # ─────────────────────────────────────────────
+  # Whisper STT Service (Speech-to-Text)
+  # ─────────────────────────────────────────────
+  whisper:
+    build:
+      context: ./whisper-service
+      dockerfile: Dockerfile
+      args:
+        WHISPER_MODEL: base
+    container_name: myva-whisper
+    environment:
+      - WHISPER_MODEL=base
+      - WHISPER_DEVICE=cpu
+      - WHISPER_COMPUTE_TYPE=int8
+      - REDIS_URL=redis://redis:6379/0
+      - CACHE_ENABLED=true
+      - CACHE_TTL=3600
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - API_WORKERS=2
+    expose:
+      - "8000"
+    volumes:
+      - whisper-models:/app/models
+      - whisper-logs:/app/logs
+      - whisper-cache:/app/cache
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    networks:
+      - myva-network
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '1'
+          memory: 1G
+
+  # ─────────────────────────────────────────────
+  # PicoClaw Gateway (AI Agent Long-running Bot)
+  # ─────────────────────────────────────────────
+  picoclaw:
+    build:
+      context: ./services/picoclaw
+      dockerfile: Dockerfile
+    container_name: myva-picoclaw
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://redis:6379/1
+    volumes:
+      - ./services/picoclaw/config/config.json:/root/.picoclaw/config.json:ro
+      - picoclaw-workspace:/root/.picoclaw/workspace
+    expose:
+      - "8080"
+    command: ["gateway"]
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    networks:
+      - myva-network
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+  # ─────────────────────────────────────────────
+  # Ralphy Build Worker (PRD to Code Builder)
+  # ─────────────────────────────────────────────
+  ralphy-worker:
+    build:
+      context: ./services/ralphy
+      dockerfile: Dockerfile.worker
+    container_name: myva-ralphy-worker
+    restart: unless-stopped
+    environment:
+      - REDIS_URL=redis://redis:6379/2
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_SERVICE_KEY=${SUPABASE_SERVICE_KEY}
+      - DOCKER_HOST=unix:///var/run/docker.sock
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ralphy-builds:/app/builds
+      - ralphy-logs:/app/logs
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - myva-network
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+
+# ─────────────────────────────────────────────
+# Volumes
+# ─────────────────────────────────────────────
+volumes:
+  redis-data:
+    driver: local
+  whisper-models:
+    driver: local
+  whisper-logs:
+    driver: local
+  whisper-cache:
+    driver: local
+  picoclaw-workspace:
+    driver: local
+  ralphy-builds:
+    driver: local
+  ralphy-logs:
+    driver: local
+
+# ─────────────────────────────────────────────
+# Networks
+# ─────────────────────────────────────────────
+networks:
+  myva-network:
+    driver: bridge
+    name: myva-network
+
+# ─────────────────────────────────────────────
+# Resource Allocation Summary
+# ─────────────────────────────────────────────
+# Total Limits:
+#   CPU: 4.5 cores
+#   Memory: 4.5 GB
+#
+# Breakdown:
+#   Redis:         0.5 CPU,  512 MB
+#   Whisper:       2.0 CPU,  2.0 GB
+#   PicoClaw:      1.0 CPU,  512 MB
+#   Ralphy Worker: 1.0 CPU,  1.0 GB
+#
+# Notes:
+# - Ralphy spawns ephemeral build containers dynamically
+# - Build containers limited to 2 CPU / 4 GB per US-091
+# - Kokoro TTS deployed separately (not in this compose)
+# - Next.js app deployed separately (PM2 or Docker)

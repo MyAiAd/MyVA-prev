@@ -1,0 +1,1680 @@
+{
+  "project": "MyVA",
+  "branchName": "ralph/myva-full-platform",
+  "description": "MyVA \u2014 Full platform build. Phase 0: Strip MindShift therapy code. Then: Life Wheel Decision Engine + MyVA platform (projects, PRD builder, PicoClaw agent, Ralphy build system). Next.js 14 + Supabase multi-tenant with RLS + Vault. Hetzner Docker services.",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Delete treatment state machine files",
+      "description": "As a developer, I need to remove all therapy-specific state machine code so MyVA is a clean foundation.",
+      "acceptanceCriteria": [
+        "Delete lib/treatment-state-machine.ts and all versioned copies (lib/v2/, lib/v3/, lib/v4/, lib/v4-old/)",
+        "Delete lib/labs-treatment-state-machine.ts",
+        "Delete components/treatment/ directory",
+        "Delete components/sessions/ directory",
+        "Delete components/labs/ directory",
+        "App builds successfully with next build",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": "MyVA Phase 0: First pass of therapy code removal."
+    },
+    {
+      "id": "US-002",
+      "title": "Delete treatment-related API routes and pages",
+      "description": "As a developer, I need to remove therapy-specific API routes and pages.",
+      "acceptanceCriteria": [
+        "Grep for 'treatment', 'session', 'protocol' in app/api/ and delete matching route files",
+        "Grep for treatment/session/protocol routes in app/ directory and delete matching page files",
+        "Update navigation components to remove links to deleted pages",
+        "App builds successfully with next build",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "MyVA Phase 0: Second pass."
+    },
+    {
+      "id": "US-003",
+      "title": "Remove therapy-specific database types and references",
+      "description": "As a developer, I need to clean up TypeScript types and lib functions referencing therapy tables.",
+      "acceptanceCriteria": [
+        "Review types/database.ts \u2014 remove types for therapy-specific tables (treatments, sessions, protocols, coaches, etc.)",
+        "Remove or update server actions or lib functions that reference deleted therapy tables",
+        "Remove lib/ai-assistance.ts if therapy-specific (review contents first)",
+        "Document which Supabase migrations are therapy-specific (do NOT delete migration files)",
+        "App builds successfully with next build",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": "Do NOT delete migration files."
+    },
+    {
+      "id": "US-004",
+      "title": "Delete orphaned files and therapy documentation",
+      "description": "As a developer, I need to remove orphaned files and therapy-specific docs.",
+      "acceptanceCriteria": [
+        "Delete orphaned/ directory",
+        "Delete therapy-specific markdown docs from project root (treatment guides, protocol docs, identity bridge analyses)",
+        "Keep infrastructure docs: DEPLOYMENT, HETZNER, WHISPER, AUDIO, MOBILE, SECURITY, GDPR docs",
+        "Delete therapy-specific SQL fix scripts from project root",
+        "Delete identityShifting.pdf, identityShifting.png, traumaShifting.pdf, traumaShifting.png, realityShifting.pdf",
+        "Delete 66aa3d5905814_GoalAchievementSystem-ForPersonalUse.pdf, GoalAchievementPlanTemplate.pdf, GoalAchievementSystem-ForUseWithClients.pdf, MIND SHIFTING PRACTITIONER TRAINING PDF -2.pdf",
+        "App builds successfully",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Update README to reflect MyVA platform",
+      "description": "As a developer, I need the README to describe MyVA, not MindShift.",
+      "acceptanceCriteria": [
+        "Replace README.md content with MyVA platform description",
+        "Include: project overview, architecture diagram (text), tech stack, repo links (MyVA, PicoClaw, Ralphy)",
+        "Include: setup instructions for local development",
+        "Remove all references to therapy, MindShift, treatment protocols",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Verify preserved infrastructure \u2014 auth and RLS",
+      "description": "As a developer, I need to confirm auth and RLS still work after stripping therapy code.",
+      "acceptanceCriteria": [
+        "Auth flow works: register, login, logout",
+        "OAuth providers configured (Google/Apple)",
+        "Supabase RLS policies still enforced",
+        "Session persists across page reloads",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "MyVA Phase 0: Verification."
+    },
+    {
+      "id": "US-007",
+      "title": "Verify preserved infrastructure \u2014 PWA, push, voice, GDPR",
+      "description": "As a developer, I need to confirm PWA, push, voice, and GDPR features still work.",
+      "acceptanceCriteria": [
+        "PWA installable (manifest.json valid, service worker registers)",
+        "Push notification system functional (VAPID keys, service worker)",
+        "Whisper voice endpoint accessible and transcribes audio",
+        "Kokoro TTS endpoint accessible and returns audio",
+        "GDPR components render (cookie consent, data export, account deletion)",
+        "Admin routes protected and accessible to admin users",
+        "Theme system works (dark/light mode toggle)",
+        "Mobile responsive layout intact",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Create core database tables: users, wheels, categories",
+      "description": "As a developer, I need the foundational database tables so that users can register and save wheels.",
+      "acceptanceCriteria": [
+        "Create 'users' table: id (uuid PK = auth.uid()), email (text), display_name (text), preferred_model (text default 'anthropic/claude-sonnet'), role (text default 'user', check in ('user','admin')), created_at (timestamptz), settings (jsonb)",
+        "Create 'wheels' table: id (uuid PK), user_id (uuid FK users), title (text), type (text check in ('descriptive','prescriptive')), parent_wheel_id (uuid FK wheels nullable), parent_category_id (uuid FK categories nullable), created_at (timestamptz)",
+        "Create 'categories' table: id (uuid PK), wheel_id (uuid FK wheels), label (text max 30), rating (smallint check 1-10), position (smallint), color (text)",
+        "Run migration successfully against Supabase",
+        "Typecheck passes"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": "Life Wheel foundation tables. Users table does NOT store API keys."
+    },
+    {
+      "id": "US-009",
+      "title": "Create action_plans table",
+      "description": "As a developer, I need the action plans table so users can store their +1 improvement commitments.",
+      "acceptanceCriteria": [
+        "Create 'action_plans' table: id (uuid PK), user_id (uuid FK users), category_id (uuid FK categories), wheel_id (uuid FK wheels), description (text), action_verb (text), current_rating (smallint), target_rating (smallint), deadline (date), status (text check in ('pending','in_progress','completed','overdue','abandoned')), completed_at (timestamptz nullable), new_rating_after_completion (smallint nullable), created_at (timestamptz)",
+        "Run migration successfully",
+        "Typecheck passes"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-010",
+      "title": "Create accountability, encouragements, templates, and deletion tables",
+      "description": "As a developer, I need the remaining Life Wheel tables for sharing, templates, and GDPR.",
+      "acceptanceCriteria": [
+        "Create 'accountability_partners' table: id (uuid PK), owner_user_id (uuid FK users), partner_user_id (uuid FK users), granted_at (timestamptz), revoked_at (timestamptz nullable)",
+        "Create 'encouragements' table: id (uuid PK), accountability_partner_id (uuid FK accountability_partners), message (text max 500), created_at (timestamptz)",
+        "Create 'templates' table: id (uuid PK), user_id (uuid FK users nullable), title (text), description (text), categories (jsonb), is_system (boolean default false), is_public (boolean default false), submitted_at (timestamptz nullable), approved_at (timestamptz nullable)",
+        "Create 'data_deletion_requests' table: id (uuid PK), user_id (uuid FK users), requested_at (timestamptz), execute_at (timestamptz), status (text check in ('pending','cancelled','executed'))",
+        "Run migration successfully",
+        "Typecheck passes"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Create projects table with RLS",
+      "description": "As a developer, I need a projects table so users can manage multiple app-building projects.",
+      "acceptanceCriteria": [
+        "Create 'projects' table: id (uuid PK), user_id (uuid FK users), name (text), description (text), prd_content (text nullable), github_repo_url (text nullable), status (text check in ('planning','building','delivered','archived') default 'planning'), created_at (timestamptz), updated_at (timestamptz)",
+        "Enable RLS on projects table",
+        "RLS policy: users can only SELECT/INSERT/UPDATE/DELETE their own projects (auth.uid() = user_id)",
+        "Run migration successfully",
+        "Typecheck passes"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": "MyVA platform table."
+    },
+    {
+      "id": "US-012",
+      "title": "Create build_jobs table with RLS",
+      "description": "As a developer, I need a build jobs table to track Ralphy execution queue.",
+      "acceptanceCriteria": [
+        "Create 'build_jobs' table: id (uuid PK), user_id (uuid FK users), project_id (uuid FK projects), prd_content (text), status (text check in ('queued','running','completed','failed','cancelled') default 'queued'), current_story (text nullable), total_stories (smallint), completed_stories (smallint default 0), github_repo_url (text nullable), zip_download_url (text nullable), error_log (text nullable), queued_at (timestamptz default now()), started_at (timestamptz nullable), completed_at (timestamptz nullable)",
+        "Enable RLS: users can only see their own jobs (auth.uid() = user_id)",
+        "Run migration successfully",
+        "Typecheck passes"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-013",
+      "title": "Create agent_sessions and agent_messages tables with RLS",
+      "description": "As a developer, I need tables to track PicoClaw agent sessions per user.",
+      "acceptanceCriteria": [
+        "Create 'agent_sessions' table: id (uuid PK), user_id (uuid FK users), channel (text check in ('web','telegram','discord')), session_data (jsonb), last_active_at (timestamptz), created_at (timestamptz)",
+        "Create 'agent_messages' table: id (uuid PK), session_id (uuid FK agent_sessions), role (text check in ('user','agent','system')), content (text), created_at (timestamptz)",
+        "RLS on both tables: users can only access their own sessions/messages",
+        "Run migration successfully",
+        "Typecheck passes"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-014",
+      "title": "Create user_connections table with RLS",
+      "description": "As a developer, I need to store user OAuth tokens for GitHub and channel connections.",
+      "acceptanceCriteria": [
+        "Create 'user_connections' table: id (uuid PK), user_id (uuid FK users), provider (text check in ('github','telegram','discord')), provider_user_id (text), access_token_vault_key (text nullable), metadata (jsonb), connected_at (timestamptz), revoked_at (timestamptz nullable)",
+        "Access tokens stored in Supabase Vault, not in this table",
+        "RLS policy: users can only CRUD their own connections",
+        "Run migration successfully",
+        "Typecheck passes"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-015",
+      "title": "Add project_id column to wheels table",
+      "description": "As a developer, I need to associate Life Wheel wheels with projects.",
+      "acceptanceCriteria": [
+        "Add project_id (uuid FK projects, nullable) column to the wheels table",
+        "Wheels created outside a project context have null project_id",
+        "Run migration successfully",
+        "Typecheck passes"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": "Links Decision Engine to project system."
+    },
+    {
+      "id": "US-016",
+      "title": "Create RLS policies for all Life Wheel tables",
+      "description": "As a developer, I need Row-Level Security policies so each user can only access their own data.",
+      "acceptanceCriteria": [
+        "Enable RLS on all Life Wheel tables",
+        "Users: SELECT/UPDATE where auth.uid() = id",
+        "Wheels: CRUD where auth.uid() = user_id",
+        "Categories: CRUD where wheel's user_id = auth.uid() (join through wheels)",
+        "Action_plans: CRUD where auth.uid() = user_id",
+        "Accountability_partners: owner CRUD where auth.uid() = owner_user_id; partner SELECT where auth.uid() = partner_user_id and revoked_at is null",
+        "Encouragements: partner INSERT; owner SELECT",
+        "Templates: system templates readable by all; user templates by owner; public templates by all",
+        "Data_deletion_requests: SELECT/INSERT/UPDATE where auth.uid() = user_id",
+        "Run migration successfully",
+        "Typecheck passes"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": "Platform tables already have RLS from creation stories."
+    },
+    {
+      "id": "US-017",
+      "title": "Configure Supabase Auth with email/password and OAuth",
+      "description": "As a developer, I need Supabase Auth configured so users can register and log in.",
+      "acceptanceCriteria": [
+        "Supabase Auth enabled with email/password provider",
+        "Google OAuth provider configured",
+        "Apple OAuth provider configured",
+        "Auth trigger: on new user signup, insert row into users table with auth.uid() as id",
+        "Supabase client configured in Next.js with proper env variables",
+        "Typecheck passes"
+      ],
+      "priority": 17,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-018",
+      "title": "Set up Supabase Vault for API key storage",
+      "description": "As a developer, I need Supabase Vault configured so user API keys are encrypted at rest.",
+      "acceptanceCriteria": [
+        "Supabase Vault extension enabled",
+        "Helper functions for storing and retrieving secrets",
+        "Secret naming convention: 'openrouter_key_{user_id}'",
+        "Server-side utility functions: storeApiKey(userId, key) and getApiKey(userId)",
+        "Keys never returned to client after initial storage",
+        "Typecheck passes"
+      ],
+      "priority": 18,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-019",
+      "title": "App layout with navigation",
+      "description": "As a user, I want a consistent app layout with navigation.",
+      "acceptanceCriteria": [
+        "Root layout component with header and main content area",
+        "Bottom nav on mobile with icons: Home, Projects, Actions, Settings",
+        "Active nav item highlighted",
+        "Skip navigation link as first focusable element",
+        "Navigation fully keyboard-accessible",
+        "Responsive: bottom nav on mobile, sidebar on desktop (768px breakpoint)",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 19,
+      "passes": false,
+      "notes": "Nav includes both Life Wheel and MyVA sections."
+    },
+    {
+      "id": "US-020",
+      "title": "PWA manifest and service worker configuration",
+      "description": "As a user, I want the app installable on my home screen with offline support.",
+      "acceptanceCriteria": [
+        "manifest.json with app name 'MyVA', theme color, background color, display: standalone",
+        "App icons at required sizes (192x192, 512x512 minimum)",
+        "next-pwa or @serwist/next configured in next.config",
+        "Service worker caches app shell with cache-first, API data with network-first",
+        "Offline indicator banner with aria-live='polite'",
+        "App passes Lighthouse PWA installability check",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 20,
+      "passes": false,
+      "notes": "Offline mode is read-only."
+    },
+    {
+      "id": "US-021",
+      "title": "Registration page",
+      "description": "As a new user, I want to register with email and password.",
+      "acceptanceCriteria": [
+        "Registration page at /register with email, password, display name fields",
+        "Form validation: valid email, password min 8 chars, display name required",
+        "Calls Supabase Auth signUp on submit",
+        "On success, redirects to home page",
+        "Error states displayed inline",
+        "All fields labeled, form keyboard-navigable",
+        "Link to login page",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 21,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-022",
+      "title": "Login page with OAuth buttons",
+      "description": "As a returning user, I want to log in with email/password or OAuth.",
+      "acceptanceCriteria": [
+        "Login page at /login with email, password fields",
+        "Calls Supabase Auth signInWithPassword on submit",
+        "Google and Apple OAuth buttons",
+        "On success, redirects to home page",
+        "Error states displayed inline",
+        "Link to registration",
+        "All buttons have accessible labels",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 22,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-023",
+      "title": "Auth middleware to protect routes",
+      "description": "As a developer, I need auth middleware so unauthenticated users are redirected to login.",
+      "acceptanceCriteria": [
+        "Next.js middleware checks Supabase session on all routes except /login, /register, /privacy",
+        "Unauthenticated users redirected to /login",
+        "Session refresh handled automatically",
+        "Auth state available via React context or hook",
+        "Typecheck passes"
+      ],
+      "priority": 23,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-024",
+      "title": "Settings page shell",
+      "description": "As a user, I want a settings page to manage my account and preferences.",
+      "acceptanceCriteria": [
+        "Settings page at /settings with sections: Account, Voice & AI Utilities, Connections, Notifications, Data Management",
+        "Each section collapsible or tabbed",
+        "Account section shows email and display name (editable)",
+        "Logout button",
+        "Page fully keyboard-navigable",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 24,
+      "passes": false,
+      "notes": "Includes Connections tab for GitHub/Telegram/Discord."
+    },
+    {
+      "id": "US-025",
+      "title": "OpenRouter API key input with Vault storage",
+      "description": "As a user, I want to enter my OpenRouter API key to enable voice and brainstorming features.",
+      "acceptanceCriteria": [
+        "In Settings > Voice & AI Utilities: password-masked input field for API key",
+        "Explanation text about what the key enables",
+        "Link to OpenRouter sign-up page",
+        "On save, key stored in Supabase Vault via server action",
+        "Key never in localStorage or regular DB columns",
+        "If key exists, show masked placeholder with Update/Remove buttons",
+        "Accessible form elements",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 25,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-026",
+      "title": "API key test connection button",
+      "description": "As a user, I want to test my API key.",
+      "acceptanceCriteria": [
+        "'Test Connection' button next to API key input",
+        "Server action retrieves key from Vault, sends test request to OpenRouter",
+        "Success: green checkmark + 'Connection successful'",
+        "Failure: red X + error message",
+        "Loading spinner during test",
+        "aria-live announcement",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 26,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-027",
+      "title": "Category input component",
+      "description": "As a user, I want to add, remove, and reorder categories.",
+      "acceptanceCriteria": [
+        "Reusable component: text input + 'Add' button",
+        "Added categories in a list with label, drag handle, delete button",
+        "Drag-and-drop reorder via mouse/touch",
+        "Keyboard alternative: up/down arrow buttons",
+        "Duplicate names warning",
+        "Max 12 categories enforced",
+        "Min 3 enforced on parent form",
+        "Label max 30 chars",
+        "Touch targets 44x44px minimum",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 27,
+      "passes": false,
+      "notes": "Reused in wheel creation and drill-down."
+    },
+    {
+      "id": "US-028",
+      "title": "Rating slider component",
+      "description": "As a user, I want to rate a category 1-10 with a slider.",
+      "acceptanceCriteria": [
+        "Reusable component: categoryLabel (string), onRate (callback)",
+        "Static prompt: 'How happy are you with [categoryLabel]? Not how good you are at it \u2014 how happy you are with where it's at.'",
+        "Slider range 1-10, step 1, current value displayed",
+        "Keyboard-operable (arrow keys)",
+        "aria-valuenow, aria-valuemin, aria-valuemax",
+        "Optional number input alternative",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 28,
+      "passes": false,
+      "notes": "Prompt is STATIC \u2014 never AI-generated."
+    },
+    {
+      "id": "US-029",
+      "title": "Wheel visualization \u2014 core rendering",
+      "description": "As a user, I want to see my ratings as a filled wheel chart.",
+      "acceptanceCriteria": [
+        "Component accepts categories array [{label, rating, color}]",
+        "Radial chart with N equal slices (360/N degrees)",
+        "Each slice filled proportional to rating (rating/10 x radius)",
+        "Concentric reference rings at each integer 1-10",
+        "Category labels outside wheel at slice midpoints",
+        "Rating numbers on or near slices",
+        "Distinct auto-assigned colors, sufficient contrast between adjacent",
+        "Responsive 320px to 1440px",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 29,
+      "passes": false,
+      "notes": "Use SVG, Canvas, or D3 \u2014 benchmark on mobile."
+    },
+    {
+      "id": "US-030",
+      "title": "Wheel visualization \u2014 smoothness polygon and animation",
+      "description": "As a user, I want a connected balance line and fill animation.",
+      "acceptanceCriteria": [
+        "Smoothness polygon connecting all rating points, closed shape",
+        "Semi-transparent fill and visible stroke",
+        "Fill animation on mount ~800ms",
+        "Respects prefers-reduced-motion",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 30,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-031",
+      "title": "Wheel visualization \u2014 interactivity and accessibility",
+      "description": "As a user, I want to tap slices and have the wheel described to screen readers.",
+      "acceptanceCriteria": [
+        "Tapping a slice highlights it",
+        "Detail card: category label, rating, 'Drill Down' button",
+        "Long-press triggers drill-down directly",
+        "Tapping outside deselects",
+        "Screen reader summary: 'Your wheel has N categories. Highest: [label] at [rating]. Lowest: [label] at [rating].'",
+        "Color is not sole differentiator",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 31,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-032",
+      "title": "Wheel creation \u2014 Step 1: Add categories",
+      "description": "As a user, I want to name my life categories.",
+      "acceptanceCriteria": [
+        "Page at /wheels/new with progress indicator 'Step 1 of 3'",
+        "Uses CategoryInput component (US-027)",
+        "Static reference text for common categories",
+        "'Next' enabled when 3+ categories added",
+        "Categories in local state",
+        "Accepts optional ?project_id query param",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 32,
+      "passes": false,
+      "notes": "project_id enables MyVA integration."
+    },
+    {
+      "id": "US-033",
+      "title": "Wheel creation \u2014 Step 2: Rate categories",
+      "description": "As a user, I want to rate each category on happiness.",
+      "acceptanceCriteria": [
+        "Step indicator 'Step 2 of 3'",
+        "Each category with RatingSlider (US-028)",
+        "Ratings saved incrementally to local state",
+        "'Next' enabled when all rated",
+        "'Back' preserves categories",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 33,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-034",
+      "title": "Save wheel server action",
+      "description": "As a developer, I need a server action to persist wheels and categories.",
+      "acceptanceCriteria": [
+        "Server action: saveWheel({ title, type, categories[], parentWheelId?, parentCategoryId?, projectId? })",
+        "Inserts wheel with auth user's ID and optional project_id",
+        "Inserts categories with auto-assigned colors and position",
+        "Returns new wheel ID",
+        "Handles errors gracefully",
+        "Type 'descriptive' for top-level, 'prescriptive' for drill-downs",
+        "Typecheck passes"
+      ],
+      "priority": 34,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-035",
+      "title": "Wheel creation \u2014 Step 3: Review and save",
+      "description": "As a user, I want to preview my wheel and save it.",
+      "acceptanceCriteria": [
+        "Step indicator 'Step 3 of 3'",
+        "Full Wheel visualization rendered",
+        "Optional title input (default: 'My Wheel \u2014 [date]')",
+        "'Save' calls saveWheel server action",
+        "On success, redirect to /wheels/[id]",
+        "'Back' preserves ratings",
+        "'Edit' links for quick adjustment",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 35,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-036",
+      "title": "My Wheels list page (Home)",
+      "description": "As a user, I want to see all my saved wheels on the home page.",
+      "acceptanceCriteria": [
+        "Home page at / shows descriptive wheels, newest first",
+        "Each: title, date, mini wheel thumbnail, average score",
+        "Tap navigates to /wheels/[id]",
+        "'Create New Wheel' button",
+        "Empty state message",
+        "Keyboard-navigable list",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 36,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-037",
+      "title": "Wheel detail page",
+      "description": "As a user, I want to view a saved wheel in full detail.",
+      "acceptanceCriteria": [
+        "Page at /wheels/[id] fetches wheel + categories",
+        "Full interactive Wheel visualization",
+        "Title and date above",
+        "Tap slice shows detail card with 'Drill Down' button",
+        "Indicator on slices with existing drill-downs",
+        "404 if not found or not owned",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 37,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-038",
+      "title": "Rename and delete wheel",
+      "description": "As a user, I want to rename or delete a saved wheel.",
+      "acceptanceCriteria": [
+        "'Rename' button opens inline edit, saves on blur/enter",
+        "'Delete' button with confirmation dialog",
+        "Cascade deletes categories",
+        "After delete, redirect to home",
+        "Dialog accessible: focus trapped, Escape closes",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 38,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-039",
+      "title": "Drill-down \u2014 sub-category creation",
+      "description": "As a user, I want to break a category into sub-categories.",
+      "acceptanceCriteria": [
+        "Page at /wheels/[id]/drilldown/[categoryId]",
+        "Static prompt: 'Let's break down [categoryLabel]. What are the parts that make up [categoryLabel] for you?'",
+        "Uses CategoryInput (US-027)",
+        "Static reference examples for common parents (hardcoded map)",
+        "3-10 sub-categories allowed",
+        "'Next' to rating step",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 39,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-040",
+      "title": "Drill-down \u2014 rate sub-categories and save mini-wheel",
+      "description": "As a user, I want to rate sub-categories and save a mini-wheel.",
+      "acceptanceCriteria": [
+        "Sequential rating with RatingSlider (US-028)",
+        "Same happiness framing",
+        "Mini-wheel preview rendered",
+        "Save with type='prescriptive', parentWheelId, parentCategoryId",
+        "Redirect to +1 improvement selection",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 40,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-041",
+      "title": "+1 improvement selection screen",
+      "description": "As a user, I want to pick one sub-category to improve by one point.",
+      "acceptanceCriteria": [
+        "List of sub-categories with ratings",
+        "Static prompt: 'Which of these would you like to improve by 1 point? Just one.'",
+        "Radio-style selection, visually highlighted",
+        "Static note about improving parent category",
+        "'Next' to action input",
+        "Target enforced as current + 1",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 41,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-042",
+      "title": "Action plan input \u2014 what would it take + verb-first action",
+      "description": "As a user, I want to describe what it would take and commit to a specific action.",
+      "acceptanceCriteria": [
+        "Screen 1: 'You're at a [X]. What would it take to get to a [X+1]?' with textarea",
+        "User input captured as-is, no AI reframing",
+        "Screen 2: 'Now make it an action. Start with a verb \u2014 what will you DO?'",
+        "Hint placeholder: 'e.g., Record my course, Call three clients'",
+        "'Next' to deadline picker",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 42,
+      "passes": false,
+      "notes": "NO AI involvement."
+    },
+    {
+      "id": "US-043",
+      "title": "Action plan \u2014 deadline and confirmation",
+      "description": "As a user, I want to set a deadline and confirm my action plan.",
+      "acceptanceCriteria": [
+        "'When will this be done by?' with date picker (min: tomorrow)",
+        "Confirmation: 'By [date], you will: [action]. This will move [sub] from [X] to [X+1].'",
+        "'Confirm' saves to action_plans with status 'pending'",
+        "'Edit' returns to previous step",
+        "On success, redirect to dashboard",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 43,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-044",
+      "title": "Action plan dashboard page",
+      "description": "As a user, I want to see all my action plans in one place.",
+      "acceptanceCriteria": [
+        "Page at /actions listing all plans",
+        "Each shows: action, deadline, category/sub-category, current/target rating, status badge",
+        "Status colors: pending gray, in_progress blue, completed green, overdue red",
+        "Sorted: overdue first, then by deadline",
+        "Empty state message",
+        "Keyboard-navigable",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 44,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-045",
+      "title": "Action plan status updates",
+      "description": "As a user, I want to update action plan statuses.",
+      "acceptanceCriteria": [
+        "Buttons: 'Start' (pending->in_progress), 'Complete' (triggers re-rate US-052), 'Reschedule' (date picker), 'Abandon' (with confirmation)",
+        "Overdue detection when deadline passed",
+        "Overdue text: 'This one's past due. Want to set a new date, or mark it done?'",
+        "Status changes via aria-live",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 45,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-046",
+      "title": "Push notification setup \u2014 VAPID keys and service worker handler",
+      "description": "As a developer, I need Web Push configured for deadline reminders.",
+      "acceptanceCriteria": [
+        "Generate VAPID key pair in env variables",
+        "API route to subscribe (stores PushSubscription in Supabase)",
+        "Service worker handles 'push' event with notification",
+        "Notification click opens action plan URL",
+        "Permission request button in Settings > Notifications",
+        "Typecheck passes"
+      ],
+      "priority": 46,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-047",
+      "title": "Deadline reminder scheduling and sending",
+      "description": "As a user, I want reminders 3 days before, 1 day before, and on deadline.",
+      "acceptanceCriteria": [
+        "Scheduled job (Edge Function or cron) runs daily",
+        "Queries action_plans with upcoming deadlines",
+        "Sends push notification with static encouraging text",
+        "In-app fallback: badge count on Actions nav item",
+        "Reminder frequency configurable per plan",
+        "Typecheck passes"
+      ],
+      "priority": 47,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-048",
+      "title": "Notification preferences in settings",
+      "description": "As a user, I want to configure notification preferences.",
+      "acceptanceCriteria": [
+        "Settings > Notifications: push toggle, permission status display",
+        "Daily check-in reminder toggle with time picker",
+        "Reassessment interval: 30/60/90/120 days dropdown (default 90)",
+        "Settings saved to user's settings jsonb",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 48,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-049",
+      "title": "Wheel timeline page",
+      "description": "As a user, I want to see all past wheels in a timeline.",
+      "acceptanceCriteria": [
+        "Page at /history showing descriptive wheels, newest first",
+        "Each: date, title, mini wheel thumbnail, average score",
+        "Tap navigates to wheel detail",
+        "Date range filter",
+        "Empty state",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 49,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-050",
+      "title": "Side-by-side wheel comparison",
+      "description": "As a user, I want to compare two wheels side-by-side.",
+      "acceptanceCriteria": [
+        "'Compare' mode toggle on timeline page with checkboxes",
+        "Select 2 wheels, 'Compare' button navigates to comparison page",
+        "Both wheels rendered side-by-side (desktop) or stacked (mobile)",
+        "Comparison table: category, old rating, new rating, delta",
+        "Delta color-coded: green +, red -, gray unchanged",
+        "Categories in one but not other noted",
+        "Accessible table markup",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 50,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-051",
+      "title": "Category trend line chart",
+      "description": "As a user, I want to see a category's rating over time as a line chart.",
+      "acceptanceCriteria": [
+        "'View Trend' button on wheel detail for each category",
+        "Line chart: X=date, Y=rating 1-10",
+        "Queries wheels with matching category label",
+        "Tappable data points open the full wheel",
+        "Works for top-level and sub-categories",
+        "Accessible text alternative",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 51,
+      "passes": false,
+      "notes": "Matching by label text, case-insensitive."
+    },
+    {
+      "id": "US-052",
+      "title": "Action plan completion \u2014 re-rate sub-category",
+      "description": "As a user, when completing an action plan I want to re-rate the sub-category.",
+      "acceptanceCriteria": [
+        "On 'Complete' click, modal with prompt: 'Nice work. How happy are you with [sub] now?'",
+        "RatingSlider for re-rating",
+        "Updates status to 'completed', completed_at, new_rating_after_completion",
+        "If new >= target: confetti (respects prefers-reduced-motion) + 'You did it!'",
+        "If new < target: 'That's okay \u2014 progress isn't always linear. Want to create a new action?' Yes/No",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 52,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-053",
+      "title": "Parent category re-rate suggestion",
+      "description": "As a user, after re-rating a sub-category I want to be prompted to re-rate the parent.",
+      "acceptanceCriteria": [
+        "After sub re-rate, if rating changed, show prompt",
+        "'Your [sub] changed! Your overall [parent] was [X] \u2014 want to re-rate it?'",
+        "'Yes' opens RatingSlider for parent",
+        "'No' dismisses to dashboard",
+        "No auto-cascading",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 53,
+      "passes": false,
+      "notes": "Parent rating is holistic, not average of subs."
+    },
+    {
+      "id": "US-054",
+      "title": "Action plan summary stats on dashboard",
+      "description": "As a user, I want to see completion stats.",
+      "acceptanceCriteria": [
+        "Summary section at top of dashboard",
+        "Shows: total, completed on time, completed late, abandoned, active",
+        "Completion percentage displayed prominently",
+        "Stats update reactively",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 54,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-055",
+      "title": "Re-assessment prompt and pre-populated flow",
+      "description": "As a user, I want to be prompted to re-assess with previous categories pre-loaded.",
+      "acceptanceCriteria": [
+        "Home page banner when days since last wheel >= reassessment interval",
+        "Banner: 'It's been [X] days since your last wheel. Ready for a fresh one?'",
+        "Button starts wheel creation with categories from most recent wheel",
+        "User can add/remove/rename pre-populated categories",
+        "Previous ratings shown grayed out as reference: 'Last time: [X]'",
+        "New ratings independent",
+        "Saved as new snapshot, never overwrites",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 55,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-056",
+      "title": "Wheel PNG export and share sheet",
+      "description": "As a user, I want to export and share my wheel as an image.",
+      "acceptanceCriteria": [
+        "'Export' button generates PNG with visualization, labels, ratings, date",
+        "Clean styling (white background, no UI chrome)",
+        "Download triggers browser dialog",
+        "'Share' uses navigator.share() with PNG",
+        "Fallback Download button if Web Share API unavailable",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 56,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-057",
+      "title": "Daily accountability reminder and streak counter",
+      "description": "As a user, I want opt-in daily reminders and streak tracking.",
+      "acceptanceCriteria": [
+        "Settings toggle 'Daily Check-In Reminder' with time picker",
+        "Push notification: 'How did you show up for [category] today?'",
+        "Tapping opens action plan dashboard",
+        "Streak counter for consecutive days",
+        "Streak displayed on home/dashboard",
+        "No guilt on break: 'Welcome back. Every day is a fresh start.'",
+        "Streak in settings jsonb",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 57,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-058",
+      "title": "Invite accountability partner",
+      "description": "As a user, I want to invite another registered user to view my progress.",
+      "acceptanceCriteria": [
+        "'Invite Accountability Partner' button",
+        "Email input, server action looks up user",
+        "If found: insert into accountability_partners. If not: error message",
+        "List current partners with 'Revoke Access' button",
+        "Revoke sets revoked_at",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 58,
+      "passes": false,
+      "notes": "Must have existing account."
+    },
+    {
+      "id": "US-059",
+      "title": "Accountability partner shared view and encouragements",
+      "description": "As a partner, I want to see wheels/plans and leave encouragement.",
+      "acceptanceCriteria": [
+        "Page at /partner/[userId] \u2014 only accessible if active partner",
+        "Shows: most recent wheel (read-only), active plans, completion stats",
+        "403 if not authorized",
+        "Text input + 'Send Encouragement' (max 500 chars)",
+        "Owner sees messages on home page",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 59,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-060",
+      "title": "Microphone button component for voice input",
+      "description": "As a user with an API key, I want a mic button to speak instead of type.",
+      "acceptanceCriteria": [
+        "Reusable MicrophoneButton component",
+        "Only rendered when API key stored in Vault",
+        "Tapping starts MediaRecorder (WebM/opus)",
+        "Pulsing red indicator while recording",
+        "Tap again or silence timeout stops recording",
+        "Audio sent to Whisper endpoint, transcribed text inserted into input",
+        "User reviews/edits before submission",
+        "Audio discarded after transcription",
+        "Error message if Whisper unreachable",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 60,
+      "passes": false,
+      "notes": "Uses EXISTING Whisper server."
+    },
+    {
+      "id": "US-061",
+      "title": "Add microphone buttons to all text inputs",
+      "description": "As a user, I want mic buttons on all text inputs in wheel and action plan flows.",
+      "acceptanceCriteria": [
+        "MicrophoneButton on: category name input, 'what would it take' textarea, verb-first action input, all other free-text inputs",
+        "Only shown when API key configured",
+        "All inputs work without mic",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 61,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-062",
+      "title": "TTS readback toggle and Kokoro integration",
+      "description": "As a user with an API key, I want prompts read aloud via Kokoro TTS.",
+      "acceptanceCriteria": [
+        "Settings toggle 'Read prompts aloud' (default off)",
+        "Static prompts sent to Kokoro endpoint, audio played in browser",
+        "Uses existing Kokoro voice config",
+        "Playback indicator, tap to skip/stop",
+        "Audio not stored",
+        "Works independently of voice input",
+        "Silent skip if Kokoro unreachable",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 62,
+      "passes": false,
+      "notes": "Uses EXISTING Kokoro server."
+    },
+    {
+      "id": "US-063",
+      "title": "Category brainstorming API route",
+      "description": "As a developer, I need a backend route returning category name suggestions via OpenRouter.",
+      "acceptanceCriteria": [
+        "API route /api/suggest accepting POST with { type, parentCategory? }",
+        "Retrieves API key from Vault, returns 401 if none",
+        "Constrained system prompt: return only JSON array of name strings",
+        "Strips any non-name content",
+        "Returns { suggestions: string[] }",
+        "Typecheck passes"
+      ],
+      "priority": 63,
+      "passes": false,
+      "notes": "AI returns ONLY names. No descriptions or advice."
+    },
+    {
+      "id": "US-064",
+      "title": "Category brainstorming chips UI",
+      "description": "As a user with an API key, I want 'Suggest categories' with tappable chips.",
+      "acceptanceCriteria": [
+        "Button in Step 1 of wheel creation (only when API key configured)",
+        "Calls /api/suggest, loading spinner",
+        "Results as tappable chip/pill buttons",
+        "Tapping adds to category list",
+        "Already-added chips grayed out",
+        "Sub-categories version in drill-down flow",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 64,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-065",
+      "title": "Template generation from user description",
+      "description": "As a user with an API key, I want to describe my situation and get suggested categories.",
+      "acceptanceCriteria": [
+        "'Create from description' option on /wheels/new",
+        "Text input for situation description",
+        "Calls /api/suggest with extended prompt",
+        "Results as editable pre-populated CategoryInput",
+        "User can add/remove/rename",
+        "Non-name content stripped",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 65,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-066",
+      "title": "Seed system templates",
+      "description": "As a developer, I need 5 system templates pre-loaded.",
+      "acceptanceCriteria": [
+        "Seed script inserts 5 templates (user_id null, is_system true, is_public true)",
+        "General Life, Money & Finance, Health & Wellness, Career & Purpose, Relationships & Social",
+        "Each with title, description, and category names",
+        "Seed is idempotent",
+        "Typecheck passes"
+      ],
+      "priority": 66,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-067",
+      "title": "Template library page",
+      "description": "As a user, I want to browse and select wheel templates.",
+      "acceptanceCriteria": [
+        "Page at /templates listing system + public templates",
+        "Each: title, description, category names, 'Use This Template' button",
+        "'Use This Template' pre-populates /wheels/new",
+        "Static text: 'These are just suggestions. Make this yours.'",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 67,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-068",
+      "title": "Save wheel as template and submit for public library",
+      "description": "As a user, I want to save my wheel as a template and optionally submit it.",
+      "acceptanceCriteria": [
+        "'Save as Template' on wheel detail page with title/description form",
+        "Saves to templates table (is_system false, is_public false)",
+        "Personal templates shown in 'My Templates' section",
+        "'Submit for Public Library' sets submitted_at",
+        "Confirmation text and 'Pending Review' badge",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 68,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-069",
+      "title": "Admin template moderation page",
+      "description": "As an admin, I want to approve/reject submitted templates.",
+      "acceptanceCriteria": [
+        "Protected page at /admin/templates (admin role check)",
+        "403 for non-admins",
+        "List pending: submitted_at not null, approved_at null, is_public false",
+        "'Approve': sets is_public true, approved_at now()",
+        "'Reject': resets submitted_at to null",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 69,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-070",
+      "title": "Privacy policy page and consent capture",
+      "description": "As a user, I want to read the privacy policy and give consent at registration.",
+      "acceptanceCriteria": [
+        "Page at /privacy with plain-language policy",
+        "Covers: wheels, ratings, action plans, projects, build jobs, processors, retention, deletion",
+        "Registration checkbox: 'I agree to the Privacy Policy' (required)",
+        "Consent timestamp stored",
+        "Accessible without auth",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 70,
+      "passes": false,
+      "notes": "Covers both Life Wheel and MyVA data."
+    },
+    {
+      "id": "US-071",
+      "title": "Download my data (JSON export)",
+      "description": "As a user, I want to download all my data as JSON.",
+      "acceptanceCriteria": [
+        "Settings > Data Management: 'Download My Data' button",
+        "Server action queries all user data: wheels, categories, action_plans, templates, projects, build_jobs, settings",
+        "JSON download: 'myva-data-[date].json'",
+        "Loading indicator",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 71,
+      "passes": false,
+      "notes": "GDPR data portability."
+    },
+    {
+      "id": "US-072",
+      "title": "Delete account with 7-day grace period",
+      "description": "As a user, I want to delete my account with a cancellation window.",
+      "acceptanceCriteria": [
+        "Red 'Delete My Account' button with confirmation dialog",
+        "Inserts data_deletion_requests with execute_at = now() + 7 days",
+        "Banner on all pages with cancel option",
+        "Scheduled job processes deletions, cascading delete + Auth user removal",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 72,
+      "passes": false,
+      "notes": "GDPR right to erasure."
+    },
+    {
+      "id": "US-073",
+      "title": "Self-hosted analytics integration",
+      "description": "As the product owner, I want privacy-respecting analytics.",
+      "acceptanceCriteria": [
+        "Umami or Plausible CE script in Next.js layout from Hetzner",
+        "Configured via NEXT_PUBLIC_ANALYTICS_URL env var",
+        "No cookies \u2014 GDPR-compliant without banner",
+        "Events: wheel_created, drilldown_started, action_plan_created, action_plan_completed, pwa_installed, project_created, build_job_queued",
+        "No personal data in events",
+        "Typecheck passes"
+      ],
+      "priority": 73,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-074",
+      "title": "Project dashboard page",
+      "description": "As a user, I want to see all my projects and their status.",
+      "acceptanceCriteria": [
+        "Page at /projects listing projects, newest first",
+        "Each card: name, description (truncated), status badge, date, GitHub link",
+        "'New Project' button",
+        "Tap navigates to /projects/[id]",
+        "Empty state message",
+        "Keyboard-navigable",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 74,
+      "passes": false,
+      "notes": "MyVA platform UI begins here."
+    },
+    {
+      "id": "US-075",
+      "title": "Voice project creation flow",
+      "description": "As a user, I want to create a project by typing or speaking.",
+      "acceptanceCriteria": [
+        "Page at /projects/new with name + description + Create button",
+        "Voice option: mic sends to Whisper, text used as description",
+        "Static prompt for project name",
+        "Project created via server action, redirect to /projects/[id]",
+        "Text-only fallback if no API key",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 75,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-076",
+      "title": "Project detail page \u2014 overview",
+      "description": "As a user, I want to see and edit project details.",
+      "acceptanceCriteria": [
+        "Page at /projects/[id] with tabs/sections",
+        "Overview: editable name, description, status badge, GitHub link",
+        "Save on blur/enter",
+        "404 if not found or not owned",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 76,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-077",
+      "title": "Project detail \u2014 Decision Engine and Build Jobs sections",
+      "description": "As a user, I want to see associated wheels and build jobs.",
+      "acceptanceCriteria": [
+        "Decision Engine section: wheels where project_id matches",
+        "'Create Wheel for this Project' button",
+        "Build Jobs section: jobs with status, progress bar, timestamps",
+        "Tap job navigates to build detail",
+        "Empty states",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 77,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-078",
+      "title": "PRD editor page",
+      "description": "As a user, I want a markdown editor with preview for my PRD.",
+      "acceptanceCriteria": [
+        "Page at /projects/[id]/prd",
+        "Split-pane editor (desktop) or tabbed (mobile)",
+        "Pre-populated from prd_content if exists",
+        "'Save' persists via server action",
+        "Unsaved changes indicator",
+        "Mic button on editor (when API key configured)",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 78,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-079",
+      "title": "PRD generation from action plans",
+      "description": "As a user, I want to generate a PRD skeleton from my action plans.",
+      "acceptanceCriteria": [
+        "'Generate PRD' button, enabled when action plans exist for project",
+        "Maps verb-first actions to feature descriptions",
+        "Generates markdown: Introduction, Goals, User Stories, Functional Requirements, Non-Goals",
+        "Static guidance prompts",
+        "Inserted into PRD editor",
+        "No AI involved",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 79,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-080",
+      "title": "PRD templates for common app types",
+      "description": "As a user, I want PRD templates to start from.",
+      "acceptanceCriteria": [
+        "Template selector when editor is empty",
+        "4 templates: SaaS, PWA, Landing Page, API Service",
+        "Static markdown with placeholder text",
+        "Selecting populates editor",
+        "Skip option for blank start",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 80,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-081",
+      "title": "Send to Builder \u2014 queue build job",
+      "description": "As a user, I want to send my PRD to the builder.",
+      "acceptanceCriteria": [
+        "'Send to Builder' button on PRD editor (disabled if empty)",
+        "Creates build_jobs row with status 'queued'",
+        "Retrieves OpenRouter key from Vault",
+        "Includes GitHub info if connected",
+        "Pushes to Redis queue",
+        "Redirects to build job detail",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 81,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-082",
+      "title": "GitHub OAuth integration",
+      "description": "As a user, I want to connect GitHub so Ralphy can push code.",
+      "acceptanceCriteria": [
+        "'Connect GitHub' in Settings > Connections",
+        "OAuth flow requesting 'repo' scope",
+        "Token stored in Supabase Vault, key in user_connections",
+        "Status: connected (username) or disconnected",
+        "'Disconnect' revokes token, sets revoked_at",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 82,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-083",
+      "title": "PicoClaw Dockerfile and docker-compose entry",
+      "description": "As a developer, I need PicoClaw as a Docker service.",
+      "acceptanceCriteria": [
+        "Multi-stage Go Dockerfile",
+        "Added to docker-compose.yml",
+        "Config: OpenRouter provider, internal gateway, Redis connection",
+        "Resource limits: 1 CPU, 512MB RAM",
+        "Health check responds on internal network",
+        "Typecheck passes"
+      ],
+      "priority": 83,
+      "passes": false,
+      "notes": "Internal only."
+    },
+    {
+      "id": "US-084",
+      "title": "PicoClaw gateway API client in Next.js",
+      "description": "As a developer, I need a TypeScript client for PicoClaw's gateway.",
+      "acceptanceCriteria": [
+        "lib/picoclaw-client.ts",
+        "Functions: createSession, sendMessage, getSessionHistory, listSkills",
+        "Calls over internal Docker network",
+        "Per-user sessions stored in agent_sessions",
+        "User's OpenRouter key from Vault passed per-request",
+        "Typecheck passes"
+      ],
+      "priority": 84,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-085",
+      "title": "Agent chat page \u2014 UI and message flow",
+      "description": "As a user, I want to chat with PicoClaw about my project.",
+      "acceptanceCriteria": [
+        "Page at /projects/[id]/agent with chat bubbles",
+        "Text input, send button",
+        "Messages via gateway client, persisted in agent_messages",
+        "Session persists across page loads",
+        "Agent has project context",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 85,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-086",
+      "title": "Agent chat \u2014 voice input and TTS output",
+      "description": "As a user, I want voice in agent chat.",
+      "acceptanceCriteria": [
+        "Mic button sends to Whisper, text to PicoClaw",
+        "Optional TTS readback of responses via Kokoro",
+        "Only when API key configured",
+        "Text fallback",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 86,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-087",
+      "title": "Agent chat \u2014 continuous voice mode with VAD",
+      "description": "As a user, I want full voice conversation mode.",
+      "acceptanceCriteria": [
+        "'Voice Mode' toggle",
+        "Auto-activate mic after agent response finishes",
+        "VAD (@ricky0123/vad-web) detects speech end",
+        "Agent responses via Kokoro TTS",
+        "Interrupt by tapping (stops TTS, activates mic)",
+        "Deactivate by toggle or navigate away",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 87,
+      "passes": false,
+      "notes": "Reuses existing VAD library."
+    },
+    {
+      "id": "US-088",
+      "title": "Register Ralphy job queue skill in PicoClaw",
+      "description": "As a developer, I need a PicoClaw skill for Ralphy job management.",
+      "acceptanceCriteria": [
+        "Skill at skills/ralphy-queue/",
+        "Queue, check status, cancel, list jobs",
+        "Redis key format: ralphy:jobs:{job_id}, ralphy:queue sorted set",
+        "Reads PRD and GitHub token from payload",
+        "Returns displayable status",
+        "Typecheck passes"
+      ],
+      "priority": 88,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-089",
+      "title": "Telegram channel connection",
+      "description": "As a user, I want to connect Telegram to PicoClaw.",
+      "acceptanceCriteria": [
+        "Settings > Connections: 'Connect Telegram'",
+        "Unique bot link/code displayed",
+        "Connection stored in user_connections",
+        "'Disconnect' sets revoked_at",
+        "Status displayed",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 89,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-090",
+      "title": "Discord channel connection",
+      "description": "As a user, I want to connect Discord to PicoClaw.",
+      "acceptanceCriteria": [
+        "Settings > Connections: 'Connect Discord'",
+        "Unique code for DM to bot",
+        "Connection stored in user_connections",
+        "'Disconnect' sets revoked_at",
+        "Status displayed",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 90,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-091",
+      "title": "Ralphy Dockerfile for isolated builds",
+      "description": "As a developer, I need Ralphy containerized for isolated builds.",
+      "acceptanceCriteria": [
+        "Dockerfile: Node.js base, includes git, ralphy.sh, AI engine",
+        "Accepts env vars: JOB_ID, PRD_CONTENT, GITHUB_TOKEN, GITHUB_REPO, OPENROUTER_API_KEY, AI_ENGINE",
+        "Entry: writes PRD, runs ralphy.sh, captures output",
+        "On complete: GitHub push + zip upload to Supabase Storage",
+        "On failure: captures error log",
+        "Self-terminates",
+        "Limits: 2 CPU, 4GB RAM, 30min timeout",
+        "Typecheck passes"
+      ],
+      "priority": 91,
+      "passes": false,
+      "notes": "Ephemeral containers."
+    },
+    {
+      "id": "US-092",
+      "title": "Redis job queue worker",
+      "description": "As a developer, I need a worker that spawns Ralphy containers.",
+      "acceptanceCriteria": [
+        "Node.js worker polls ralphy:queue",
+        "Sets status 'running' in Redis + Supabase",
+        "Spawns Docker container via API",
+        "Monitors stdout, updates current_story in build_jobs",
+        "On complete: status 'completed', stores URLs",
+        "On failure: status 'failed', stores error_log",
+        "ONE job at a time",
+        "Push notification on complete/fail",
+        "Typecheck passes"
+      ],
+      "priority": 92,
+      "passes": false,
+      "notes": "Single-queue execution."
+    },
+    {
+      "id": "US-093",
+      "title": "Build job progress view page",
+      "description": "As a user, I want real-time build progress.",
+      "acceptanceCriteria": [
+        "Page at /projects/[id]/builds/[jobId]",
+        "Status badge, progress bar, current story, timestamps",
+        "Auto-refresh (polling 5s or Supabase Realtime)",
+        "Completed: 'View on GitHub' + 'Download Zip'",
+        "Failed: error log + 'Retry' button",
+        "Queued: 'You are #N in queue'",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 93,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-094",
+      "title": "Zip download from Supabase Storage",
+      "description": "As a user, I want to download built code as zip.",
+      "acceptanceCriteria": [
+        "Storage bucket 'build-artifacts' with RLS (user's own files only)",
+        "'Download Zip' button generates signed URL (24hr expiry)",
+        "File name: {project}-{date}.zip",
+        "Button only when zip_download_url set",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 94,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-095",
+      "title": "Docker Compose for full platform stack",
+      "description": "As a developer, I need a single docker-compose for all services.",
+      "acceptanceCriteria": [
+        "Services: redis, whisper, kokoro, picoclaw, ralphy-worker",
+        "Resource limits within 4 CPU / 14GB total",
+        "All on internal Docker network",
+        "docker-compose up starts all successfully",
+        "Health checks on all services",
+        "Typecheck passes"
+      ],
+      "priority": 95,
+      "passes": false,
+      "notes": "Ralphy containers spawned dynamically, not in compose."
+    },
+    {
+      "id": "US-096",
+      "title": "Nginx reverse proxy configuration",
+      "description": "As a developer, I need Nginx routing to services.",
+      "acceptanceCriteria": [
+        "Routes: / -> Next.js, /api/stt -> Whisper, /api/tts -> Kokoro, /api/agent -> PicoClaw",
+        "SSL via Cloudflare origin cert",
+        "Non-443 ports blocked",
+        "Rate limiting: voice 30/min, agent 60/min per IP",
+        "Fail2ban rules for API abuse",
+        "Typecheck passes"
+      ],
+      "priority": 96,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-097",
+      "title": "Platform deployment script",
+      "description": "As a developer, I need a deployment script.",
+      "acceptanceCriteria": [
+        "scripts/deploy.sh: git pull, npm install, npm run build, rebuild Docker images, restart services, run migrations, health checks",
+        "Idempotent",
+        "Logs to /var/log/myva/deploy.log",
+        "Manual or webhook trigger",
+        "Typecheck passes"
+      ],
+      "priority": 97,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-098",
+      "title": "Accessibility audit and fixes",
+      "description": "As a developer, I want to audit and fix accessibility across all pages.",
+      "acceptanceCriteria": [
+        "All pages pass axe-core scan with zero critical/serious violations",
+        "Skip nav on every page",
+        "Visible focus indicators",
+        "Animations respect prefers-reduced-motion",
+        "Touch targets 44x44px minimum",
+        "No flashing > 3x/second",
+        "VoiceOver tested",
+        "Color contrast: 4.5:1 text, 3:1 large text/UI",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 98,
+      "passes": false,
+      "notes": "Final audit covering all Life Wheel + MyVA pages."
+    }
+  ]
+}

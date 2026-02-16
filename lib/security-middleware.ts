@@ -214,13 +214,12 @@ export class DataPrivacyManager {
 
       userDataPackage.data.goals = goals;
 
-      // Treatment sessions (if any)
-      const { data: sessions } = await this.supabase
-        .from('treatment_sessions')
-        .select('*')
-        .eq('user_id', userId);
-
-      userDataPackage.data.treatment_sessions = sessions;
+      // Treatment sessions removed - MyVA will have different session types
+      // const { data: sessions } = await this.supabase
+      //   .from('treatment_sessions')
+      //   .select('*')
+      //   .eq('user_id', userId);
+      // userDataPackage.data.treatment_sessions = sessions;
 
       // Customer notes (if user is a customer)
       const { data: notes } = await this.supabase
@@ -281,14 +280,14 @@ export class DataPrivacyManager {
         })
         .eq('user_id', userId);
 
-      // Delete treatment session content
-      await this.supabase
-        .from('treatment_sessions')
-        .update({
-          session_notes: '[Content deleted for privacy]',
-          ai_insights: null
-        })
-        .eq('user_id', userId);
+      // Treatment sessions removed - MyVA will have different session types  
+      // await this.supabase
+      //   .from('treatment_sessions')
+      //   .update({
+      //     session_notes: '[Content deleted for privacy]',
+      //     ai_insights: null
+      //   })
+      //   .eq('user_id', userId);
 
       // Delete billing information
       await this.supabase

@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { globalAudioCache } from '@/services/voice/audioCache';
-import { V4_STATIC_AUDIO_TEXTS } from '@/lib/v4/static-audio-texts';
+// V4_STATIC_AUDIO_TEXTS removed with therapy code
+// import { V4_STATIC_AUDIO_TEXTS } from '@/lib/v4/static-audio-texts';
 import { useVAD } from './useVAD';
 import { useAudioCapture } from './useAudioCapture';
 
-// Get all static texts for prefix matching
-const STATIC_TEXTS = Object.values(V4_STATIC_AUDIO_TEXTS);
+// Get all static texts for prefix matching - empty array since therapy code removed
+const STATIC_TEXTS: string[] = [];
 
 interface UseNaturalVoiceProps {
     onTranscript: (transcript: string) => void;

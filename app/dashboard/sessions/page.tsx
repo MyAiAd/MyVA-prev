@@ -1,16 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
 import { Calendar, Clock, Video, User, ExternalLink, Activity, Zap } from 'lucide-react';
-
-// Dynamic import for audio preloader - loads treatment audio in background
-const V4AudioPreloader = dynamic(() => import('@/components/treatment/v4/V4AudioPreloader'), {
-  ssr: false,
-  loading: () => null,
-});
 
 interface CoachingSession {
   id: string;
@@ -349,17 +342,14 @@ export default function SessionsPage() {
 
   return (
     <div className="p-8">
-      {/* V4 Audio Preloader - starts loading audio for treatment sessions */}
-      <V4AudioPreloader />
-      
       <div className="mb-8">
         <div className="flex flex-col items-center text-center">
           <h1 className="text-3xl font-bold text-foreground">MIND SHIFTING</h1>
           <p className="text-muted-foreground mt-2 max-w-lg">Follow the guided process to clear your problems and subconscious blockages in minutes.</p>
           <button 
             onClick={() => {
-              const sessionId = `session-v4-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-              router.push(`/dashboard/sessions/treatment-v4?sessionId=${sessionId}`);
+              // Treatment pages removed - MyVA platform will have different session types
+              alert('Mind Shifting feature has been removed. MyVA platform coming soon!');
             }}
             className="mt-6 bg-primary text-primary-foreground px-8 py-3 rounded-lg hover:bg-primary/90 transition-colors text-lg font-semibold"
           >
@@ -640,8 +630,9 @@ export default function SessionsPage() {
                       {session.status === 'active' && (
                         <div className="flex items-center space-x-2">
                           <button 
-                            onClick={() => router.push(`/dashboard/sessions/treatment-v4?sessionId=${session.session_id}&resume=true`)}
-                            className="bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors text-sm inline-flex items-center"
+                            onClick={() => alert('Treatment sessions removed. MyVA platform coming soon!')}
+                            className="bg-gray-400 text-white px-4 py-2 rounded-lg cursor-not-allowed transition-colors text-sm inline-flex items-center"
+                            disabled
                           >
                             Continue
                           </button>
@@ -721,8 +712,9 @@ export default function SessionsPage() {
                     {session.status === 'active' && (
                       <div className="flex flex-col space-y-2 pl-14">
                         <button 
-                          onClick={() => router.push(`/dashboard/sessions/treatment-v4?sessionId=${session.session_id}&resume=true`)}
-                          className="bg-primary text-primary-foreground px-4 py-2 rounded-lg hover:bg-primary/90 transition-colors text-sm inline-flex items-center justify-center"
+                          onClick={() => alert('Treatment sessions removed. MyVA platform coming soon!')}
+                          className="bg-gray-400 text-white px-4 py-2 rounded-lg cursor-not-allowed transition-colors text-sm inline-flex items-center justify-center"
+                          disabled
                         >
                           Continue
                         </button>
