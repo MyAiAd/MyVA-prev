@@ -9,16 +9,32 @@ on:
       - 'public/audio/v4/static/**'
       - '.github/workflows/deploy-kokoro.yml'
       # Add more paths here if needed
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-kokoro
+  cancel-in-progress: true
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Deploy to Hetzner
-        uses: appleboy/ssh-action@v1.0.0
+      - name: Set up Tailscale
+        uses: tailscale/github-action@v2
         with:
-          host: 100.89.244.111
-          username: deploy
-          key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
-          script: |
-            /srv/MyVA/deploy-kokoro.sh
+          authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
+          hostname: gha-kokoro-deployer
+
+      - name: Start SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+
+      - name: Trust server host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H 100.89.244.111 >> ~/.ssh/known_hosts
+
+      - name: Deploy Kokoro
+        run: |
+          ssh -o IdentitiesOnly=yes deploy@100.89.244.111 "/srv/MyVA/deploy-kokoro.sh"
