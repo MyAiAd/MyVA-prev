@@ -1,0 +1,40 @@
+name: Deploy to Hetzner via Tailscale
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-myva
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Tailscale
+        uses: tailscale/github-action@v2
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
+          hostname: gha-myva-deployer
+
+      - name: Start SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+
+      - name: Trust server host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H 100.89.244.111 >> ~/.ssh/known_hosts
+
+      - name: Deploy (pull latest)
+        run: |
+          ssh -o IdentitiesOnly=yes deploy@100.89.244.111 "set -euo pipefail
+            cd /srv/MyVA
+            git fetch --prune origin
+            git checkout main
+            git reset --hard origin/main
+          "
+
