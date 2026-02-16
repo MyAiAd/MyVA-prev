@@ -17,8 +17,8 @@ jobs:
       - name: Deploy to Hetzner
         uses: appleboy/ssh-action@v1.0.0
         with:
-          host: 77.42.72.2
+          host: 100.89.244.111
           username: deploy
-          key: ${{ secrets.HETZNER_SSH_KEY }}
+          key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
           script: |
-            /opt/my-va/deploy-kokoro.sh
+            /srv/MyVA/deploy-kokoro.sh

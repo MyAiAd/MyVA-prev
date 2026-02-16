@@ -317,7 +317,7 @@ Create callback route (simple Next.js API route).
 
 ### To Start Services:
 ```bash
-cd /opt/myva
+cd /srv/MyVA
 docker-compose up -d
 
 # Verify

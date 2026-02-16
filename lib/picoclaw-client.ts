@@ -419,7 +419,7 @@ let _client: PicoClawClient | null = null;
  *
  * Required env vars:
  *   PICOCLAW_COMPOSE_DIR - path to the directory containing docker-compose.yml
- *                          with picoclaw service (e.g., "/opt/myva/services/picoclaw")
+ *                          with picoclaw service (e.g., "/srv/MyVA/services/picoclaw")
  *
  * Optional env vars:
  *   PICOCLAW_SERVICE_NAME - Docker container/service name (default: "picoclaw-gateway")

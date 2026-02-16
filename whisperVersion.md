@@ -1441,7 +1441,7 @@ volumes:
 ssh your-server
 
 # Navigate to project directory
-cd /opt/myva  # Or wherever your app is
+cd /srv/MyVA  # Or wherever your app is
 
 # Create whisper-service directory
 mkdir whisper-service
@@ -1449,7 +1449,7 @@ cd whisper-service
 
 # Copy files from local machine
 # (On local machine)
-scp -r whisper-service/* your-server:/opt/myva/whisper-service/
+scp -r whisper-service/* your-server:/srv/MyVA/whisper-service/
 
 # Back on server: Install Docker if not already installed
 curl -fsSL https://get.docker.com -o get-docker.sh
@@ -1491,12 +1491,12 @@ After=network.target
 Type=simple
 User=www-data
 Group=www-data
-WorkingDirectory=/opt/myva/whisper-service
-Environment="PATH=/opt/myva/whisper-env/bin"
+WorkingDirectory=/srv/MyVA/whisper-service
+Environment="PATH=/srv/MyVA/whisper-env/bin"
 Environment="WHISPER_MODEL=base"
 Environment="WHISPER_DEVICE=cpu"
 Environment="LOG_LEVEL=INFO"
-ExecStart=/opt/myva/whisper-env/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+ExecStart=/srv/MyVA/whisper-env/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
 Restart=always
 RestartSec=10
 
@@ -1837,7 +1837,7 @@ exit 0
 
 ```bash
 # Check every 5 minutes
-*/5 * * * * /opt/myva/scripts/health_check.sh
+*/5 * * * * /srv/MyVA/scripts/health_check.sh
 ```
 
 ### 6.4 Log Rotation
@@ -1845,7 +1845,7 @@ exit 0
 ```bash
 # /etc/logrotate.d/whisper-service
 
-/opt/myva/whisper-service/logs/*.log {
+/srv/MyVA/whisper-service/logs/*.log {
     daily
     rotate 7
     compress

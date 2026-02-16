@@ -1,7 +1,7 @@
 # Kokoro TTS Deployment Guide - Hetzner
 
-**Server:** 77.42.72.2 (CPX32, Ubuntu, Hetzner)  
-**Domain:** api.my-va.click  
+**Server:** 100.89.244.111 (CPX32, Ubuntu, Hetzner)  
+**Domain:** api.myva.click  
 **Status:** In Progress  
 
 ---
@@ -21,7 +21,7 @@ Update `scripts/generate-static-audio.js`:
 
 ```javascript
 // Line 101: Change from local Paroli to Hetzner Kokoro
-const KOKORO_API_URL = process.env.KOKORO_API_URL || 'https://api.my-va.click/tts';
+const KOKORO_API_URL = process.env.KOKORO_API_URL || 'https://api.myva.click/tts';
 ```
 
 ### **3.2: Test Generation Locally**
@@ -44,8 +44,8 @@ Create `.env.local`:
 ```bash
 cat > .env.local <<'EOF'
 # Kokoro TTS Server (Hetzner)
-NEXT_PUBLIC_KOKORO_API_URL=https://api.my-va.click/tts
-NEXT_PUBLIC_KOKORO_STREAM_URL=https://api.my-va.click/tts/stream
+NEXT_PUBLIC_KOKORO_API_URL=https://api.myva.click/tts
+NEXT_PUBLIC_KOKORO_STREAM_URL=https://api.myva.click/tts/stream
 
 # Remove ElevenLabs (no longer needed)
 # ELEVENLABS_API_KEY=xxx  # DEPRECATED
@@ -61,14 +61,14 @@ EOF
 SSH to Hetzner and create:
 
 ```bash
-cat > /opt/my-va/deploy.sh <<'EOF'
+cat > /srv/MyVA/deploy.sh <<'EOF'
 #!/bin/bash
 set -e
 
 echo "🚀 Deploying MyVA..."
 
 # Navigate to Kokoro directory
-cd /opt/my-va/kokoro
+cd /srv/MyVA/kokoro
 
 # Pull latest code
 echo "📥 Pulling latest code from GitHub..."
@@ -99,13 +99,13 @@ echo "📊 Service status:"
 docker compose ps
 EOF
 
-chmod +x /opt/my-va/deploy.sh
+chmod +x /srv/MyVA/deploy.sh
 ```
 
 ### **4.2: Test Deployment Script**
 
 ```bash
-/opt/my-va/deploy.sh
+/srv/MyVA/deploy.sh
 ```
 
 ### **4.3: Create GitHub Actions Workflow**
@@ -134,11 +134,11 @@ jobs:
       - name: Deploy to Hetzner
         uses: appleboy/ssh-action@v1.0.0
         with:
-          host: 77.42.72.2
+          host: 100.89.244.111
           username: deploy
           key: ${{ secrets.HETZNER_SSH_KEY }}
           script: |
-            /opt/my-va/deploy.sh
+            /srv/MyVA/deploy.sh
 EOF
 ```
 
@@ -169,7 +169,7 @@ git add .env.local
 git commit -m "feat: deploy Kokoro TTS on Hetzner with auto-deployment
 
 - Add Kokoro FastAPI server with Opus support
-- Configure Caddy reverse proxy for api.my-va.click
+- Configure Caddy reverse proxy for api.myva.click
 - Update generation script to use Hetzner endpoint
 - Add GitHub Actions workflow for auto-deployment
 - Remove ElevenLabs dependency"
@@ -188,8 +188,8 @@ Watch the deployment:
 ## 🎯 Summary of What You Now Have
 
 ✅ **Kokoro TTS** running on Hetzner (Docker, systemd restart on boot)  
-✅ **Public API** at `https://api.my-va.click/tts`  
-✅ **Streaming endpoint** at `https://api.my-va.click/tts/stream`  
+✅ **Public API** at `https://api.myva.click/tts`  
+✅ **Streaming endpoint** at `https://api.myva.click/tts/stream`  
 ✅ **Opus output** (24 kbps, optimized for voice)  
 ✅ **GitHub Actions** auto-deploy on push to main  
 ✅ **No ElevenLabs dependency** anymore  
@@ -238,7 +238,7 @@ sudo systemctl stop paroli
 ### Docker Logs
 
 ```bash
-cd /opt/my-va/kokoro
+cd /srv/MyVA/kokoro
 docker compose logs -f
 ```
 
@@ -246,7 +246,7 @@ docker compose logs -f
 
 ```bash
 # SSH to server
-ssh deploy@77.42.72.2
+ssh deploy@100.89.244.111
 
 # Test directly
 curl http://localhost:8080/health
@@ -271,11 +271,11 @@ sudo systemctl reload caddy
 
 ## File Locations
 
-- **Kokoro repo:** `/opt/my-va/kokoro/`
-- **Dockerfile:** `/opt/my-va/kokoro/Dockerfile`
-- **FastAPI server:** `/opt/my-va/kokoro/server.py`
-- **Docker compose:** `/opt/my-va/kokoro/docker-compose.yml`
-- **Deployment script:** `/opt/my-va/deploy.sh`
+- **Kokoro repo:** `/srv/MyVA/kokoro/`
+- **Dockerfile:** `/srv/MyVA/kokoro/Dockerfile`
+- **FastAPI server:** `/srv/MyVA/kokoro/server.py`
+- **Docker compose:** `/srv/MyVA/kokoro/docker-compose.yml`
+- **Deployment script:** `/srv/MyVA/deploy.sh`
 - **Caddyfile:** `/etc/caddy/Caddyfile`
 
 ---
@@ -284,12 +284,12 @@ sudo systemctl reload caddy
 
 ### Health Check
 ```bash
-GET https://api.my-va.click/health
+GET https://api.myva.click/health
 ```
 
 ### Generate TTS (Non-streaming)
 ```bash
-POST https://api.my-va.click/tts
+POST https://api.myva.click/tts
 Content-Type: application/json
 
 {
@@ -302,7 +302,7 @@ Content-Type: application/json
 
 ### Stream TTS (Real-time)
 ```bash
-POST https://api.my-va.click/tts/stream
+POST https://api.myva.click/tts/stream
 Content-Type: application/json
 
 {
@@ -315,7 +315,7 @@ Content-Type: application/json
 
 ### Legacy Paroli-compatible Endpoint
 ```bash
-POST https://api.my-va.click/api/v1/synthesise
+POST https://api.myva.click/api/v1/synthesise
 Content-Type: application/json
 
 {
@@ -369,7 +369,7 @@ See Kokoro repo for full list of voices in multiple languages.
 
 ```bash
 # From anywhere
-curl https://api.my-va.click/health
+curl https://api.myva.click/health
 
 # From server
 curl http://localhost:8080/health
@@ -378,15 +378,15 @@ curl http://localhost:8080/health
 ### Docker Stats
 
 ```bash
-ssh deploy@77.42.72.2
-cd /opt/my-va/kokoro
+ssh deploy@100.89.244.111
+cd /srv/MyVA/kokoro
 docker stats kokoro-tts
 ```
 
 ### Server Resources
 
 ```bash
-ssh deploy@77.42.72.2
+ssh deploy@100.89.244.111
 htop
 ```
 

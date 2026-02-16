@@ -25,7 +25,7 @@
 ### Step 1: SSH to Server and Check What's Running
 
 ```bash
-ssh deploy@77.42.72.2
+ssh deploy@100.89.244.111
 
 # Check what's using port 8080
 sudo lsof -i :8080
@@ -64,7 +64,7 @@ sudo lsof -i :8080
 ### Step 3: Start Kokoro
 
 ```bash
-cd /opt/my-va/kokoro
+cd /srv/MyVA/kokoro
 
 # Make sure nothing is running
 docker compose down
@@ -112,7 +112,7 @@ ffplay test.opus
 
 **Symptom:**
 ```bash
-curl https://api.my-va.click/tts
+curl https://api.myva.click/tts
 # Returns 0 bytes
 test-remote.opus: Invalid data found when processing input
 ```
@@ -126,7 +126,7 @@ test-remote.opus: Invalid data found when processing input
 ### Step 1: Verify Kokoro is Actually Running
 
 ```bash
-ssh deploy@77.42.72.2
+ssh deploy@100.89.244.111
 
 # Check if Kokoro container is up
 docker ps | grep kokoro
@@ -144,7 +144,7 @@ curl http://localhost:8080/health
 sudo cat /etc/caddy/Caddyfile
 
 # Should have:
-# api.my-va.click {
+# api.myva.click {
 #     reverse_proxy 127.0.0.1:8080
 # }
 
@@ -180,13 +180,13 @@ sudo systemctl status caddy
 
 ```bash
 # From your local machine
-curl https://api.my-va.click/health
+curl https://api.myva.click/health
 
 # Should return:
 # {"status":"healthy"}
 
 # Test TTS
-curl -X POST https://api.my-va.click/tts \
+curl -X POST https://api.myva.click/tts \
   -H "Content-Type: application/json" \
   -d '{"text":"Testing Kokoro","format":"opus"}' \
   --output test-remote.opus
@@ -209,7 +209,7 @@ Run these commands to verify everything is working:
 ### On Hetzner Server (SSH)
 
 ```bash
-ssh deploy@77.42.72.2
+ssh deploy@100.89.244.111
 
 # 1. Check Docker
 docker ps | grep kokoro
@@ -235,7 +235,7 @@ sudo systemctl status caddy
 # Expected: active (running)
 
 # 6. View Caddy config
-sudo cat /etc/caddy/Caddyfile | grep -A 5 api.my-va.click
+sudo cat /etc/caddy/Caddyfile | grep -A 5 api.myva.click
 # Expected: Shows reverse_proxy 127.0.0.1:8080
 ```
 
@@ -243,11 +243,11 @@ sudo cat /etc/caddy/Caddyfile | grep -A 5 api.my-va.click
 
 ```bash
 # 1. Test public health
-curl https://api.my-va.click/health
+curl https://api.myva.click/health
 # Expected: {"status":"healthy"}
 
 # 2. Test public TTS
-curl -X POST https://api.my-va.click/tts \
+curl -X POST https://api.myva.click/tts \
   -H "Content-Type: application/json" \
   -d '{"text":"Public test","format":"opus"}' \
   --output public-test.opus
@@ -268,8 +268,8 @@ ffplay public-test.opus
 ### Check Docker Logs
 
 ```bash
-ssh deploy@77.42.72.2
-cd /opt/my-va/kokoro
+ssh deploy@100.89.244.111
+cd /srv/MyVA/kokoro
 docker compose logs -f
 ```
 
@@ -282,8 +282,8 @@ Look for errors like:
 ### Rebuild from Scratch
 
 ```bash
-ssh deploy@77.42.72.2
-cd /opt/my-va/kokoro
+ssh deploy@100.89.244.111
+cd /srv/MyVA/kokoro
 
 # Stop everything
 docker compose down
@@ -305,7 +305,7 @@ docker compose logs -f
 ### Check Firewall
 
 ```bash
-ssh deploy@77.42.72.2
+ssh deploy@100.89.244.111
 
 # Make sure Hetzner firewall allows Cloudflare IPs on ports 80/443
 # (You already have this set up)
@@ -322,7 +322,7 @@ sudo ufw status
 
 ```bash
 # Start Kokoro
-cd /opt/my-va/kokoro && docker compose up -d
+cd /srv/MyVA/kokoro && docker compose up -d
 
 # Stop Kokoro
 docker compose down
@@ -403,10 +403,10 @@ $ ffplay test.opus
 
 **Public (from internet):**
 ```bash
-$ curl https://api.my-va.click/health
+$ curl https://api.myva.click/health
 {"status":"healthy"}
 
-$ curl -X POST https://api.my-va.click/tts -H "Content-Type: application/json" -d '{"text":"test","format":"opus"}' --output test.opus
+$ curl -X POST https://api.myva.click/tts -H "Content-Type: application/json" -d '{"text":"test","format":"opus"}' --output test.opus
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
                                  Dload  Upload   Total   Spent    Left  Speed
 100 45231  100 45200  100    31   8400      5  0:00:05  0:00:05 --:--:--  9321

@@ -307,7 +307,7 @@
         "Create /etc/systemd/system/whisper-service.service configuration",
         "Set User=www-data, Group=www-data for security",
         "Configure environment variables (model, device, cache settings)",
-        "Set WorkingDirectory to /opt/myva/whisper-service",
+        "Set WorkingDirectory to /srv/MyVA/whisper-service",
         "Set ExecStart to uvicorn command with 2 workers",
         "Configure Restart=always with RestartSec=10",
         "Set resource limits (LimitNOFILE=65536, MemoryLimit=2G, CPUQuota=200%)",

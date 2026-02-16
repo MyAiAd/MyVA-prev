@@ -7,7 +7,7 @@
  * After running this script once per voice, you'll have static Opus files forever.
  *
  * Usage:
- *   1. Make sure Kokoro is running at: https://api.my-va.click
+ *   1. Make sure Kokoro is running at: https://api.myva.click
  *   2. Run: node scripts/generate-static-audio.js [voice-name]
  *   3. Audio files will be saved to public/audio/v4/static/[voice-name]/
  *   4. Commit the audio files to your repo
@@ -104,7 +104,7 @@ if (!selectedVoice) {
 }
 
 // Configuration
-const KOKORO_API_URL = process.env.KOKORO_API_URL || 'https://api.my-va.click/tts';
+const KOKORO_API_URL = process.env.KOKORO_API_URL || 'https://api.myva.click/tts';
 const VOICE_NAME = selectedVoice.name;
 const OUTPUT_DIR = path.join(__dirname, `../public/audio/v4/static/${voiceArg}`);
 
@@ -213,7 +213,7 @@ async function main() {
   } catch (error) {
     console.error('❌ Error: Cannot connect to Kokoro TTS server');
     console.error(`   Make sure Kokoro is running at: ${KOKORO_API_URL}`);
-    console.error(`   Test with: curl https://api.my-va.click/health`);
+    console.error(`   Test with: curl https://api.myva.click/health`);
     process.exit(1);
   }
 

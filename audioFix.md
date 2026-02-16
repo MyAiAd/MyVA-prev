@@ -160,7 +160,7 @@ Currently there is one "Voice On/Off" toggle. We need to split this into:
 **Implementation Notes:**
 - No microphone permissions needed
 - Use `useNaturalVoice` hook for audio playback
-- Stream from Kokoro TTS API (`https://api.my-va.click/tts`)
+- Stream from Kokoro TTS API (`https://api.myva.click/tts`)
 - Cache audio with voice-prefixed keys (`heart:text`)
 - Smart prefix matching for combined messages
 - Apply playback rate preference

@@ -10,7 +10,7 @@
 set -e
 
 # Configuration
-REPO_DIR="/opt/myva"
+REPO_DIR="/srv/MyVA"
 LOG_FILE="/var/log/myva/deploy.log"
 DEPLOY_USER="myva"
 NODE_ENV="${NODE_ENV:-production}"

@@ -255,7 +255,7 @@ These stories require deployment infrastructure or external service configuratio
 - [ ] Ubuntu 22.04 VPS (Hetzner CPX31 or equivalent)
 - [ ] Install Node.js 20, Docker, Nginx, PM2, Supabase CLI
 - [ ] Create deployment user (`myva`)
-- [ ] Clone repository to `/opt/myva`
+- [ ] Clone repository to `/srv/MyVA`
 
 ### 2. Configuration
 - [ ] Create `.env.local` with Supabase credentials

@@ -1,0 +1,53 @@
+---
+description: CRITICAL - MindShift is a separate client project. Never modify anything related to it.
+globs:
+alwaysApply: true
+---
+
+# HANDS OFF — MindShift Client Infrastructure
+
+## CRITICAL RULE
+
+MindShift is a SEPARATE, LIVE CLIENT PROJECT. MyVA was forked from it but they are completely independent.
+
+**DO NOT** under any circumstances:
+
+1. SSH into `77.42.72.2` (that is the MindShift client's production server)
+2. Modify, deploy to, or interact with anything at `/opt/mind-shift/` on any server
+3. Push to or pull from `github.com/MyAiAd/MindShift` (the client's public repo)
+4. Change any PM2 process named `mindshift-app` on any server
+5. Modify the Caddyfile on `77.42.72.2`
+6. Reference `mind-shift.click` or `api.mind-shift.click` as if they belong to MyVA
+7. Use the domain `mindshifting.myai.ad` — that is the client's email domain
+8. Rename files, routes, variables, or database tables that use "mindshift" on the client's server
+
+## MyVA Infrastructure (what we DO work with)
+
+| Property | Value |
+|---|---|
+| GitHub repo | `github.com/MyAiAd/MyVA` (PRIVATE) |
+| Server IP | `100.89.244.111` (Tailscale) |
+| Server path | `/srv/MyVA` |
+| Domain | `myva.click` |
+| API domain | `api.myva.click` |
+| PM2 process name | `myva` |
+| Deploy method | GitHub Actions via Tailscale SSH |
+
+## MindShift Infrastructure (NEVER TOUCH)
+
+| Property | Value |
+|---|---|
+| GitHub repo | `github.com/MyAiAd/MindShift` (PUBLIC) |
+| Server IP | `77.42.72.2` (direct SSH) |
+| Server path | `/opt/mind-shift/app` |
+| Domain | `mind-shift.click` |
+| PM2 process name | `mindshift-app` |
+
+## How to tell them apart
+
+- **MindShift** repo is PUBLIC on GitHub
+- **MyVA** repo is PRIVATE on GitHub
+- If you see `77.42.72.2` → that's MindShift, DO NOT TOUCH
+- If you see `100.89.244.111` → that's MyVA, safe to work with
+- If you see `/opt/mind-shift/` → that's MindShift, DO NOT TOUCH
+- If you see `/srv/MyVA/` → that's MyVA, safe to work with

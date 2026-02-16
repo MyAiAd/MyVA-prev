@@ -322,7 +322,7 @@ Register skill in PicoClaw for build job management.
 
 ### 1. Run Migrations (5 minutes)
 ```bash
-cd /opt/myva
+cd /srv/MyVA
 supabase db push
 ```
 

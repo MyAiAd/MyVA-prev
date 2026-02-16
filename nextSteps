@@ -2,7 +2,7 @@ step 1 hetzner set up, ubuntu, firewalls, etc complete
 cpx32
 #117178340
 ubuntu-8gb-hel1-1
-77.42.72.2
+100.89.244.111
 2a01:4f9:c013:ba26::/64
 Add Floating IP
 OnOff
@@ -50,14 +50,14 @@ Decide Docker vs systemd
 
 Wire git pull && restart service
 
-Then deploy Kokoro behind api.my-va.click
+Then deploy Kokoro behind api.myva.click
 
 
 Step 3 — Clone your repo on the server
 
 Pick where your code should live. Common choices:
 
-/opt/my-va
+/srv/MyVA
 
 /srv/my-va
 
@@ -120,11 +120,11 @@ Cloudflare IP ranges used (v4 + v6):
 
 Verification
 
-curl -I https://77.42.72.2                    # should FAIL
-curl -I --resolve my-va.click:443:77.42.72.2 https://my-va.click  # should FAIL
+curl -I https://100.89.244.111                    # should FAIL
+curl -I --resolve myva.click:443:100.89.244.111 https://myva.click  # should FAIL
 
 🟡 NOT DONE YET (Planned Next Steps)
-A) Deploy Kokoro behind api.my-va.click
+A) Deploy Kokoro behind api.myva.click
 
 Goal
 
@@ -185,7 +185,7 @@ Caddy = origin router + TLS terminator
 
 Hetzner firewall = hard security boundary
 
-api.my-va.click = streaming TTS surface
+api.myva.click = streaming TTS surface
 
 Kokoro = internal service, never exposed directly
 

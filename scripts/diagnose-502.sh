@@ -16,8 +16,8 @@ echo "=========================================="
 echo ""
 
 # Get domain from user or use default
-read -p "Enter your domain (e.g., my-va.click): " DOMAIN
-DOMAIN=${DOMAIN:-my-va.click}
+read -p "Enter your domain (e.g., myva.click): " DOMAIN
+DOMAIN=${DOMAIN:-myva.click}
 
 echo ""
 echo -e "${BLUE}Testing: $DOMAIN${NC}"

@@ -51,15 +51,15 @@ npm install -g supabase
 ```bash
 sudo useradd -m -s /bin/bash myva
 sudo usermod -aG docker myva
-sudo mkdir -p /opt/myva
-sudo chown myva:myva /opt/myva
+sudo mkdir -p /srv/MyVA
+sudo chown myva:myva /srv/MyVA
 ```
 
 ### 3. Clone Repository
 
 ```bash
 sudo su - myva
-cd /opt/myva
+cd /srv/MyVA
 git clone https://github.com/MyAiAd/MyVA.git .
 ```
 
@@ -69,7 +69,7 @@ git clone https://github.com/MyAiAd/MyVA.git .
 
 ### 1. Environment Variables
 
-Create `/opt/myva/.env.local`:
+Create `/srv/MyVA/.env.local`:
 
 ```bash
 # Supabase
@@ -132,7 +132,7 @@ sudo systemctl restart fail2ban
 ### 1. Build Next.js App
 
 ```bash
-cd /opt/myva
+cd /srv/MyVA
 npm install
 npm run build
 ```
@@ -192,7 +192,7 @@ Use the automated deployment script:
 
 ```bash
 sudo su - myva
-cd /opt/myva
+cd /srv/MyVA
 ./scripts/deploy.sh
 ```
 

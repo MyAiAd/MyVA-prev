@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
 # Quick fix script - SSH and diagnose/fix the issue
-SERVER="deploy@77.42.72.2"
-APP_PATH="/opt/my-va/app"
+SERVER="deploy@100.89.244.111"
+APP_PATH="/srv/MyVA"
 
-echo "🔧 Connecting to server and fixing the issue..."
+echo "🔧 Connecting to MyVA server and fixing the issue..."
 echo ""
 
 ssh $SERVER << 'ENDSSH'
@@ -17,7 +17,7 @@ pm2 logs --lines 20 --nostream
 echo ""
 
 echo "🔄 Attempting rebuild and restart..."
-cd /opt/my-va/app
+cd /srv/MyVA
 git pull
 npm install
 npm run build
@@ -39,5 +39,4 @@ ENDSSH
 echo ""
 echo "Testing site..."
 sleep 3
-curl -I https://my-va.click
-
+curl -I https://myva.click
