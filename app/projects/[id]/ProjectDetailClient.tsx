@@ -14,6 +14,7 @@ import {
   Loader2,
   TrendingUp,
   Calendar,
+  Bot,
 } from 'lucide-react';
 import { ProjectDetail } from '@/app/actions/getProjectDetail';
 
@@ -290,14 +291,21 @@ export default function ProjectDetailClient({ project: initialProject }: { proje
         </div>
       </div>
 
-      {/* PRD Button */}
-      <div className="mb-8">
+      {/* PRD & Agent Buttons */}
+      <div className="mb-8 flex items-center gap-3">
         <Link
           href={`/projects/${project.id}/prd`}
           className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-md hover:bg-primary/90 transition-colors"
         >
           <FileText className="w-4 h-4" />
           {project.prd_content ? 'Edit PRD' : 'Create PRD'}
+        </Link>
+        <Link
+          href={`/projects/${project.id}/agent`}
+          className="inline-flex items-center gap-2 px-4 py-2 border rounded-md hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+        >
+          <Bot className="w-4 h-4" />
+          Agent Chat
         </Link>
       </div>
 

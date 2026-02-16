@@ -3327,3 +3327,74 @@ NEXT STEPS FOR FULL DEPLOYMENT:
 7. Deploy Edge Functions to production (cron schedules)
 8. Configure VAPID keys for push notifications
 
+---
+## US-085: Agent chat page — UI and message flow
+Status: ✅ Complete
+Changes:
+- Moved picoclaw-client.ts from project root to lib/picoclaw-client.ts
+- Fixed Set spread downlevel iteration error in picoclaw-client.ts
+- Created app/projects/[id]/agent/page.tsx (server component fetches project, renders client)
+- Created app/projects/[id]/agent/AgentChatClient.tsx with full chat UI:
+  - Chat bubbles with user/agent avatars, timestamps, tool badges
+  - Text input with Enter to send, Shift+Enter for newline
+  - Auto-resizing textarea
+  - Optimistic message rendering
+  - Loading history from /api/agent/history on mount (session persistence)
+  - Error display with dismiss
+  - Typing indicator (bouncing dots) while agent responds
+  - Empty state with project context guidance
+- Created app/api/agent/chat/route.ts:
+  - POST endpoint sends message to PicoClaw via gateway client
+  - Persists user + agent messages in agent_messages table
+  - Upserts agent_sessions for session tracking
+  - Verifies project ownership
+  - Injects project context (name, description, PRD excerpt)
+- Created app/api/agent/history/route.ts:
+  - GET endpoint fetches persisted messages ordered by created_at
+  - Returns up to 200 messages per session
+- Added "Agent Chat" button to ProjectDetailClient.tsx (links to /projects/[id]/agent)
+Verified:
+- Ran typecheck: ✅ Passes (tsc --noEmit exits 0)
+
+---
+## US-086: Agent chat — voice input and TTS output
+Status: ✅ Complete
+Changes:
+- Integrated mic button in agent chat input area (AgentChatClient.tsx)
+  - Uses MediaRecorder API with WebM/Opus codec
+  - Sends audio to /api/transcribe (Whisper service)
+  - Transcription result auto-sends as message to PicoClaw
+  - Hallucination detection handling
+  - Recording state with visual feedback (red pulse, MicOff icon)
+  - Transcribing state with spinner
+- Added TTS readback toggle button in chat header
+  - Uses existing useTTS hook with Kokoro TTS service
+  - Volume2/VolumeX icon toggle
+  - Agent responses spoken aloud when enabled
+  - Text fallback when TTS disabled (default state)
+- Only activates when API key configured (Whisper/Kokoro service URLs)
+Verified:
+- Ran typecheck: ✅ Passes
+
+---
+## US-087: Agent chat — continuous voice mode with VAD
+Status: ✅ Complete
+Changes:
+- Added "Voice Mode" toggle button in chat header (Phone/PhoneOff icons)
+  - Green active state with shadow, gray inactive state
+- Integrated useVAD hook (@ricky0123/vad-web) for voice activity detection
+  - Sensitivity 0.6, end-of-speech timeout 1200ms, pause tolerance 600ms
+  - VAD level indicator (5-bar visualizer) in voice mode banner
+- Voice mode flow:
+  - Toggle activates: VAD starts listening, TTS auto-enabled
+  - Speech detected → VAD captures audio → Float32Array to WAV conversion → Whisper transcription → auto-send to PicoClaw
+  - Agent response → Kokoro TTS speaks response
+  - TTS finishes → mic auto-reactivates (VAD resumes)
+  - Interrupt: tap voice mode banner → stops TTS, reactivates mic
+- Created float32ToWav utility for converting VAD audio to WAV blob
+- Input area hidden during voice mode (conversation is fully voice-driven)
+- Deactivate by toggling off or navigating away (cleanup on unmount)
+- Status banner shows: "Listening...", "Transcribing...", "Thinking...", "Agent speaking — tap to interrupt"
+Verified:
+- Ran typecheck: ✅ Passes
+
