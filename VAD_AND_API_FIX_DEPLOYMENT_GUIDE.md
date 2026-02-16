@@ -116,13 +116,13 @@ vercel logs [deployment-url]
 **Hetzner/VPS:**
 ```bash
 # If using PM2
-pm2 logs mindshifting
+pm2 logs myva
 
 # If using systemd
-journalctl -u mindshifting -f
+journalctl -u myva -f
 
 # Or check Next.js logs
-tail -f /var/log/mindshifting/error.log
+tail -f /var/log/myva/error.log
 ```
 
 #### Step 2: Add Enhanced Error Logging
@@ -270,7 +270,7 @@ git push origin main
 ssh your-server
 
 # Pull latest code
-cd /path/to/MindShifting
+cd /path/to/MyVA
 git pull origin main
 
 # Install dependencies (if package.json changed)
@@ -280,9 +280,9 @@ npm install
 npm run build
 
 # Restart application
-pm2 restart mindshifting
+pm2 restart myva
 # OR
-systemctl restart mindshifting
+systemctl restart myva
 ```
 
 ### Step 4: Verify VAD Fix in Production
@@ -315,7 +315,7 @@ git reset --hard [previous-commit-hash]
 
 # Rebuild and redeploy
 npm run build
-pm2 restart mindshifting  # or your deployment method
+pm2 restart myva  # or your deployment method
 ```
 
 ---

@@ -58,10 +58,10 @@ export async function POST(request: NextRequest) {
     // Send test email using the notification template
     const result = await emailService.sendNotificationEmail({
       email: targetEmail,
-      subject: '✅ MindShifting Email Test Successful',
+      subject: '✅ MyVA Email Test Successful',
       title: 'Email System Test',
       message: `
-        <p>Congratulations! Your MindShifting email system is working correctly.</p>
+        <p>Congratulations! Your MyVA email system is working correctly.</p>
         <p>This test email confirms that:</p>
         <ul style="color: inherit; margin: 16px 0; padding-left: 20px;">
           <li style="margin-bottom: 8px;">Your Resend API key is configured</li>
@@ -137,8 +137,8 @@ export async function GET(request: NextRequest) {
       validKeyFormat: hasValidKey,
       provider: 'resend',
       status: isConfigured ? (hasValidKey ? 'ready' : 'invalid_key_format') : 'not_configured',
-      domain: 'mindshifting.myai.ad',
-      senderEmail: 'noreply@mindshifting.myai.ad'
+      domain: 'myva.myai.ad',
+      senderEmail: 'noreply@myva.myai.ad'
     });
   } catch (error) {
     console.error('Email status check error:', error);

@@ -1,7 +1,7 @@
 # Accessibility Testing Guide
 
 ## Overview
-This guide provides comprehensive accessibility testing procedures for the MindShifting PWA, focusing on mobile-first experiences with keyboard navigation and screen reader support.
+This guide provides comprehensive accessibility testing procedures for the MyVA PWA, focusing on mobile-first experiences with keyboard navigation and screen reader support.
 
 ## Testing Tools & Screen Readers
 
@@ -148,7 +148,7 @@ This guide provides comprehensive accessibility testing procedures for the MindS
 **Setup**:
 1. Enable VoiceOver: Settings > Accessibility > VoiceOver
 2. Practice basic gestures on home screen first
-3. Open MindShifting PWA in Safari
+3. Open MyVA PWA in Safari
 
 **Test Flow**:
 1. **Landing Page**:
@@ -196,7 +196,7 @@ This guide provides comprehensive accessibility testing procedures for the MindS
 **Setup**:
 1. Enable TalkBack: Settings > Accessibility > TalkBack
 2. Configure TalkBack settings (verbosity, reading order)
-3. Open MindShifting PWA in Chrome
+3. Open MyVA PWA in Chrome
 
 **Test Flow**: (Same as iOS VoiceOver test above)
 
@@ -365,10 +365,10 @@ This guide provides comprehensive accessibility testing procedures for the MindS
 
 ## Accessibility Statement
 
-MindShifting is committed to ensuring digital accessibility for people with disabilities. We are continually improving the user experience for everyone and applying relevant accessibility standards.
+MyVA is committed to ensuring digital accessibility for people with disabilities. We are continually improving the user experience for everyone and applying relevant accessibility standards.
 
 **Conformance Status**: WCAG 2.1 Level AA Compliant
 
-**Feedback**: If you encounter accessibility barriers, please contact us at [accessibility@mindshifting.com]
+**Feedback**: If you encounter accessibility barriers, please contact us at [accessibility@myva.com]
 
 **Last Reviewed**: [Current Date] - Steps 50-54 Accessibility Improvements

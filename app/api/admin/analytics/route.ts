@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
       .select('id', { count: 'exact', head: true });
     
     let sessionsQuery = supabase
-      .from('mind_shifting_sessions')
+      .from('myva_sessions')
       .select('id', { count: 'exact', head: true });
     
     let recentUsersQuery = supabase

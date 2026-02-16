@@ -21,4 +21,4 @@ jobs:
           username: deploy
           key: ${{ secrets.HETZNER_SSH_KEY }}
           script: |
-            /opt/mind-shift/deploy-kokoro.sh
+            /opt/my-va/deploy-kokoro.sh

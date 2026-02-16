@@ -110,7 +110,7 @@ git push origin cursor/community-tab-tag-creation-d826
 
 ### On Production (Vercel)
 
-1. Go to your deployed app: `https://mind-shift-app.vercel.app`
+1. Go to your deployed app: `https://my-va-app.vercel.app`
 2. Navigate to: **Admin → Community Moderation → Posts**
 3. Click **"Manage Tags"** button
 4. Enter a tag name (e.g., "test-fix")

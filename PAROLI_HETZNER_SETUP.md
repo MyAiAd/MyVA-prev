@@ -21,7 +21,7 @@
 
 1. Log in to Hetzner Cloud Console: https://console.hetzner.cloud/
 2. Click **"New Project"**
-3. Name: `mindshifting-tts` (or your preferred name)
+3. Name: `myva-tts` (or your preferred name)
 4. Click **"Create Project"**
 
 ### Step 1.2: Create SSH Key
@@ -483,7 +483,7 @@ curl -I https://tts.yourdomain.com/health
 # From your local machine
 curl -X POST https://tts.yourdomain.com/api/tts \
   -H "Content-Type: application/json" \
-  -d '{"text":"Mind Shifting audio test.","output_format":"opus"}' \
+  -d '{"text":"MyVA audio test.","output_format":"opus"}' \
   --output test-production.opus
 
 # Check file

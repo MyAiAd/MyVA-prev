@@ -3,7 +3,7 @@
 **Date:** 2026-02-02  
 **Purpose:** Comprehensive guide for implementing self-hosted OpenAI Whisper for speech-to-text  
 **Context:** Alternative to Deepgram offering unlimited usage, full privacy control, and zero recurring costs  
-**Audience:** Production deployment for MindShifting app  
+**Audience:** Production deployment for MyVA app  
 
 ---
 
@@ -230,7 +230,7 @@ Cloud GPU (Whisper for >3s audio)
 
 ---
 
-**Recommendation for MindShifting:** Start with **Option A** (integrated), move to **Option B** when you hit 50+ concurrent users.
+**Recommendation for MyVA:** Start with **Option A** (integrated), move to **Option B** when you hit 50+ concurrent users.
 
 ---
 
@@ -240,7 +240,7 @@ Cloud GPU (Whisper for >3s audio)
 
 ```bash
 # Create virtual environment
-cd ~/Code/MindShifting
+cd ~/Code/MyVA
 python3 -m venv whisper-env
 source whisper-env/bin/activate  # On Windows: whisper-env\Scripts\activate
 
@@ -1441,7 +1441,7 @@ volumes:
 ssh your-server
 
 # Navigate to project directory
-cd /opt/mindshifting  # Or wherever your app is
+cd /opt/myva  # Or wherever your app is
 
 # Create whisper-service directory
 mkdir whisper-service
@@ -1449,7 +1449,7 @@ cd whisper-service
 
 # Copy files from local machine
 # (On local machine)
-scp -r whisper-service/* your-server:/opt/mindshifting/whisper-service/
+scp -r whisper-service/* your-server:/opt/myva/whisper-service/
 
 # Back on server: Install Docker if not already installed
 curl -fsSL https://get.docker.com -o get-docker.sh
@@ -1491,12 +1491,12 @@ After=network.target
 Type=simple
 User=www-data
 Group=www-data
-WorkingDirectory=/opt/mindshifting/whisper-service
-Environment="PATH=/opt/mindshifting/whisper-env/bin"
+WorkingDirectory=/opt/myva/whisper-service
+Environment="PATH=/opt/myva/whisper-env/bin"
 Environment="WHISPER_MODEL=base"
 Environment="WHISPER_DEVICE=cpu"
 Environment="LOG_LEVEL=INFO"
-ExecStart=/opt/mindshifting/whisper-env/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
+ExecStart=/opt/myva/whisper-env/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2
 Restart=always
 RestartSec=10
 
@@ -1837,7 +1837,7 @@ exit 0
 
 ```bash
 # Check every 5 minutes
-*/5 * * * * /opt/mindshifting/scripts/health_check.sh
+*/5 * * * * /opt/myva/scripts/health_check.sh
 ```
 
 ### 6.4 Log Rotation
@@ -1845,7 +1845,7 @@ exit 0
 ```bash
 # /etc/logrotate.d/whisper-service
 
-/opt/mindshifting/whisper-service/logs/*.log {
+/opt/myva/whisper-service/logs/*.log {
     daily
     rotate 7
     compress
@@ -2354,7 +2354,7 @@ Self-hosted Whisper provides a **production-grade, privacy-focused, cost-effecti
 
 ### Recommended Path
 
-**For MindShifting specifically:**
+**For MyVA specifically:**
 
 1. **Weeks 1-2:** Implement locally, test thoroughly
 2. **Week 3:** Deploy to staging (Hetzner integrated setup)

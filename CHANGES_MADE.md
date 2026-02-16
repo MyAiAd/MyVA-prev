@@ -108,7 +108,7 @@ After deployment, visit your treatment page and check console:
 ```
 🎵 V4: Starting audio preload from static files...
 📋 Loaded manifest with 17 audio files
-   ✓ Cached: "Mind Shifting is not like counselling, therapy..."
+   ✓ Cached: "MyVA is not like counselling, therapy..."
    ✓ Cached: "Please close your eyes and keep them closed..."
    ... (17 segments)
 ✅ V4 Audio preload complete!

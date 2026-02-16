@@ -114,7 +114,7 @@ Fix 48 handlers in v3 to achieve 100% parity with v2's proven, production-tested
 **Goal**: Fix handlers with wrong destinations, missing metadata, or incomplete storage
 
 #### 2.1 Initial Flow Issues
-**Handler 1: `handleMindShiftingExplanation`** (1 hour)
+**Handler 1: `handleMyVAExplanation`** (1 hour)
 - **File**: `lib/v3/treatment-state-machine.ts` lines 372-459
 - **Issue**: Missing 40 lines of complex logic
 - **Fix**: 
@@ -493,7 +493,7 @@ Reference: V2_V3_HANDLER_BY_HANDLER_COMPARISON.md Handler #X
   - [ ] Phase 1 verification complete
 
 - [ ] **Phase 2: Critical Issues** (5-8 hours)
-  - [ ] Handler 1: handleMindShiftingExplanation
+  - [ ] Handler 1: handleMyVAExplanation
   - [ ] Handler 2: handleChooseMethod
   - [ ] Handler 7: handleConfirmStatement
   - [ ] Handler 34: handleGoalDescription

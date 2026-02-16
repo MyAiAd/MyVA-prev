@@ -9,7 +9,7 @@
 
 ## Executive Summary
 
-This document provides comprehensive testing procedures and results for the MindShifting mobile-first PWA transformation. Testing covers 6 device categories, multiple browsers, PWA installation, gestures, accessibility, and performance.
+This document provides comprehensive testing procedures and results for the MyVA mobile-first PWA transformation. Testing covers 6 device categories, multiple browsers, PWA installation, gestures, accessibility, and performance.
 
 ## Test Matrix
 

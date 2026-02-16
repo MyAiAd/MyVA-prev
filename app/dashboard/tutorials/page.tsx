@@ -243,7 +243,7 @@ export default function TutorialsPage() {
             Tutorial Videos
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground">
-            Learn how to get the most out of your mind-shifting journey
+            Learn how to get the most out of your my-va journey
           </p>
         </div>
 
@@ -275,7 +275,7 @@ export default function TutorialsPage() {
           Tutorial Videos
         </h1>
         <p className="text-sm sm:text-base text-muted-foreground">
-          Learn how to get the most out of your mind-shifting journey with these helpful guides
+          Learn how to get the most out of your my-va journey with these helpful guides
         </p>
       </div>
 

@@ -1,7 +1,7 @@
 # Mobile Component Library
 
 ## Overview
-Complete reference guide for all mobile-optimized React components in the MindShifting PWA. This document consolidates usage patterns, props APIs, and best practices for quick reference.
+Complete reference guide for all mobile-optimized React components in the MyVA PWA. This document consolidates usage patterns, props APIs, and best practices for quick reference.
 
 ## Quick Links
 - [Layout Components](#layout-components)
@@ -850,7 +850,7 @@ interface ButtonProps {
 ```tsx
 <Image
   src="/logo.jpg"
-  alt="MindShifting Logo"
+  alt="MyVA Logo"
   width={120}
   height={120}
   priority // Above fold images

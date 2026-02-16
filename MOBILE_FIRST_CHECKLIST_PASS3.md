@@ -411,7 +411,7 @@
     - Text: "NEW" or "ADVANCED"
     - Small rounded pill style
     - Background: `bg-white/20`
-  - [ ] **Title**: "Mind Shifting Treatment v4"
+  - [ ] **Title**: "MyVA Treatment v4"
     - Font: `text-2xl sm:text-3xl font-bold mb-2`
   - [ ] **Description**: "Experience our latest treatment protocol with enhanced audio guidance and interactive exercises"
     - Font: `text-white/90 mb-6`
@@ -861,7 +861,7 @@
   - [ ] Create full HTML page with:
     - Same meta tags as main app
     - Inline styles (no external CSS)
-    - Mind Shifting branding
+    - MyVA branding
     - Offline message
     - Instructions to reconnect
   - [ ] Example structure:
@@ -871,7 +871,7 @@
     <head>
       <meta charset="UTF-8">
       <meta name="viewport" content="width=device-width, initial-scale=1.0">
-      <title>Offline - Mind Shifting</title>
+      <title>Offline - MyVA</title>
       <style>
         body {
           margin: 0;

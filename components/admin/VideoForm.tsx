@@ -202,7 +202,7 @@ export default function VideoForm({ initialData, onSubmit, onCancel, mode }: Vid
               id="title"
               value={formData.title}
               onChange={(e) => handleChange('title', e.target.value)}
-              placeholder="e.g., Welcome to Mind-Shifting"
+              placeholder="e.g., Welcome to My-VA"
               className={errors.title ? 'border-destructive' : ''}
             />
             {errors.title && (

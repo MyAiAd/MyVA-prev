@@ -49,7 +49,7 @@ git push origin cursor/community-tab-tag-creation-d826
 
 ### ✅ STEP 4: Test on Production
 
-1. Go to: `https://mind-shift-app.vercel.app`
+1. Go to: `https://my-va-app.vercel.app`
 2. Navigate: **Admin → Community Moderation → Posts**
 3. Click: **"Manage Tags"**
 4. Enter a tag name: `test-048-migration`
@@ -120,7 +120,7 @@ git branch
 # Should show: * cursor/community-tab-tag-creation-d826
 ```
 
-Then test tag creation on: `https://mind-shift-app.vercel.app`
+Then test tag creation on: `https://my-va-app.vercel.app`
 
 ## 💡 Why Migration 048?
 

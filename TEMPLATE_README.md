@@ -1,4 +1,4 @@
-# 🚀 Reusable MindShifting Template
+# 🚀 Reusable MyVA Template
 
 A complete, production-ready multi-tenant application framework with authentication, subscriptions, notifications, AI integration, and more.
 
@@ -25,7 +25,7 @@ This is a **complete system** that you can use to build any multi-tenant SaaS ap
 - 👥 **Team Management** - Client and team collaboration tools
 
 ### 🎯 **Advanced Features**
-- 🧠 **Treatment Sessions** - AI-powered mind shifting protocols
+- 🧠 **Treatment Sessions** - AI-powered myva protocols
 - 💬 **Community Posts** - User-generated content and discussions
 - 🎮 **Gamification** - Achievement system and progress tracking
 - 📈 **Analytics** - Progress tracking and insights
@@ -313,4 +313,4 @@ For professional support, custom development, or enterprise features:
 
 **Built with ❤️ by the MyAi Team**
 
-*Transform your ideas into production-ready applications with the Reusable MindShifting Template.* 
+*Transform your ideas into production-ready applications with the Reusable MyVA Template.* 

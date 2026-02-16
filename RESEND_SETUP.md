@@ -1,4 +1,4 @@
-# Resend Email Setup Guide for MindShifting
+# Resend Email Setup Guide for MyVA
 
 This guide walks you through configuring Resend as your email provider for Supabase authentication emails (confirmation, password reset, etc.).
 
@@ -27,8 +27,8 @@ This guide walks you through configuring Resend as your email provider for Supab
 
 | Setting | Value |
 |---------|-------|
-| **Sender email** | `noreply@mindshifting.net` (or use `onboarding@resend.dev` for testing) |
-| **Sender name** | `MindShifting` |
+| **Sender email** | `noreply@myva.net` (or use `onboarding@resend.dev` for testing) |
+| **Sender name** | `MyVA` |
 | **Host** | `smtp.resend.com` |
 | **Port** | `465` |
 | **Minimum interval** | `60` (seconds between emails to same address) |
@@ -45,11 +45,11 @@ For better deliverability and to use your own domain in the "from" address:
 
 1. Go to **Resend Dashboard**: https://resend.com/domains
 2. Click **Add Domain**
-3. Enter: `mindshifting.net`
+3. Enter: `myva.net`
 4. Add the DNS records Resend provides to your domain registrar:
    - Usually 3 records: SPF, DKIM, and DMARC
 5. Wait for verification (can take up to 48 hours, usually faster)
-6. Once verified, update the **Sender email** in Supabase to `noreply@mindshifting.net`
+6. Once verified, update the **Sender email** in Supabase to `noreply@myva.net`
 
 **Note:** You can use `onboarding@resend.dev` as the sender email for testing before domain verification.
 

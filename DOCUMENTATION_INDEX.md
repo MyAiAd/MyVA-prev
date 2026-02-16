@@ -1,6 +1,6 @@
 # Documentation Index
 
-Complete list of all documentation files in the MindShifting project, organized by category.
+Complete list of all documentation files in the MyVA project, organized by category.
 
 **Last Updated**: 2026-01-08
 

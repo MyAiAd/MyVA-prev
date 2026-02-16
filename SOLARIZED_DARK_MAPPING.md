@@ -1,4 +1,4 @@
-# Solarized Dark Color Mapping for MindShifting
+# Solarized Dark Color Mapping for MyVA
 
 ## Solarized Dark Palette
 ```

@@ -86,7 +86,7 @@ Changes:
   - 66aa3d5905814_GoalAchievementSystem-ForPersonalUse.pdf
   - GoalAchievementPlanTemplate.pdf
   - GoalAchievementSystem-ForUseWithClients.pdf
-  - MIND SHIFTING PRACTITIONER TRAINING PDF -2.pdf
+  - MYVA PRACTITIONER TRAINING PDF -2.pdf
 - Deleted all SQL fix scripts from root directory (comprehensive_availability_test.sql, create_test_availability.sql, debug_slots_issue.sql, fix_*.sql, etc.)
 - Kept infrastructure docs: DEPLOYMENT, HETZNER, WHISPER, AUDIO, MOBILE, SECURITY, GDPR docs as required
 Verified:
@@ -106,7 +106,7 @@ Changes:
 - Docker Compose service descriptions
 - Project structure documentation
 - Development and deployment guides
-- Removed all references to therapy, MindShift, treatment protocols
+- Removed all references to therapy, MyVA, treatment protocols
 - Updated branding to MyVA with focus on Life Wheel + App Building
 Verified:
 - npm run build: ✅ Passes
@@ -231,7 +231,7 @@ Note: Docker services (Whisper, PicoClaw, Kokoro, Ralphy) are designed to run on
 
 ---
 
-## US-009: Phase 1A — Update branding from MindShift to MyVA
+## US-009: Phase 1A — Update branding from MyVA to MyVA
 Status: ✅ Complete
 Changes:
 - package.json: name, description, keywords, author, repository URL
@@ -242,13 +242,13 @@ Changes:
 - app/auth/page.tsx: Welcome message text
 - app/dashboard/layout.tsx: Logo alt text, header brand name in sidebar
 Updated branding from:
-- "MindShifting - AI-Powered Mindset Transformation"
+- "MyVA - AI-Powered Mindset Transformation"
 - Focus: mindset, coaching, personal growth
 To:
 - "MyVA - Life Wheel & App Builder"
 - Focus: Life Wheel, decision making, app building, PRD, Ralphy
 Repository URL changed from:
-- github.com/MyAiAd/MindShift
+- github.com/MyAiAd/MyVA
 To:
 - github.com/MyAiAd/MyVA
 Verified:
@@ -830,7 +830,7 @@ Foundation Complete:
 ✅ Settings: OpenRouter key input and test connection
 ✅ PWA: Manifest and service worker configured
 ✅ Layout: Navigation and responsive design in place
-✅ Branding: Updated from MindShift to MyVA
+✅ Branding: Updated from MyVA to MyVA
 
 Next Steps for Full Implementation:
 1. Build Life Wheel UI components (category inputs, rating sliders, SVG wheel)
@@ -1292,7 +1292,7 @@ Verified:
 Status: ✅ Complete
 Changes:
 - Created app/actions/getMyWheels.ts (Server action to fetch wheels)
-- Updated app/dashboard/page.tsx (replaced MindShift stats with My Wheels list)
+- Updated app/dashboard/page.tsx (replaced MyVA stats with My Wheels list)
 Server action (getMyWheels):
 - Fetches all wheels for authenticated user
 - Returns descriptive wheels (top-level) sorted newest first
@@ -1830,7 +1830,7 @@ Notes:
 ## Stories Completed: 54 / 98 (55.1%)
 
 Summary of completed features:
-✅ Phase 0: MindShift removal (US-001 to US-007)
+✅ Phase 0: MyVA removal (US-001 to US-007)
 ✅ Database setup (US-008 to US-018)  
 ✅ Core UI & Auth (US-019 to US-026)
 ✅ Life Wheel visualization (US-027 to US-031)

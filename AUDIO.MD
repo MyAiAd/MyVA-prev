@@ -340,7 +340,7 @@ const response = await fetch(TTS_API_URL, {
 docker ps | grep chatterbox  # or kokoro
 
 # 2. Run generation script
-cd /home/sage/Code/MindShifting
+cd /home/sage/Code/MyVA
 node scripts/generate-static-audio.js rachel
 
 # 3. Check output

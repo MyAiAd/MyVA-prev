@@ -1,4 +1,4 @@
-# Full Hetzner Deployment Guide - MindShift
+# Full Hetzner Deployment Guide - MyVA
 
 **Goal**: Deploy both Next.js app AND Kokoro TTS to Hetzner, remove Vercel dependency
 
@@ -13,17 +13,17 @@
 - Firewall configured (Cloudflare IP ranges only)
 - Caddy installed and running
 - Docker installed and working
-- Kokoro TTS deployed at `api.mind-shift.click` ✅
+- Kokoro TTS deployed at `api.my-va.click` ✅
 - `deploy` user with sudo access
 - SSH keys configured
 
 ### 🟡 Partial
-- Caddyfile has `api.mind-shift.click` → Kokoro
-- Caddyfile has `mind-shift.click` → placeholder "respond"
+- Caddyfile has `api.my-va.click` → Kokoro
+- Caddyfile has `my-va.click` → placeholder "respond"
 
 ### ❌ To Do
 - Deploy Next.js app to Hetzner
-- Configure `mind-shift.click` → Next.js app
+- Configure `my-va.click` → Next.js app
 - Set up auto-deployment for Next.js
 - Environment variables for production
 - Database connections (if any)
@@ -36,11 +36,11 @@
 ```
 Cloudflare (CDN + Protection)
     │
-    ├─→ mind-shift.click (A record: 77.42.72.2)
+    ├─→ my-va.click (A record: 77.42.72.2)
     │   └─→ Caddy :443
     │       └─→ Next.js :3000 (PM2 or Docker)
     │
-    └─→ api.mind-shift.click (A record: 77.42.72.2)
+    └─→ api.my-va.click (A record: 77.42.72.2)
         └─→ Caddy :443
             └─→ Kokoro :8080 (Docker) ✅
 ```
@@ -73,17 +73,17 @@ pm2 --version
 
 ```bash
 # Navigate to project directory
-cd /opt/mind-shift
+cd /opt/my-va
 
 # Clone your repo (should already have git credentials set up)
-git clone git@github.com:[your-username]/MindShifting.git app
+git clone git@github.com:[your-username]/MyVA.git app
 
 # Or if already cloned:
-cd /opt/mind-shift
-git clone git@github.com:[your-username]/MindShifting.git app
+cd /opt/my-va
+git clone git@github.com:[your-username]/MyVA.git app
 
 # Navigate to app
-cd /opt/mind-shift/app
+cd /opt/my-va/app
 
 # Verify
 ls -la
@@ -93,7 +93,7 @@ ls -la
 ### Step 1.3: Set Up Environment Variables
 
 ```bash
-cd /opt/mind-shift/app
+cd /opt/my-va/app
 
 # Create .env.production file
 cat > .env.production <<'EOF'
@@ -102,8 +102,8 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 
 # Kokoro TTS (local on Hetzner)
-NEXT_PUBLIC_KOKORO_API_URL=https://api.mind-shift.click/tts
-NEXT_PUBLIC_KOKORO_STREAM_URL=https://api.mind-shift.click/tts/stream
+NEXT_PUBLIC_KOKORO_API_URL=https://api.my-va.click/tts
+NEXT_PUBLIC_KOKORO_STREAM_URL=https://api.my-va.click/tts/stream
 
 # Other environment variables
 NODE_ENV=production
@@ -121,7 +121,7 @@ nano .env.production
 ### Step 2.1: Install Dependencies and Build
 
 ```bash
-cd /opt/mind-shift/app
+cd /opt/my-va/app
 
 # Install dependencies
 npm install
@@ -149,24 +149,24 @@ curl http://localhost:3000
 ### Step 2.3: Set Up PM2 for Production
 
 ```bash
-cd /opt/mind-shift/app
+cd /opt/my-va/app
 
 # Create PM2 ecosystem file
 cat > ecosystem.config.js <<'EOF'
 module.exports = {
   apps: [{
-    name: 'mindshift-app',
+    name: 'myva-app',
     script: 'npm',
     args: 'start',
-    cwd: '/opt/mind-shift/app',
+    cwd: '/opt/my-va/app',
     instances: 2,
     exec_mode: 'cluster',
     env: {
       NODE_ENV: 'production',
       PORT: 3000
     },
-    error_file: '/opt/mind-shift/logs/app-error.log',
-    out_file: '/opt/mind-shift/logs/app-out.log',
+    error_file: '/opt/my-va/logs/app-error.log',
+    out_file: '/opt/my-va/logs/app-out.log',
     log_date_format: 'YYYY-MM-DD HH:mm:ss Z',
     merge_logs: true,
     autorestart: true,
@@ -177,8 +177,8 @@ module.exports = {
 EOF
 
 # Create logs directory
-sudo mkdir -p /opt/mind-shift/logs
-sudo chown -R deploy:deploy /opt/mind-shift/logs
+sudo mkdir -p /opt/my-va/logs
+sudo chown -R deploy:deploy /opt/my-va/logs
 
 # Start the app with PM2
 pm2 start ecosystem.config.js
@@ -192,7 +192,7 @@ pm2 startup
 
 # Check status
 pm2 status
-pm2 logs mindshift-app
+pm2 logs myva-app
 ```
 
 ### Step 2.4: Verify App is Running
@@ -206,7 +206,7 @@ curl http://localhost:3000
 # Check PM2 status
 pm2 list
 
-# Should show mindshift-app as "online"
+# Should show myva-app as "online"
 ```
 
 ---
@@ -223,7 +223,7 @@ Replace the content with:
 
 ```caddyfile
 # Main application
-mind-shift.click {
+my-va.click {
     # Reverse proxy to Next.js
     reverse_proxy 127.0.0.1:3000 {
         header_up Host {host}
@@ -249,7 +249,7 @@ mind-shift.click {
 }
 
 # TTS API
-api.mind-shift.click {
+api.my-va.click {
     # Reverse proxy to Kokoro
     reverse_proxy 127.0.0.1:8080 {
         health_uri /health
@@ -307,28 +307,28 @@ sudo systemctl status caddy
 # On your local machine (NixOS)
 
 # Test main app
-curl -I https://mind-shift.click
+curl -I https://my-va.click
 
 # Should return:
 # HTTP/2 200 OK
 # content-type: text/html
 
 # Test API
-curl https://api.mind-shift.click/health
+curl https://api.my-va.click/health
 
 # Should return:
 # {"status":"healthy"}
 
 # Open in browser
-firefox https://mind-shift.click
+firefox https://my-va.click
 ```
 
 ### Step 4.2: Verify Everything Works
 
-- [ ] Main site loads at `https://mind-shift.click`
+- [ ] Main site loads at `https://my-va.click`
 - [ ] All pages work correctly
 - [ ] Audio plays correctly (using new Kokoro-generated files)
-- [ ] API responds at `https://api.mind-shift.click`
+- [ ] API responds at `https://api.my-va.click`
 - [ ] No console errors in browser
 - [ ] All features functional
 
@@ -341,13 +341,13 @@ firefox https://mind-shift.click
 ```bash
 ssh deploy@77.42.72.2
 
-cat > /opt/mind-shift/deploy-app.sh <<'EOF'
+cat > /opt/my-va/deploy-app.sh <<'EOF'
 #!/bin/bash
 set -e
 
-echo "🚀 Deploying MindShift App..."
+echo "🚀 Deploying MyVA App..."
 
-cd /opt/mind-shift/app
+cd /opt/my-va/app
 
 # Pull latest code
 echo "📥 Pulling latest from GitHub..."
@@ -363,7 +363,7 @@ npm run build
 
 # Restart PM2
 echo "🔄 Restarting app..."
-pm2 restart mindshift-app
+pm2 restart myva-app
 
 # Wait for app to be ready
 echo "⏳ Waiting for app to start..."
@@ -375,15 +375,15 @@ if curl -f http://localhost:3000 > /dev/null 2>&1; then
     pm2 list
 else
     echo "❌ Health check failed!"
-    pm2 logs mindshift-app --lines 50
+    pm2 logs myva-app --lines 50
     exit 1
 fi
 EOF
 
-chmod +x /opt/mind-shift/deploy-app.sh
+chmod +x /opt/my-va/deploy-app.sh
 
 # Test it
-/opt/mind-shift/deploy-app.sh
+/opt/my-va/deploy-app.sh
 ```
 
 ### Step 5.2: Create Combined Deployment Script
@@ -391,29 +391,29 @@ chmod +x /opt/mind-shift/deploy-app.sh
 ```bash
 ssh deploy@77.42.72.2
 
-cat > /opt/mind-shift/deploy-all.sh <<'EOF'
+cat > /opt/my-va/deploy-all.sh <<'EOF'
 #!/bin/bash
 set -e
 
-echo "🚀 Deploying All MindShift Services..."
+echo "🚀 Deploying All MyVA Services..."
 echo ""
 
 # Deploy Kokoro (if changed)
-if [ -d "/opt/mind-shift/kokoro" ]; then
+if [ -d "/opt/my-va/kokoro" ]; then
     echo "🎵 Checking Kokoro..."
-    /opt/mind-shift/deploy-kokoro.sh
+    /opt/my-va/deploy-kokoro.sh
     echo ""
 fi
 
 # Deploy App
 echo "💻 Deploying App..."
-/opt/mind-shift/deploy-app.sh
+/opt/my-va/deploy-app.sh
 
 echo ""
 echo "✅ Full deployment complete!"
 EOF
 
-chmod +x /opt/mind-shift/deploy-all.sh
+chmod +x /opt/my-va/deploy-all.sh
 ```
 
 ### Step 5.3: Update GitHub Actions Workflow
@@ -421,7 +421,7 @@ chmod +x /opt/mind-shift/deploy-all.sh
 On your local machine:
 
 ```bash
-cd /home/sage/Code/MindShifting
+cd /home/sage/Code/MyVA
 
 # Update the workflow to deploy everything
 cat > .github/workflows/deploy-hetzner.yml <<'EOF'
@@ -443,7 +443,7 @@ jobs:
           username: deploy
           key: ${{ secrets.HETZNER_SSH_KEY }}
           script: |
-            /opt/mind-shift/deploy-all.sh
+            /opt/my-va/deploy-all.sh
 EOF
 ```
 
@@ -454,7 +454,7 @@ EOF
 ### Step 6.1: Remove Vercel Integration (Optional)
 
 1. Go to Vercel dashboard
-2. Find your MindShifting project
+2. Find your MyVA project
 3. Settings → Git → Disconnect Repository
 4. OR just delete the project (data stays in GitHub)
 
@@ -465,8 +465,8 @@ Make sure Cloudflare points to Hetzner:
 1. Go to Cloudflare Dashboard
 2. DNS Settings
 3. Verify records:
-   - `mind-shift.click` → A → `77.42.72.2`
-   - `api.mind-shift.click` → A → `77.42.72.2`
+   - `my-va.click` → A → `77.42.72.2`
+   - `api.my-va.click` → A → `77.42.72.2`
 4. Proxy status: ☁️ Proxied (Orange cloud)
 
 ---
@@ -479,17 +479,17 @@ Make sure Cloudflare points to Hetzner:
 # Check app status
 ssh deploy@77.42.72.2
 pm2 list
-pm2 logs mindshift-app
+pm2 logs myva-app
 
 # Check Kokoro status
-docker-compose -f /opt/mind-shift/kokoro/docker-compose.yml ps
+docker-compose -f /opt/my-va/kokoro/docker-compose.yml ps
 
 # Check Caddy status
 sudo systemctl status caddy
 
 # View logs
-pm2 logs mindshift-app --lines 100
-docker-compose -f /opt/mind-shift/kokoro/docker-compose.yml logs --tail=100
+pm2 logs myva-app --lines 100
+docker-compose -f /opt/my-va/kokoro/docker-compose.yml logs --tail=100
 sudo journalctl -u caddy -f
 ```
 
@@ -497,16 +497,16 @@ sudo journalctl -u caddy -f
 
 ```bash
 # Restart Next.js app
-pm2 restart mindshift-app
+pm2 restart myva-app
 
 # Restart Kokoro
-cd /opt/mind-shift/kokoro && docker-compose restart
+cd /opt/my-va/kokoro && docker-compose restart
 
 # Restart Caddy
 sudo systemctl restart caddy
 
 # Restart everything
-pm2 restart all && cd /opt/mind-shift/kokoro && docker-compose restart && sudo systemctl restart caddy
+pm2 restart all && cd /opt/my-va/kokoro && docker-compose restart && sudo systemctl restart caddy
 ```
 
 ### Update Services
@@ -514,7 +514,7 @@ pm2 restart all && cd /opt/mind-shift/kokoro && docker-compose restart && sudo s
 ```bash
 # Full update via deployment script
 ssh deploy@77.42.72.2
-/opt/mind-shift/deploy-all.sh
+/opt/my-va/deploy-all.sh
 
 # Or trigger via git push
 git push origin main  # GitHub Actions will deploy automatically
@@ -528,7 +528,7 @@ git push origin main  # GitHub Actions will deploy automatically
 
 ```bash
 # Check PM2 logs
-pm2 logs mindshift-app
+pm2 logs myva-app
 
 # Common issues:
 # 1. Missing environment variables - check .env.production
@@ -563,7 +563,7 @@ pm2 save
 # Test reboot
 sudo reboot
 # Wait 2 minutes, then SSH back in
-pm2 list  # Should show mindshift-app running
+pm2 list  # Should show myva-app running
 ```
 
 ---
@@ -592,25 +592,25 @@ pm2 list  # Should show mindshift-app running
 ## Quick Reference
 
 ### Important Paths
-- App code: `/opt/mind-shift/app/`
-- Kokoro code: `/opt/mind-shift/kokoro/`
+- App code: `/opt/my-va/app/`
+- Kokoro code: `/opt/my-va/kokoro/`
 - Caddy config: `/etc/caddy/Caddyfile`
-- PM2 config: `/opt/mind-shift/app/ecosystem.config.js`
-- Logs: `/opt/mind-shift/logs/`
+- PM2 config: `/opt/my-va/app/ecosystem.config.js`
+- Logs: `/opt/my-va/logs/`
 
 ### Important Commands
 ```bash
 # Deploy everything
-ssh deploy@77.42.72.2 /opt/mind-shift/deploy-all.sh
+ssh deploy@77.42.72.2 /opt/my-va/deploy-all.sh
 
 # Check status
-ssh deploy@77.42.72.2 'pm2 list && docker-compose -f /opt/mind-shift/kokoro/docker-compose.yml ps'
+ssh deploy@77.42.72.2 'pm2 list && docker-compose -f /opt/my-va/kokoro/docker-compose.yml ps'
 
 # View logs
-ssh deploy@77.42.72.2 'pm2 logs mindshift-app --lines 50'
+ssh deploy@77.42.72.2 'pm2 logs myva-app --lines 50'
 
 # Restart everything
-ssh deploy@77.42.72.2 'pm2 restart all && cd /opt/mind-shift/kokoro && docker-compose restart'
+ssh deploy@77.42.72.2 'pm2 restart all && cd /opt/my-va/kokoro && docker-compose restart'
 ```
 
 ---

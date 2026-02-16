@@ -1,4 +1,4 @@
-# Resend Email Integration Guide for MindShifting
+# Resend Email Integration Guide for MyVA
 
 **A comprehensive guide for developers on integrating Resend for all email functionality.**
 
@@ -50,7 +50,7 @@ app/api/
 - [x] Resend account created
 - [x] API key generated
 - [x] `RESEND_API_KEY` added to Vercel environment variables
-- [x] Domain `mindshifting.myai.ad` verified in Resend
+- [x] Domain `myva.myai.ad` verified in Resend
 - [x] Vercel redeployed with new environment variable
 
 ### Environment Variables
@@ -90,8 +90,8 @@ RESEND_API_KEY=re_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
    | Setting | Value |
    |---------|-------|
-   | **Sender email** | `noreply@mindshifting.myai.ad` |
-   | **Sender name** | `MindShifting` |
+   | **Sender email** | `noreply@myva.myai.ad` |
+   | **Sender name** | `MyVA` |
    | **Host** | `smtp.resend.com` |
    | **Port number** | `465` |
    | **Minimum interval between emails** | `60` |
@@ -157,8 +157,8 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 // Configuration
 const EMAIL_CONFIG = {
-  from: 'MindShifting <noreply@mindshifting.myai.ad>',
-  replyTo: 'support@mindshifting.myai.ad', // Optional
+  from: 'MyVA <noreply@myva.myai.ad>',
+  replyTo: 'support@myva.myai.ad', // Optional
 };
 
 // Types
@@ -236,11 +236,11 @@ export class EmailService {
           <title>Coach Invitation</title>
         </head>
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto;">
-          <h1 style="color: #1a1a1a;">You're Invited to Join MindShifting!</h1>
+          <h1 style="color: #1a1a1a;">You're Invited to Join MyVA!</h1>
           
           <p>Hi${options.firstName ? ` ${options.firstName}` : ''},</p>
           
-          <p><strong>${options.inviterName}</strong> has invited you to join <strong>${options.organizationName}</strong> as a coach on MindShifting.</p>
+          <p><strong>${options.inviterName}</strong> has invited you to join <strong>${options.organizationName}</strong> as a coach on MyVA.</p>
           
           <p>Click the button below to create your account and get started:</p>
           
@@ -259,7 +259,7 @@ export class EmailService {
           <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
           
           <p style="color: #999; font-size: 12px;">
-            MindShifting - Transform Your Mindset
+            MyVA - Transform Your Mindset
           </p>
         </body>
       </html>
@@ -267,7 +267,7 @@ export class EmailService {
 
     return this.send({
       to: options.email,
-      subject: `${options.inviterName} invited you to join ${options.organizationName} on MindShifting`,
+      subject: `${options.inviterName} invited you to join ${options.organizationName} on MyVA`,
       html,
     });
   }
@@ -284,14 +284,14 @@ export class EmailService {
       <html>
         <head>
           <meta charset="utf-8">
-          <title>Welcome to MindShifting</title>
+          <title>Welcome to MyVA</title>
         </head>
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 20px; max-width: 600px; margin: 0 auto;">
-          <h1 style="color: #1a1a1a;">Welcome to MindShifting!</h1>
+          <h1 style="color: #1a1a1a;">Welcome to MyVA!</h1>
           
           <p>Hi${options.firstName ? ` ${options.firstName}` : ''},</p>
           
-          <p>Thank you for joining MindShifting! We're excited to have you on board.</p>
+          <p>Thank you for joining MyVA! We're excited to have you on board.</p>
           
           <p>Here's what you can do next:</p>
           
@@ -308,7 +308,7 @@ export class EmailService {
           <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
           
           <p style="color: #999; font-size: 12px;">
-            MindShifting - Transform Your Mindset
+            MyVA - Transform Your Mindset
           </p>
         </body>
       </html>
@@ -316,7 +316,7 @@ export class EmailService {
 
     return this.send({
       to: options.email,
-      subject: 'Welcome to MindShifting!',
+      subject: 'Welcome to MyVA!',
       html,
     });
   }
@@ -353,7 +353,7 @@ export class EmailService {
           <hr style="border: none; border-top: 1px solid #eee; margin: 30px 0;">
           
           <p style="color: #999; font-size: 12px;">
-            MindShifting - Transform Your Mindset<br>
+            MyVA - Transform Your Mindset<br>
             <a href="${process.env.NEXT_PUBLIC_SITE_URL}/dashboard/settings" style="color: #999;">Manage notification preferences</a>
           </p>
         </body>
@@ -393,7 +393,7 @@ if (result && result.success) {
     email: email.trim().toLowerCase(),
     firstName: firstName?.trim(),
     inviterName: `${profile.first_name || ''} ${profile.last_name || ''}`.trim() || 'A team member',
-    organizationName: 'MindShifting', // Or fetch from tenant
+    organizationName: 'MyVA', // Or fetch from tenant
     invitationToken: result.invitation.token,
   });
 
@@ -509,7 +509,7 @@ await emailService.sendWelcomeEmail({
 
 <p>Hi there,</p>
 
-<p>Thank you for signing up for MindShifting! Click the button below to confirm your email address:</p>
+<p>Thank you for signing up for MyVA! Click the button below to confirm your email address:</p>
 
 <p>
   <a href="{{ .ConfirmationURL }}" style="display: inline-block; background-color: #4F46E5; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px;">
@@ -519,10 +519,10 @@ await emailService.sendWelcomeEmail({
 
 <p>This link will expire in 24 hours.</p>
 
-<p>If you didn't sign up for MindShifting, you can safely ignore this email.</p>
+<p>If you didn't sign up for MyVA, you can safely ignore this email.</p>
 
 <p style="color: #666; font-size: 12px; margin-top: 30px;">
-  MindShifting - Transform Your Mindset
+  MyVA - Transform Your Mindset
 </p>
 ```
 
@@ -552,8 +552,8 @@ export async function GET() {
 
   const result = await emailService.send({
     to: 'your-test-email@example.com',
-    subject: 'Test Email from MindShifting',
-    html: '<h1>Test Email</h1><p>This is a test email from your MindShifting application.</p>',
+    subject: 'Test Email from MyVA',
+    html: '<h1>Test Email</h1><p>This is a test email from your MyVA application.</p>',
   });
 
   return NextResponse.json(result);
@@ -572,7 +572,7 @@ export async function GET() {
 ### Before Going Live
 
 - [ ] `RESEND_API_KEY` set in Vercel environment variables
-- [ ] Domain `mindshifting.myai.ad` verified in Resend
+- [ ] Domain `myva.myai.ad` verified in Resend
 - [ ] Supabase SMTP configured with Resend credentials
 - [ ] Site URL set correctly in Supabase
 - [ ] Redirect URLs configured in Supabase

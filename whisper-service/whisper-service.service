@@ -6,7 +6,7 @@ After=network.target
 Type=simple
 User=deploy
 Group=deploy
-WorkingDirectory=/opt/mind-shift/app/whisper-service
+WorkingDirectory=/opt/my-va/app/whisper-service
 
 # Environment variables
 Environment="WHISPER_MODEL=base"
@@ -16,10 +16,10 @@ Environment="CACHE_ENABLED=false"
 Environment="API_HOST=0.0.0.0"
 Environment="API_PORT=8000"
 Environment="API_WORKERS=1"
-EnvironmentFile=-/opt/mind-shift/app/whisper-service/.env
+EnvironmentFile=-/opt/my-va/app/whisper-service/.env
 
 # Command
-ExecStart=/opt/mind-shift/app/whisper-service/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
+ExecStart=/opt/my-va/app/whisper-service/venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
 
 # Restart policy
 Restart=always

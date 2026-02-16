@@ -11,7 +11,7 @@ import numpy as np
 import soundfile as sf
 
 # Add whisper-service to path
-sys.path.insert(0, '/home/sage/Code/MindShifting/whisper-service')
+sys.path.insert(0, '/home/sage/Code/MyVA/whisper-service')
 
 from app.transcribe import transcribe_audio, is_hallucination
 
@@ -104,4 +104,4 @@ print("\n" + "=" * 70)
 print("TEST COMPLETE")
 print("=" * 70)
 print("\n✅ Check results above")
-print("🔄 If tests fail, run: bash /home/sage/Code/MindShifting/ROLLBACK.sh")
+print("🔄 If tests fail, run: bash /home/sage/Code/MyVA/ROLLBACK.sh")

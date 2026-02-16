@@ -7,7 +7,7 @@
 ## Step 1: Start Whisper Service (5 minutes)
 
 ```bash
-cd /home/sage/Code/MindShifting/whisper-service
+cd /home/sage/Code/MyVA/whisper-service
 
 # Activate virtual environment
 source venv/bin/activate

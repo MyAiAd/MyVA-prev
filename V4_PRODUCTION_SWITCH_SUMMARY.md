@@ -12,7 +12,7 @@ Successfully migrated v4 from Labs to Production, making it the standard treatme
 #### Start Session Button (Line ~582)
 - **Before**: Launched treatment-v3
 - **After**: Launches treatment-v4
-- **User-facing**: Changed from "Start Mind Shifting Session" to "Start Treatment Session"
+- **User-facing**: Changed from "Start MyVA Session" to "Start Treatment Session"
 - **Description**: Updated to highlight v4 features (voice-enabled, modular, mobile-optimized)
 
 #### Continue Session Buttons (Lines ~875, ~956)

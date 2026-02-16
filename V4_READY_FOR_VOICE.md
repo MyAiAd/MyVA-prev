@@ -70,7 +70,7 @@ lib/v4/
 
 ### Production (What Users See)
 **Main Treatment**: V3 (optimized, fast)  
-**Access**: `/dashboard/sessions` → Click "Start Mind Shifting Session"
+**Access**: `/dashboard/sessions` → Click "Start MyVA Session"
 
 ### Development (Ready for Voice Work)
 **V4 Treatment**: Complete duplicate of V3  

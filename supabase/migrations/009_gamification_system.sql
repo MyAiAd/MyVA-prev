@@ -353,7 +353,7 @@ INSERT INTO achievement_definitions (achievement_type, title, description, icon,
 
 -- Treatment session achievements
 ('treatment_sessions_5', 'Session Starter', 'Completed 5 treatment sessions', '🧠', 25, 'common', '{"treatment_sessions": 5}'),
-('treatment_sessions_10', 'Mind Shifter', 'Completed 10 treatment sessions', '🔄', 50, 'uncommon', '{"treatment_sessions": 10}'),
+('treatment_sessions_10', 'MyVA Practitioner', 'Completed 10 treatment sessions', '🔄', 50, 'uncommon', '{"treatment_sessions": 10}'),
 ('treatment_sessions_25', 'Transformation Seeker', 'Completed 25 treatment sessions', '🌱', 100, 'rare', '{"treatment_sessions": 25}'),
 ('treatment_sessions_50', 'Mindset Master', 'Completed 50 treatment sessions - truly transformed!', '🎭', 200, 'epic', '{"treatment_sessions": 50}'),
 

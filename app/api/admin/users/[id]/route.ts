@@ -69,7 +69,7 @@ export async function GET(
         .select('id', { count: 'exact', head: true })
         .eq('user_id', userId),
       supabase
-        .from('mind_shifting_sessions')
+        .from('myva_sessions')
         .select('id', { count: 'exact', head: true })
         .eq('user_id', userId),
       supabase

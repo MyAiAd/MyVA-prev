@@ -12,7 +12,7 @@ V2 explicitly skips validation for button-based selections:
 
 ```typescript
 // Special validation for introduction phase
-if (step.id === 'mind_shifting_explanation') {
+if (step.id === 'myva_explanation') {
   // Skip validation for work type selection inputs (1, 2, 3)
   if (trimmed === '1' || trimmed === '2' || trimmed === '3') {
     return { isValid: true };
@@ -22,7 +22,7 @@ if (step.id === 'mind_shifting_explanation') {
 ```
 
 **Key Points:**
-- Checks specific step ID: `mind_shifting_explanation`
+- Checks specific step ID: `myva_explanation`
 - Directly validates the input VALUE ("1", "2", "3"), not the step state
 - Returns immediately with `{ isValid: true }` to bypass all other validation
 - This prevents AI triggers from firing on button selections
@@ -93,14 +93,14 @@ For yes/no steps, AI is only triggered if user doesn't say yes or no.
 
 ```typescript
 // Special validation for introduction phase
-if (step.id === 'mind_shifting_explanation') {  // ❌ WRONG STEP ID!
-  return this.validateMindShiftingExplanation(trimmed, words, lowerInput, context);
+if (step.id === 'myva_explanation') {  // ❌ WRONG STEP ID!
+  return this.validateMyVAExplanation(trimmed, words, lowerInput, context);
 }
 ```
 
 **Problems:**
-1. Checks for step ID `'mind_shifting_explanation'` but actual step is `'mind_shifting_explanation_dynamic'` or `'problem_shifting_intro_dynamic'`
-2. The bypass for "1", "2", "3" exists in `validateMindShiftingExplanation` (lines 55-58) but is never reached
+1. Checks for step ID `'myva_explanation'` but actual step is `'myva_explanation_dynamic'` or `'problem_shifting_intro_dynamic'`
+2. The bypass for "1", "2", "3" exists in `validateMyVAExplanation` (lines 55-58) but is never reached
 3. Falls through to `validateStandardRules` which doesn't have button bypasses
 4. Eventually triggers AI with `userStuck` condition
 
@@ -115,7 +115,7 @@ Backend: step="problem_shifting_intro_dynamic"
   ↓
 ValidationHelpers.validateUserInput() called
   ↓
-Checks: step.id === 'mind_shifting_explanation' → FALSE
+Checks: step.id === 'myva_explanation' → FALSE
   ↓
 Falls through to: validateStandardRules()
   ↓
@@ -137,11 +137,11 @@ User clicks "PROBLEM" button
   ↓
 Frontend sends: userInput="1"
   ↓
-Backend: step="mind_shifting_explanation"
+Backend: step="myva_explanation"
   ↓
 validateUserInput() called
   ↓
-Checks: step.id === 'mind_shifting_explanation' → TRUE
+Checks: step.id === 'myva_explanation' → TRUE
   ↓
 Checks: trimmed === '1' → TRUE
   ↓
@@ -155,7 +155,7 @@ Proceeds to next step normally
 ## Complete V2 Validation Pattern by Input Type
 
 ### 1. Work Type Selection (1, 2, 3)
-- **Step:** `mind_shifting_explanation`
+- **Step:** `myva_explanation`
 - **Validation:** Explicit bypass if `trimmed === '1' || trimmed === '2' || trimmed === '3'`
 - **Location:** Line 981-983
 
@@ -193,8 +193,8 @@ Update `/workspace/lib/v4/validation-helpers.ts` to check for correct step IDs:
 ```typescript
 // Check for button-based selection steps
 const buttonSelectionSteps = [
-  'mind_shifting_explanation_static',
-  'mind_shifting_explanation_dynamic',
+  'myva_explanation_static',
+  'myva_explanation_dynamic',
   'problem_shifting_intro_dynamic',
   'identity_shifting_intro_dynamic',
   'belief_shifting_intro_dynamic',
@@ -235,7 +235,7 @@ static validateUserInput(userInput: string, step: TreatmentStep, context?: Treat
   }
   
   // PRIORITY 3: Step-specific validation...
-  if (step.id === 'mind_shifting_explanation_dynamic' || step.id === 'mind_shifting_explanation_static') {
+  if (step.id === 'myva_explanation_dynamic' || step.id === 'myva_explanation_static') {
     // ... rest of validation
   }
 }

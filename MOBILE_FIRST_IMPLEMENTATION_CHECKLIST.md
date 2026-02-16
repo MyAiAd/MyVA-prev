@@ -1,6 +1,6 @@
 # Mobile-First PWA Implementation Checklist
 
-**Project:** MindShifting Mobile-First Transformation  
+**Project:** MyVA Mobile-First Transformation  
 **Start Date:** December 19, 2025  
 **Strategy:** Option B - Full Native Transformation  
 **Approach:** Parallel development (keep desktop, build mobile alongside)

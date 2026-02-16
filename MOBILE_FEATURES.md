@@ -1,7 +1,7 @@
 # Mobile Features & Enhancements
 
 ## Overview
-This document catalogs all mobile-first enhancements implemented in the MindShifting PWA transformation. The application has been completely rebuilt with a mobile-first approach, touch-optimized interactions, and progressive web app capabilities.
+This document catalogs all mobile-first enhancements implemented in the MyVA PWA transformation. The application has been completely rebuilt with a mobile-first approach, touch-optimized interactions, and progressive web app capabilities.
 
 ## Executive Summary
 
@@ -851,7 +851,7 @@ _To be measured after deployment_
 
 ## Conclusion
 
-This mobile-first transformation has turned MindShifting into a world-class progressive web app. Every aspect has been reconsidered through a mobile lens: from touch targets to offline support, from haptic feedback to accessibility.
+This mobile-first transformation has turned MyVA into a world-class progressive web app. Every aspect has been reconsidered through a mobile lens: from touch targets to offline support, from haptic feedback to accessibility.
 
 The result is an app that:
 - **Works anywhere**: iOS, Android, desktop

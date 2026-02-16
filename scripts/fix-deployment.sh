@@ -2,7 +2,7 @@
 
 # Quick fix script - SSH and diagnose/fix the issue
 SERVER="deploy@77.42.72.2"
-APP_PATH="/opt/mind-shift/app"
+APP_PATH="/opt/my-va/app"
 
 echo "🔧 Connecting to server and fixing the issue..."
 echo ""
@@ -17,7 +17,7 @@ pm2 logs --lines 20 --nostream
 echo ""
 
 echo "🔄 Attempting rebuild and restart..."
-cd /opt/mind-shift/app
+cd /opt/my-va/app
 git pull
 npm install
 npm run build
@@ -39,5 +39,5 @@ ENDSSH
 echo ""
 echo "Testing site..."
 sleep 3
-curl -I https://mind-shift.click
+curl -I https://my-va.click
 

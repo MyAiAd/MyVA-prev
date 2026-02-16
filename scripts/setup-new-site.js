@@ -2,10 +2,10 @@
 
 /**
  * ===============================================
- * REUSABLE MINDSHIFTING TEMPLATE - SETUP SCRIPT
+ * REUSABLE MYVA TEMPLATE - SETUP SCRIPT
  * ===============================================
  * 
- * This script helps you set up a new site using the MindShifting template
+ * This script helps you set up a new site using the MyVA template
  * Usage: node scripts/setup-new-site.js
  */
 
@@ -97,7 +97,7 @@ ${config.siteDescription}
 
 ## 🚀 Features
 
-This application is built on the **Reusable MindShifting Template** and includes:
+This application is built on the **Reusable MyVA Template** and includes:
 
 ### Core Features
 - 🏢 **Complete Multi-tenancy** - Full tenant isolation with RLS
@@ -108,7 +108,7 @@ This application is built on the **Reusable MindShifting Template** and includes
 - ⚙️ **Settings Area** - User preferences and configuration
 
 ### Advanced Features
-${config.features.treatmentSessions ? '- 🧠 **Treatment Sessions** - AI-powered mind shifting protocols' : ''}
+${config.features.treatmentSessions ? '- 🧠 **Treatment Sessions** - AI-powered myva protocols' : ''}
 ${config.features.communityPosts ? '- 💬 **Community Posts** - User-generated content and discussions' : ''}
 ${config.features.gamification ? '- 🎮 **Gamification** - Achievement system and progress tracking' : ''}
 ${config.features.notifications ? '- 🔔 **Notifications** - Real-time push notifications' : ''}
@@ -245,7 +245,7 @@ For support, please contact: support@${config.siteName.toLowerCase().replace(/\s
 
 ---
 
-*Built with the Reusable MindShifting Template - A complete multi-tenant application framework*
+*Built with the Reusable MyVA Template - A complete multi-tenant application framework*
 `;
 
   fs.writeFileSync(readmePath, readmeContent);
@@ -253,7 +253,7 @@ For support, please contact: support@${config.siteName.toLowerCase().replace(/\s
 }
 
 async function main() {
-  console.log('🚀 Welcome to the MindShifting Template Setup');
+  console.log('🚀 Welcome to the MyVA Template Setup');
   console.log('==========================================');
   console.log();
   

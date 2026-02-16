@@ -690,7 +690,7 @@ export default function DashboardLayout({ children }) {
       <div>
         <h3 className="text-xl font-bold mb-2">Ready for Your Treatment?</h3>
         <p className="text-indigo-100">
-          Our guided Mind Shifting process helps you work through problems, 
+          Our guided MyVA process helps you work through problems, 
           goals, and negative experiences with proven techniques.
         </p>
       </div>
@@ -837,8 +837,8 @@ app/
 
 ```json
 {
-  "name": "MindShifting",
-  "short_name": "MindShift",
+  "name": "MyVA",
+  "short_name": "MyVA",
   "description": "AI-Powered Mindset Transformation",
   "start_url": "/dashboard",
   "display": "standalone",
@@ -885,7 +885,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',
-    title: 'MindShifting'
+    title: 'MyVA'
   },
   
   // Additional mobile optimizations
@@ -1270,7 +1270,7 @@ const withPWA = require('next-pwa')({
       }
     },
     {
-      urlPattern: /^https:\/\/mind-shift-app\.vercel\.app\/api\/.*/i,
+      urlPattern: /^https:\/\/my-va-app\.vercel\.app\/api\/.*/i,
       handler: 'NetworkFirst',
       options: {
         cacheName: 'api-cache',

@@ -252,8 +252,8 @@ const response = await fetch('/api/tutorials/videos', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
-    title: 'Welcome to Mind-Shifting',
-    description: 'Learn the basics of mind-shifting',
+    title: 'Welcome to My-VA',
+    description: 'Learn the basics of my-va',
     video_url: 'https://www.youtube.com/embed/VIDEO_ID',
     thumbnail_url: 'https://img.youtube.com/vi/VIDEO_ID/maxresdefault.jpg',
     duration_minutes: 8,
@@ -282,8 +282,8 @@ INSERT INTO tutorial_videos (
     status
 ) VALUES (
     'YOUR_TENANT_ID',
-    'Welcome to Mind-Shifting',
-    'Learn the basics of mind-shifting and how our platform works',
+    'Welcome to My-VA',
+    'Learn the basics of my-va and how our platform works',
     'https://www.youtube.com/embed/VIDEO_ID',
     '8:45',
     'youtube',

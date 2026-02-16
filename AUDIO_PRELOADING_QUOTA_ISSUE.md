@@ -49,7 +49,7 @@ From your server logs:
 1. **ElevenLabs charges per character**
    - Longer therapy scripts = more characters = more credits
    - Your intro messages are verbose (doctor's exact wording)
-   - Example: "Mind Shifting is not like counselling, therapy or..." = ~100+ characters
+   - Example: "MyVA is not like counselling, therapy or..." = ~100+ characters
 
 2. **Preloader attempts all 17 segments at once**
    - On page load, tries to cache common phrases

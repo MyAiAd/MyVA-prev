@@ -143,7 +143,7 @@ No environment variables or configuration changes needed. This is a pure code fi
 
 ```bash
 # Deploy to Hetzner
-cd ~/Code/MindShifting
+cd ~/Code/MyVA
 git pull origin main
 # Rebuild frontend if needed (Next.js will auto-reload)
 docker-compose restart app

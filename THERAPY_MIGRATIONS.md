@@ -21,5 +21,5 @@
 - `013_add_session_meeting_fields.sql` - Session meeting fields
 - `058_update_session_stats_function.sql` - Session statistics
 
-These tables are part of the MindShift therapy application and will not be used in the MyVA platform.
+These tables are part of the MyVA therapy application and will not be used in the MyVA platform.
 The MyVA platform will have its own database schema defined in new migrations.

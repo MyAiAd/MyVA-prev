@@ -15,7 +15,7 @@
 ### Step 1: Pull Changes
 ```bash
 ssh your-server
-cd /path/to/MindShifting
+cd /path/to/MyVA
 git pull origin main
 ```
 
@@ -135,7 +135,7 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 &
 
 ### Full Rollback
 ```bash
-cd /path/to/MindShifting
+cd /path/to/MyVA
 bash ROLLBACK.sh
 ```
 

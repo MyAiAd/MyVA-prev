@@ -5,8 +5,8 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 // Configuration
 const EMAIL_CONFIG = {
-  from: 'MindShifting <noreply@mindshifting.myai.ad>',
-  replyTo: 'support@mindshifting.myai.ad',
+  from: 'MyVA <noreply@myva.myai.ad>',
+  replyTo: 'support@myva.myai.ad',
   siteUrl: process.env.NEXT_PUBLIC_SITE_URL || 'https://site-maker-lilac.vercel.app',
 };
 
@@ -104,7 +104,7 @@ export class EmailService {
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; padding: 20px; max-width: 600px; margin: 0 auto; background-color: #f9fafb;">
           <div style="background-color: white; border-radius: 8px; padding: 40px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
             <div style="text-align: center; margin-bottom: 30px;">
-              <h1 style="color: #4F46E5; margin: 0; font-size: 28px;">🧠 MindShifting</h1>
+              <h1 style="color: #4F46E5; margin: 0; font-size: 28px;">🧠 MyVA</h1>
             </div>
             
             <h2 style="color: #1a1a1a; margin-bottom: 20px;">You're Invited to Join as a Coach!</h2>
@@ -112,7 +112,7 @@ export class EmailService {
             <p style="color: #374151; margin-bottom: 16px;">Hi ${recipientName},</p>
             
             <p style="color: #374151; margin-bottom: 16px;">
-              <strong>${options.inviterName}</strong> has invited you to join <strong>${options.organizationName}</strong> as a coach on MindShifting.
+              <strong>${options.inviterName}</strong> has invited you to join <strong>${options.organizationName}</strong> as a coach on MyVA.
             </p>
             
             <p style="color: #374151; margin-bottom: 24px;">
@@ -136,8 +136,8 @@ export class EmailService {
             <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;">
             
             <p style="color: #9ca3af; font-size: 12px; text-align: center; margin: 0;">
-              MindShifting - Transform Your Mindset<br>
-              <a href="${EMAIL_CONFIG.siteUrl}" style="color: #9ca3af;">mindshifting.myai.ad</a>
+              MyVA - Transform Your Mindset<br>
+              <a href="${EMAIL_CONFIG.siteUrl}" style="color: #9ca3af;">myva.myai.ad</a>
             </p>
           </div>
         </body>
@@ -145,11 +145,11 @@ export class EmailService {
     `;
 
     const text = `
-You're Invited to Join MindShifting as a Coach!
+You're Invited to Join MyVA as a Coach!
 
 Hi ${recipientName},
 
-${options.inviterName} has invited you to join ${options.organizationName} as a coach on MindShifting.
+${options.inviterName} has invited you to join ${options.organizationName} as a coach on MyVA.
 
 As a coach, you'll be able to guide clients through transformative mindset sessions and help them achieve their goals.
 
@@ -160,12 +160,12 @@ This invitation will expire in 7 days.
 If you didn't expect this invitation, you can safely ignore this email.
 
 ---
-MindShifting - Transform Your Mindset
+MyVA - Transform Your Mindset
     `.trim();
 
     return this.send({
       to: options.email,
-      subject: `${options.inviterName} invited you to coach on MindShifting`,
+      subject: `${options.inviterName} invited you to coach on MyVA`,
       html,
       text,
     });
@@ -189,20 +189,20 @@ MindShifting - Transform Your Mindset
         <head>
           <meta charset="utf-8">
           <meta name="viewport" content="width=device-width, initial-scale=1.0">
-          <title>Welcome to MindShifting</title>
+          <title>Welcome to MyVA</title>
         </head>
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; padding: 20px; max-width: 600px; margin: 0 auto; background-color: #f9fafb;">
           <div style="background-color: white; border-radius: 8px; padding: 40px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
             <div style="text-align: center; margin-bottom: 30px;">
-              <h1 style="color: #4F46E5; margin: 0; font-size: 28px;">🧠 MindShifting</h1>
+              <h1 style="color: #4F46E5; margin: 0; font-size: 28px;">🧠 MyVA</h1>
             </div>
             
-            <h2 style="color: #1a1a1a; margin-bottom: 20px;">Welcome to MindShifting! 🎉</h2>
+            <h2 style="color: #1a1a1a; margin-bottom: 20px;">Welcome to MyVA! 🎉</h2>
             
             <p style="color: #374151; margin-bottom: 16px;">Hi ${recipientName},</p>
             
             <p style="color: #374151; margin-bottom: 16px;">
-              Thank you for joining MindShifting! We're thrilled to have you on board.
+              Thank you for joining MyVA! We're thrilled to have you on board.
             </p>
             
             <p style="color: #374151; margin-bottom: 16px;">Here's what you can do to get started:</p>
@@ -232,8 +232,8 @@ MindShifting - Transform Your Mindset
             <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;">
             
             <p style="color: #9ca3af; font-size: 12px; text-align: center; margin: 0;">
-              MindShifting - Transform Your Mindset<br>
-              <a href="${EMAIL_CONFIG.siteUrl}" style="color: #9ca3af;">mindshifting.myai.ad</a>
+              MyVA - Transform Your Mindset<br>
+              <a href="${EMAIL_CONFIG.siteUrl}" style="color: #9ca3af;">myva.myai.ad</a>
             </p>
           </div>
         </body>
@@ -241,11 +241,11 @@ MindShifting - Transform Your Mindset
     `;
 
     const text = `
-Welcome to MindShifting! 🎉
+Welcome to MyVA! 🎉
 
 Hi ${recipientName},
 
-Thank you for joining MindShifting! We're thrilled to have you on board.
+Thank you for joining MyVA! We're thrilled to have you on board.
 
 Here's what you can do to get started:
 ${isCoach ? `
@@ -263,12 +263,12 @@ Go to your dashboard: ${dashboardUrl}
 If you have any questions, feel free to reach out to our support team.
 
 ---
-MindShifting - Transform Your Mindset
+MyVA - Transform Your Mindset
     `.trim();
 
     return this.send({
       to: options.email,
-      subject: 'Welcome to MindShifting! 🎉',
+      subject: 'Welcome to MyVA! 🎉',
       html,
       text,
     });
@@ -296,7 +296,7 @@ MindShifting - Transform Your Mindset
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; padding: 20px; max-width: 600px; margin: 0 auto; background-color: #f9fafb;">
           <div style="background-color: white; border-radius: 8px; padding: 40px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
             <div style="text-align: center; margin-bottom: 30px;">
-              <h1 style="color: #4F46E5; margin: 0; font-size: 28px;">🧠 MindShifting</h1>
+              <h1 style="color: #4F46E5; margin: 0; font-size: 28px;">🧠 MyVA</h1>
             </div>
             
             <h2 style="color: #1a1a1a; margin-bottom: 20px;">${options.title}</h2>
@@ -314,7 +314,7 @@ MindShifting - Transform Your Mindset
             <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;">
             
             <p style="color: #9ca3af; font-size: 12px; text-align: center; margin: 0;">
-              MindShifting - Transform Your Mindset<br>
+              MyVA - Transform Your Mindset<br>
               <a href="${EMAIL_CONFIG.siteUrl}/dashboard/settings" style="color: #9ca3af;">Manage notification preferences</a>
             </p>
           </div>
@@ -330,7 +330,7 @@ ${options.message}
 ${options.actionUrl ? `${options.actionText || 'Click here'}: ${options.actionUrl}` : ''}
 
 ---
-MindShifting - Transform Your Mindset
+MyVA - Transform Your Mindset
 Manage notification preferences: ${EMAIL_CONFIG.siteUrl}/dashboard/settings
     `.trim();
 
@@ -362,7 +362,7 @@ Manage notification preferences: ${EMAIL_CONFIG.siteUrl}/dashboard/settings
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; padding: 20px; max-width: 600px; margin: 0 auto; background-color: #f9fafb;">
           <div style="background-color: white; border-radius: 8px; padding: 40px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
             <div style="text-align: center; margin-bottom: 30px;">
-              <h1 style="color: #4F46E5; margin: 0; font-size: 28px;">🧠 MindShifting</h1>
+              <h1 style="color: #4F46E5; margin: 0; font-size: 28px;">🧠 MyVA</h1>
             </div>
             
             <h2 style="color: #1a1a1a; margin-bottom: 20px;">Password Changed Successfully</h2>
@@ -374,14 +374,14 @@ Manage notification preferences: ${EMAIL_CONFIG.siteUrl}/dashboard/settings
             </p>
             
             <p style="color: #374151; margin-bottom: 16px;">
-              <strong>If you did not make this change</strong>, please contact us immediately at support@mindshifting.myai.ad
+              <strong>If you did not make this change</strong>, please contact us immediately at support@myva.myai.ad
             </p>
             
             <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;">
             
             <p style="color: #9ca3af; font-size: 12px; text-align: center; margin: 0;">
-              MindShifting - Transform Your Mindset<br>
-              <a href="${EMAIL_CONFIG.siteUrl}" style="color: #9ca3af;">mindshifting.myai.ad</a>
+              MyVA - Transform Your Mindset<br>
+              <a href="${EMAIL_CONFIG.siteUrl}" style="color: #9ca3af;">myva.myai.ad</a>
             </p>
           </div>
         </body>
@@ -390,7 +390,7 @@ Manage notification preferences: ${EMAIL_CONFIG.siteUrl}/dashboard/settings
 
     return this.send({
       to: options.email,
-      subject: 'Your MindShifting password has been changed',
+      subject: 'Your MyVA password has been changed',
       html,
     });
   }
@@ -418,7 +418,7 @@ Manage notification preferences: ${EMAIL_CONFIG.siteUrl}/dashboard/settings
         <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; padding: 20px; max-width: 600px; margin: 0 auto; background-color: #f9fafb;">
           <div style="background-color: white; border-radius: 8px; padding: 40px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
             <div style="text-align: center; margin-bottom: 30px;">
-              <h1 style="color: #4F46E5; margin: 0; font-size: 28px;">🧠 MindShifting</h1>
+              <h1 style="color: #4F46E5; margin: 0; font-size: 28px;">🧠 MyVA</h1>
             </div>
             
             <h2 style="color: #1a1a1a; margin-bottom: 20px;">Time for Your ${options.sessionType} Session! ⏰</h2>
@@ -444,7 +444,7 @@ Manage notification preferences: ${EMAIL_CONFIG.siteUrl}/dashboard/settings
             <hr style="border: none; border-top: 1px solid #e5e7eb; margin: 32px 0;">
             
             <p style="color: #9ca3af; font-size: 12px; text-align: center; margin: 0;">
-              MindShifting - Transform Your Mindset<br>
+              MyVA - Transform Your Mindset<br>
               <a href="${EMAIL_CONFIG.siteUrl}/dashboard/settings" style="color: #9ca3af;">Manage notification preferences</a>
             </p>
           </div>

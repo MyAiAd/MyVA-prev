@@ -1,7 +1,7 @@
 # Cross-Device Testing Guide
 
 ## Overview
-This document outlines the comprehensive cross-device testing strategy for the MindShifting PWA. Testing on real devices is critical for validating mobile-first design, touch interactions, and progressive web app functionality.
+This document outlines the comprehensive cross-device testing strategy for the MyVA PWA. Testing on real devices is critical for validating mobile-first design, touch interactions, and progressive web app functionality.
 
 ## Testing Matrix
 

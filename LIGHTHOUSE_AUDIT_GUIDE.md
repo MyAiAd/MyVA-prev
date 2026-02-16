@@ -1,7 +1,7 @@
 # Lighthouse Audit Guide
 
 ## Overview
-Google Lighthouse is an automated tool for improving the quality of web pages. This guide provides comprehensive instructions for running mobile audits, interpreting results, and achieving optimal scores for the MindShifting PWA.
+Google Lighthouse is an automated tool for improving the quality of web pages. This guide provides comprehensive instructions for running mobile audits, interpreting results, and achieving optimal scores for the MyVA PWA.
 
 ## Target Scores
 
@@ -282,7 +282,7 @@ experimental: {
 #### Issue: Image Missing Alt Text
 **Fix**:
 ```tsx
-<Image src="/logo.png" alt="MindShifting logo" />
+<Image src="/logo.png" alt="MyVA logo" />
 ```
 
 #### Issue: Insufficient Color Contrast
@@ -366,7 +366,7 @@ async headers() {
 ```tsx
 // In app/layout.tsx or page metadata
 export const metadata = {
-  description: 'Transform your mindset with MindShifting - Your personal growth coaching platform',
+  description: 'Transform your mindset with MyVA - Your personal growth coaching platform',
   keywords: ['mindset', 'coaching', 'personal growth'],
 }
 ```
@@ -377,7 +377,7 @@ export const metadata = {
 **Implementation**:
 ```tsx
 export const metadata = {
-  title: 'MindShifting - Personal Growth & Coaching',
+  title: 'MyVA - Personal Growth & Coaching',
 }
 ```
 
@@ -411,7 +411,7 @@ Sitemap: https://your-domain.com/sitemap.xml
   {JSON.stringify({
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "MindShifting",
+    "name": "MyVA",
     "applicationCategory": "HealthApplication",
     "offers": {
       "@type": "Offer",

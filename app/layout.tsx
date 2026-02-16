@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react'
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 import { AuthProvider } from '@/lib/auth'
@@ -11,23 +11,24 @@ import { AnalyticsProvider, AnalyticsScript } from '@/lib/analytics'
 
 const inter = Inter({ subsets: ['latin'] })
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  userScalable: true,
+  viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#4f46e5' },
+    { media: '(prefers-color-scheme: dark)', color: '#1f2937' },
+  ],
+}
+
 export const metadata: Metadata = {
   title: 'MyVA - Life Wheel & App Builder',
   description: 'Make better decisions with the Life Wheel Decision Engine, then build apps with AI-powered development tools',
   keywords: 'life wheel, decision making, app builder, PRD, AI development, Ralphy',
   authors: [{ name: 'MyVA' }],
   manifest: '/manifest.json',
-  viewport: {
-    width: 'device-width',
-    initialScale: 1,
-    maximumScale: 5,
-    userScalable: true,
-    viewportFit: 'cover',
-  },
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#4f46e5' },
-    { media: '(prefers-color-scheme: dark)', color: '#1f2937' },
-  ],
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
@@ -49,16 +50,16 @@ export const metadata: Metadata = {
     ],
   },
   openGraph: {
-    title: 'MindShifting - AI-Powered Mindset Transformation',
+    title: 'MyVA - AI-Powered Mindset Transformation',
     description: 'Transform your mindset with AI-powered insights and personalized coaching',
     url: 'https://myai.vercel.app',
-    siteName: 'MindShifting',
+    siteName: 'MyVA',
     images: [
       {
         url: '/og-image.jpg',
         width: 1200,
         height: 630,
-        alt: 'MindShifting - AI-Powered Mindset Transformation',
+        alt: 'MyVA - AI-Powered Mindset Transformation',
       },
     ],
     locale: 'en_US',
@@ -66,7 +67,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'MindShifting - AI-Powered Mindset Transformation',
+    title: 'MyVA - AI-Powered Mindset Transformation',
     description: 'Transform your mindset with AI-powered insights and personalized coaching',
     images: ['/og-image.jpg'],
   },

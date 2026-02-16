@@ -274,7 +274,7 @@ scriptedResponse: "Would you like to dig deeper in this area?",
 const originalProblem = context?.metadata?.originalProblemStatement || 
                        context?.problemStatement || 
                        context?.userResponses?.['restate_selected_problem'] || 
-                       context?.userResponses?.['mind_shifting_explanation'] || 'the original problem';
+                       context?.userResponses?.['myva_explanation'] || 'the original problem';
 return `Do you feel '${originalProblem}' will come back in the future?`;
 ```
 
@@ -296,7 +296,7 @@ scriptedResponse: "Do you feel the problem will come back in the future?",
 const originalProblem = context?.metadata?.originalProblemStatement || 
                        context?.problemStatement || 
                        context?.userResponses?.['restate_selected_problem'] || 
-                       context?.userResponses?.['mind_shifting_explanation'] || 'the original problem';
+                       context?.userResponses?.['myva_explanation'] || 'the original problem';
 return `Is there any scenario in which '${originalProblem}' would still be a problem for you?`;
 ```
 
@@ -449,28 +449,28 @@ Preliminary observations:
 
 ### Confirmed Changes Needed:
 
-1. `/home/sage/Code/MindShifting/lib/v3/treatment-modalities/problem-shifting.ts`
+1. `/home/sage/Code/MyVA/lib/v3/treatment-modalities/problem-shifting.ts`
    - 2 critical fixes
    - 1 moderate fix
 
-2. `/home/sage/Code/MindShifting/lib/v3/treatment-modalities/identity-shifting.ts`
+2. `/home/sage/Code/MyVA/lib/v3/treatment-modalities/identity-shifting.ts`
    - 3 critical fixes (including adding 6 new steps)
    - 1 moderate verification
 
-3. `/home/sage/Code/MindShifting/lib/v3/treatment-modalities/belief-shifting.ts`
+3. `/home/sage/Code/MyVA/lib/v3/treatment-modalities/belief-shifting.ts`
    - 1 moderate fix
 
-4. `/home/sage/Code/MindShifting/lib/v3/treatment-modalities/digging-deeper.ts`
+4. `/home/sage/Code/MyVA/lib/v3/treatment-modalities/digging-deeper.ts`
    - 5 critical fixes (including adding 3 new steps)
    - 1 moderate decision
 
-5. `/home/sage/Code/MindShifting/lib/v3/treatment-modalities/reality-shifting.ts`
+5. `/home/sage/Code/MyVA/lib/v3/treatment-modalities/reality-shifting.ts`
    - Pending detailed audit
 
 ### No Changes Needed:
 
-- `/home/sage/Code/MindShifting/lib/v3/treatment-modalities/blockage-shifting.ts` ✅
-- `/home/sage/Code/MindShifting/lib/v3/treatment-modalities/trauma-shifting.ts` ✅ (preliminary)
+- `/home/sage/Code/MyVA/lib/v3/treatment-modalities/blockage-shifting.ts` ✅
+- `/home/sage/Code/MyVA/lib/v3/treatment-modalities/trauma-shifting.ts` ✅ (preliminary)
 
 ---
 

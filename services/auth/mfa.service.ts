@@ -229,7 +229,7 @@ export class MFAService {
       
       try {
         // Try with explicit image first
-        qrCodeData = `otpauth://totp/MindShift:${accountName}?secret=${secret}&issuer=MindShift&image=data:image/svg+xml,${genericIconSvg}`;
+        qrCodeData = `otpauth://totp/MyVA:${accountName}?secret=${secret}&issuer=MyVA&image=data:image/svg+xml,${genericIconSvg}`;
         console.log('MFA Service: URI with explicit generic icon:', qrCodeData.substring(0, 100) + '...');
       } catch (error) {
         // Fallback: use a more obscure issuer name that won't resolve to known companies

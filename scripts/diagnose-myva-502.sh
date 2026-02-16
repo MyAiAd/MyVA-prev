@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 #############################################
-# MindShift 502 Diagnostic Tool
+# MyVA 502 Diagnostic Tool
 # Customized for your deployment
 #############################################
 
@@ -12,13 +12,13 @@ BLUE='\033[0;34m'
 NC='\033[0m'
 
 # Your actual domains
-MAIN_DOMAIN="mind-shift.click"
-API_DOMAIN="api.mind-shift.click"
+MAIN_DOMAIN="my-va.click"
+API_DOMAIN="api.my-va.click"
 SERVER_IP="77.42.72.2"
-APP_PATH="/opt/mind-shift/app"
-KOKORO_PATH="/opt/mind-shift/kokoro"
+APP_PATH="/opt/my-va/app"
+KOKORO_PATH="/opt/my-va/kokoro"
 
-echo -e "${BLUE}🔍 MindShift 502 Diagnostic Tool${NC}"
+echo -e "${BLUE}🔍 MyVA 502 Diagnostic Tool${NC}"
 echo "=========================================="
 echo ""
 echo "Domains:"
@@ -30,7 +30,7 @@ echo "=========================================="
 echo ""
 
 # Test 1: Check main site
-echo -e "${YELLOW}[1/8] Testing main site (mind-shift.click)...${NC}"
+echo -e "${YELLOW}[1/8] Testing main site (my-va.click)...${NC}"
 MAIN_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 https://$MAIN_DOMAIN)
 if [ "$MAIN_STATUS" = "200" ] || [ "$MAIN_STATUS" = "301" ] || [ "$MAIN_STATUS" = "302" ]; then
     echo -e "${GREEN}✓ Main site responding (HTTP $MAIN_STATUS)${NC}"
@@ -45,7 +45,7 @@ fi
 echo ""
 
 # Test 2: Check API
-echo -e "${YELLOW}[2/8] Testing API (api.mind-shift.click)...${NC}"
+echo -e "${YELLOW}[2/8] Testing API (api.my-va.click)...${NC}"
 API_STATUS=$(curl -s -o /dev/null -w "%{http_code}" --max-time 10 https://$API_DOMAIN/health)
 if [ "$API_STATUS" = "200" ]; then
     echo -e "${GREEN}✓ API responding (HTTP $API_STATUS)${NC}"
@@ -180,7 +180,7 @@ echo ""
 echo "Quick fixes to try:"
 echo ""
 echo "1. ${BLUE}Restart everything:${NC}"
-echo "   ssh deploy@$SERVER_IP '/opt/mind-shift/deploy-all.sh'"
+echo "   ssh deploy@$SERVER_IP '/opt/my-va/deploy-all.sh'"
 echo ""
 echo "2. ${BLUE}Check logs:${NC}"
 echo "   ssh deploy@$SERVER_IP 'pm2 logs --lines 50'"

@@ -59,7 +59,7 @@
 docker ps -a
 
 # View live build logs
-tail -f /tmp/claude/-home-sage-Code-MindShifting/tasks/b3bb3d7.output
+tail -f /tmp/claude/-home-sage-Code-MyVA/tasks/b3bb3d7.output
 
 # Or use TaskOutput tool to check status
 ```
@@ -188,7 +188,7 @@ No Vercel - Everything on Hetzner
 **Check logs:**
 ```bash
 # View full build output
-cat /tmp/claude/-home-sage-Code-MindShifting/tasks/b3bb3d7.output
+cat /tmp/claude/-home-sage-Code-MyVA/tasks/b3bb3d7.output
 ```
 
 **Common issues:**

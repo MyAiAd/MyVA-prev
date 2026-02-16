@@ -1,6 +1,6 @@
 # Quick Reference: Migration SQL Commands
 **Date**: January 6, 2026
-**Project**: MindShifting Community Platform
+**Project**: MyVA Community Platform
 **Supabase Project ID**: kdxwfaynzemmdonkmttf
 
 ---
@@ -23,7 +23,7 @@
 
 ## 📍 Migration Files Location
 
-All migration files are in: `/home/sage/Code/MindShifting/supabase/migrations/`
+All migration files are in: `/home/sage/Code/MyVA/supabase/migrations/`
 
 ---
 

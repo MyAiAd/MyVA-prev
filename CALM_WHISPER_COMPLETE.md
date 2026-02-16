@@ -50,7 +50,7 @@ No frontend changes needed - it's already working!
 **File:** `ROLLBACK.sh`
 
 ```bash
-bash /home/sage/Code/MindShifting/ROLLBACK.sh
+bash /home/sage/Code/MyVA/ROLLBACK.sh
 ```
 
 Reverts all changes if something breaks.
@@ -97,7 +97,7 @@ Since the whisper-service needs to be running, please test manually:
 ## 🔄 If Something Breaks
 
 ```bash
-bash /home/sage/Code/MindShifting/ROLLBACK.sh
+bash /home/sage/Code/MyVA/ROLLBACK.sh
 ```
 
 This will:

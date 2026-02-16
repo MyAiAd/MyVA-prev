@@ -1,7 +1,7 @@
 # Kokoro TTS Deployment Guide - Hetzner
 
 **Server:** 77.42.72.2 (CPX32, Ubuntu, Hetzner)  
-**Domain:** api.mind-shift.click  
+**Domain:** api.my-va.click  
 **Status:** In Progress  
 
 ---
@@ -14,14 +14,14 @@ Now update your local codebase to use the new Hetzner endpoint:
 
 ```bash
 # On your local machine
-cd /home/sage/Code/MindShifting
+cd /home/sage/Code/MyVA
 ```
 
 Update `scripts/generate-static-audio.js`:
 
 ```javascript
 // Line 101: Change from local Paroli to Hetzner Kokoro
-const KOKORO_API_URL = process.env.KOKORO_API_URL || 'https://api.mind-shift.click/tts';
+const KOKORO_API_URL = process.env.KOKORO_API_URL || 'https://api.my-va.click/tts';
 ```
 
 ### **3.2: Test Generation Locally**
@@ -44,8 +44,8 @@ Create `.env.local`:
 ```bash
 cat > .env.local <<'EOF'
 # Kokoro TTS Server (Hetzner)
-NEXT_PUBLIC_KOKORO_API_URL=https://api.mind-shift.click/tts
-NEXT_PUBLIC_KOKORO_STREAM_URL=https://api.mind-shift.click/tts/stream
+NEXT_PUBLIC_KOKORO_API_URL=https://api.my-va.click/tts
+NEXT_PUBLIC_KOKORO_STREAM_URL=https://api.my-va.click/tts/stream
 
 # Remove ElevenLabs (no longer needed)
 # ELEVENLABS_API_KEY=xxx  # DEPRECATED
@@ -61,14 +61,14 @@ EOF
 SSH to Hetzner and create:
 
 ```bash
-cat > /opt/mind-shift/deploy.sh <<'EOF'
+cat > /opt/my-va/deploy.sh <<'EOF'
 #!/bin/bash
 set -e
 
-echo "🚀 Deploying MindShift..."
+echo "🚀 Deploying MyVA..."
 
 # Navigate to Kokoro directory
-cd /opt/mind-shift/kokoro
+cd /opt/my-va/kokoro
 
 # Pull latest code
 echo "📥 Pulling latest code from GitHub..."
@@ -99,13 +99,13 @@ echo "📊 Service status:"
 docker compose ps
 EOF
 
-chmod +x /opt/mind-shift/deploy.sh
+chmod +x /opt/my-va/deploy.sh
 ```
 
 ### **4.2: Test Deployment Script**
 
 ```bash
-/opt/mind-shift/deploy.sh
+/opt/my-va/deploy.sh
 ```
 
 ### **4.3: Create GitHub Actions Workflow**
@@ -138,7 +138,7 @@ jobs:
           username: deploy
           key: ${{ secrets.HETZNER_SSH_KEY }}
           script: |
-            /opt/mind-shift/deploy.sh
+            /opt/my-va/deploy.sh
 EOF
 ```
 
@@ -152,7 +152,7 @@ cat ~/.ssh/hetzner_key
 ```
 
 Then:
-1. Go to `https://github.com/[your-username]/MindShifting/settings/secrets/actions`
+1. Go to `https://github.com/[your-username]/MyVA/settings/secrets/actions`
 2. Click "New repository secret"
 3. Name: `HETZNER_SSH_KEY`
 4. Value: Paste your private key
@@ -169,7 +169,7 @@ git add .env.local
 git commit -m "feat: deploy Kokoro TTS on Hetzner with auto-deployment
 
 - Add Kokoro FastAPI server with Opus support
-- Configure Caddy reverse proxy for api.mind-shift.click
+- Configure Caddy reverse proxy for api.my-va.click
 - Update generation script to use Hetzner endpoint
 - Add GitHub Actions workflow for auto-deployment
 - Remove ElevenLabs dependency"
@@ -188,8 +188,8 @@ Watch the deployment:
 ## 🎯 Summary of What You Now Have
 
 ✅ **Kokoro TTS** running on Hetzner (Docker, systemd restart on boot)  
-✅ **Public API** at `https://api.mind-shift.click/tts`  
-✅ **Streaming endpoint** at `https://api.mind-shift.click/tts/stream`  
+✅ **Public API** at `https://api.my-va.click/tts`  
+✅ **Streaming endpoint** at `https://api.my-va.click/tts/stream`  
 ✅ **Opus output** (24 kbps, optimized for voice)  
 ✅ **GitHub Actions** auto-deploy on push to main  
 ✅ **No ElevenLabs dependency** anymore  
@@ -238,7 +238,7 @@ sudo systemctl stop paroli
 ### Docker Logs
 
 ```bash
-cd /opt/mind-shift/kokoro
+cd /opt/my-va/kokoro
 docker compose logs -f
 ```
 
@@ -271,11 +271,11 @@ sudo systemctl reload caddy
 
 ## File Locations
 
-- **Kokoro repo:** `/opt/mind-shift/kokoro/`
-- **Dockerfile:** `/opt/mind-shift/kokoro/Dockerfile`
-- **FastAPI server:** `/opt/mind-shift/kokoro/server.py`
-- **Docker compose:** `/opt/mind-shift/kokoro/docker-compose.yml`
-- **Deployment script:** `/opt/mind-shift/deploy.sh`
+- **Kokoro repo:** `/opt/my-va/kokoro/`
+- **Dockerfile:** `/opt/my-va/kokoro/Dockerfile`
+- **FastAPI server:** `/opt/my-va/kokoro/server.py`
+- **Docker compose:** `/opt/my-va/kokoro/docker-compose.yml`
+- **Deployment script:** `/opt/my-va/deploy.sh`
 - **Caddyfile:** `/etc/caddy/Caddyfile`
 
 ---
@@ -284,12 +284,12 @@ sudo systemctl reload caddy
 
 ### Health Check
 ```bash
-GET https://api.mind-shift.click/health
+GET https://api.my-va.click/health
 ```
 
 ### Generate TTS (Non-streaming)
 ```bash
-POST https://api.mind-shift.click/tts
+POST https://api.my-va.click/tts
 Content-Type: application/json
 
 {
@@ -302,7 +302,7 @@ Content-Type: application/json
 
 ### Stream TTS (Real-time)
 ```bash
-POST https://api.mind-shift.click/tts/stream
+POST https://api.my-va.click/tts/stream
 Content-Type: application/json
 
 {
@@ -315,7 +315,7 @@ Content-Type: application/json
 
 ### Legacy Paroli-compatible Endpoint
 ```bash
-POST https://api.mind-shift.click/api/v1/synthesise
+POST https://api.my-va.click/api/v1/synthesise
 Content-Type: application/json
 
 {
@@ -369,7 +369,7 @@ See Kokoro repo for full list of voices in multiple languages.
 
 ```bash
 # From anywhere
-curl https://api.mind-shift.click/health
+curl https://api.my-va.click/health
 
 # From server
 curl http://localhost:8080/health
@@ -379,7 +379,7 @@ curl http://localhost:8080/health
 
 ```bash
 ssh deploy@77.42.72.2
-cd /opt/mind-shift/kokoro
+cd /opt/my-va/kokoro
 docker stats kokoro-tts
 ```
 

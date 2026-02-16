@@ -1,7 +1,7 @@
 {
   "project": "MyVA",
   "branchName": "ralph/myva-full-platform",
-  "description": "MyVA \u2014 Full platform build. Phase 0: Strip MindShift therapy code. Then: Life Wheel Decision Engine + MyVA platform (projects, PRD builder, PicoClaw agent, Ralphy build system). Next.js 14 + Supabase multi-tenant with RLS + Vault. Hetzner Docker services.",
+  "description": "MyVA \u2014 Full platform build. Phase 0: Strip MyVA therapy code. Then: Life Wheel Decision Engine + MyVA platform (projects, PRD builder, PicoClaw agent, Ralphy build system). Next.js 14 + Supabase multi-tenant with RLS + Vault. Hetzner Docker services.",
   "userStories": [
     {
       "id": "US-001",
@@ -61,7 +61,7 @@
         "Keep infrastructure docs: DEPLOYMENT, HETZNER, WHISPER, AUDIO, MOBILE, SECURITY, GDPR docs",
         "Delete therapy-specific SQL fix scripts from project root",
         "Delete identityShifting.pdf, identityShifting.png, traumaShifting.pdf, traumaShifting.png, realityShifting.pdf",
-        "Delete 66aa3d5905814_GoalAchievementSystem-ForPersonalUse.pdf, GoalAchievementPlanTemplate.pdf, GoalAchievementSystem-ForUseWithClients.pdf, MIND SHIFTING PRACTITIONER TRAINING PDF -2.pdf",
+        "Delete 66aa3d5905814_GoalAchievementSystem-ForPersonalUse.pdf, GoalAchievementPlanTemplate.pdf, GoalAchievementSystem-ForUseWithClients.pdf, MYVA PRACTITIONER TRAINING PDF -2.pdf",
         "App builds successfully",
         "Typecheck passes"
       ],
@@ -72,12 +72,12 @@
     {
       "id": "US-005",
       "title": "Update README to reflect MyVA platform",
-      "description": "As a developer, I need the README to describe MyVA, not MindShift.",
+      "description": "As a developer, I need the README to describe MyVA, not MyVA.",
       "acceptanceCriteria": [
         "Replace README.md content with MyVA platform description",
         "Include: project overview, architecture diagram (text), tech stack, repo links (MyVA, PicoClaw, Ralphy)",
         "Include: setup instructions for local development",
-        "Remove all references to therapy, MindShift, treatment protocols",
+        "Remove all references to therapy, MyVA, treatment protocols",
         "Typecheck passes"
       ],
       "priority": 5,

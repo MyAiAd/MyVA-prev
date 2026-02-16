@@ -60,7 +60,7 @@ $ git log -n 1 --oneline -- lib/v2/treatment-state-machine.ts
 | 29 | handleBlockageStepE | Trauma context | 35 |
 | 18 | handleRealityWhyNotPossible | Flag check | 5 |
 | 13 | handleBeliefStepF | returnTo logic | 5 |
-| 1 | handleMindShiftingExplanation | Routing logic | 55 |
+| 1 | handleMyVAExplanation | Routing logic | 55 |
 
 **Impact**: Fixed digging deeper routing, metadata storage, confirmation flows.
 

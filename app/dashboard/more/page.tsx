@@ -6,7 +6,7 @@ import { Video, Calendar, Settings, ChevronRight } from 'lucide-react';
 const moreItems = [
   {
     title: 'Tutorials',
-    description: 'Learn Mind Shifting techniques with guided video tutorials',
+    description: 'Learn MyVA techniques with guided video tutorials',
     href: '/dashboard/tutorials',
     icon: Video,
     color: 'text-purple-600 dark:text-purple-400',
@@ -14,7 +14,7 @@ const moreItems = [
   },
   {
     title: 'Book with Coach',
-    description: 'Schedule a session with a certified Mind Shifting coach',
+    description: 'Schedule a session with a certified MyVA coach',
     href: '/dashboard/book-coach',
     icon: Calendar,
     color: 'text-green-600 dark:text-green-400',

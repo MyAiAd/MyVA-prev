@@ -5,7 +5,7 @@
 ### Test Results
 Direct API test shows **SUCCESS**:
 ```bash
-curl -X POST https://mind-shift-app.vercel.app/api/tts \
+curl -X POST https://my-va-app.vercel.app/api/tts \
   -H "Content-Type: application/json" \
   -d '{"text":"test","voice":"alloy"}'
 # Result: HTTP 200, valid MP3 audio returned
@@ -44,7 +44,7 @@ Vercel's edge network can take 2-5 minutes to propagate changes globally. If you
 
 ### Solution 4: Verify API Key in Vercel Dashboard
 
-1. Go to [Vercel Dashboard](https://vercel.com/myaiad/mind-shift-app/settings/environment-variables)
+1. Go to [Vercel Dashboard](https://vercel.com/myaiad/my-va-app/settings/environment-variables)
 2. Confirm `OPENAI_API_KEY` is:
    - ✅ Present and not empty
    - ✅ Applied to **Production** environment
@@ -64,7 +64,7 @@ Visit https://platform.openai.com/account/usage to verify:
 
 Once the latest deployment completes (commit 8975935), visit:
 ```
-https://mind-shift-app.vercel.app/api/tts-check
+https://my-va-app.vercel.app/api/tts-check
 ```
 
 This will show:

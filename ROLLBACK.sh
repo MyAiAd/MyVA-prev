@@ -5,7 +5,7 @@
 echo "🔄 Rolling back Whisper service to previous stable version..."
 
 # 1. Restore git state
-cd /home/sage/Code/MindShifting
+cd /home/sage/Code/MyVA
 git checkout whisper-service/
 
 # 2. Restore original requirements if backed up
@@ -28,7 +28,7 @@ if pgrep -f "uvicorn.*8000" > /dev/null; then
 fi
 
 # 5. Revert frontend env var
-cd /home/sage/Code/MindShifting
+cd /home/sage/Code/MyVA
 sed -i 's/NEXT_PUBLIC_TRANSCRIPTION_PROVIDER=whisper/NEXT_PUBLIC_TRANSCRIPTION_PROVIDER=webspeech/' .env.local
 
 echo "✅ ROLLBACK COMPLETE"

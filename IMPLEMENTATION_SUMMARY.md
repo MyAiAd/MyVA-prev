@@ -51,7 +51,7 @@ Then test in your app:
 
 If anything breaks:
 ```bash
-bash /home/sage/Code/MindShifting/ROLLBACK.sh
+bash /home/sage/Code/MyVA/ROLLBACK.sh
 ```
 
 ---

@@ -7,7 +7,7 @@
 ssh your-server
 
 # Navigate to project
-cd /path/to/MindShifting
+cd /path/to/MyVA
 
 # Pull latest changes
 git pull origin main
@@ -60,7 +60,7 @@ tail -f whisper.log
 
 ### Check Whisper Service Logs
 ```bash
-cd /path/to/MindShifting/whisper-service
+cd /path/to/MyVA/whisper-service
 tail -f whisper.log
 ```
 
@@ -86,7 +86,7 @@ grep "HALLUCINATION DETECTED" whisper.log | tail -20
 
 ### Quick Rollback
 ```bash
-cd /path/to/MindShifting
+cd /path/to/MyVA
 bash ROLLBACK.sh
 ```
 
@@ -97,7 +97,7 @@ This will:
 
 ### Manual Rollback (if script fails)
 ```bash
-cd /path/to/MindShifting
+cd /path/to/MyVA
 
 # Revert whisper service
 git checkout HEAD~1 -- whisper-service/
@@ -160,7 +160,7 @@ If false positive rate is too high (valid speech being filtered):
 
 ```bash
 # Edit on server
-nano /path/to/MindShifting/whisper-service/app/transcribe.py
+nano /path/to/MyVA/whisper-service/app/transcribe.py
 
 # Find the transcribe_audio function (line ~275)
 # Adjust these parameters:

@@ -255,7 +255,7 @@ Now update your generation script to use local Paroli instead of ElevenLabs.
 ### Step 6.1: Backup Current Script
 
 ```bash
-cd /home/sage/Code/MindShifting
+cd /home/sage/Code/MyVA
 
 cp scripts/generate-static-audio.js scripts/generate-static-audio.js.elevenlabs-backup
 ```
@@ -430,7 +430,7 @@ Then rebuild: `sudo nixos-rebuild switch`
 
 2. **Generate static audio** (after updating texts):
    ```bash
-   cd /home/sage/Code/MindShifting
+   cd /home/sage/Code/MyVA
    node scripts/generate-static-audio.js rachel
    ```
 
@@ -534,7 +534,7 @@ docker logs -f paroli-local
 curl http://localhost:8080/health
 
 # Generate audio
-cd /home/sage/Code/MindShifting
+cd /home/sage/Code/MyVA
 node scripts/generate-static-audio.js rachel
 
 # Stop Paroli

@@ -173,7 +173,7 @@ export async function POST(request: NextRequest) {
       .eq('id', tenantId || profile.tenant_id)
       .single();
     
-    const organizationName = tenant?.name || 'MindShifting';
+    const organizationName = tenant?.name || 'MyVA';
 
     // Send invitation email
     const emailResult = await emailService.sendCoachInvitation({

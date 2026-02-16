@@ -30,7 +30,7 @@ V3 handlers are **dramatically simplified** versions of v2 logic, losing critica
 | `handleConfirmStatement` | 48 | 9 | **39 lines** | 🔴🔴 SHOWSTOPPER |
 | `handleDiggingMethodSelection` | 72 | 36 | **36 lines** | 🔴🔴 CRITICAL |
 | `handleWorkTypeDescription` | 47 | 28 | **19 lines** | 🔴 CRITICAL |
-| `handleMindShiftingExplanation` | 100 | 60 | **40 lines** | 🔴 CRITICAL |
+| `handleMyVAExplanation` | 100 | 60 | **40 lines** | 🔴 CRITICAL |
 | `handleRouteToMethod` | 32 | 19 | **0 lines** | 🔴🔴 **1-LINE BUG** |
 
 ### Top 3 Showstoppers
@@ -1960,7 +1960,7 @@ Both versions:
 - And others previously identified
 
 **🔴🔴 CRITICAL** (17+ handlers):
-- handleMindShiftingExplanation (missing 40 lines)
+- handleMyVAExplanation (missing 40 lines)
 - handleChooseMethod (missing 114 lines including digging deeper method selection)
 - handleRouteToMethod (routes trauma to wrong step)
 - handleConfirmStatement (missing trauma redirect + workType routing)
@@ -1991,7 +1991,7 @@ Both versions:
 
 ---
 
-## Handler 1: `handleMindShiftingExplanation`
+## Handler 1: `handleMyVAExplanation`
 
 **V3 Location**: `lib/v3/treatment-state-machine.ts` lines 372-459  
 **V2 Location**: `lib/v2/treatment-state-machine.ts` lines 5843-5940  
@@ -2043,10 +2043,10 @@ V3 has this logic but it's INCOMPLETE:
 
 ### Missing Logic in V3
 
-1. **Line 5873-5874 missing**: Fallback to `mind_shifting_explanation` if no valid selection
+1. **Line 5873-5874 missing**: Fallback to `myva_explanation` if no valid selection
    ```typescript
    // V2:
-   return 'mind_shifting_explanation';
+   return 'myva_explanation';
    ```
 
 2. **Lines 5881-5941 missing**: Entire complex logic for handling existing problem statements and routing based on workType + selectedMethod combination
@@ -2545,7 +2545,7 @@ Reason:
 ## STATUS: HANDLER REVIEW IN PROGRESS
 
 ### Completed (7 of 48):
-- ✅ handleMindShiftingExplanation (PARTIAL - 40 lines missing)
+- ✅ handleMyVAExplanation (PARTIAL - 40 lines missing)
 - ✅ handleChooseMethod (SHOWSTOPPER - 114 lines missing)
 - ✅ handleWorkTypeDescription (CRITICAL - readyForTreatment flag)
 - ✅ handleMethodSelection (OK)

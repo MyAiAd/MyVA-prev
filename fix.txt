@@ -115,7 +115,7 @@ const createScriptedVoiceResponse = async (scriptedResponse, userTranscript) => 
 const sessionConfig = {
   type: 'session.update',
   session: {
-    instructions: `You are conducting a Mind Shifting treatment session. You must speak ONLY the exact text provided in assistant messages. Never generate original content. Never add words. Speak exactly what is provided, nothing more.`,
+    instructions: `You are conducting a MyVA treatment session. You must speak ONLY the exact text provided in assistant messages. Never generate original content. Never add words. Speak exactly what is provided, nothing more.`,
     voice: 'verse',
     input_audio_transcription: {
       model: 'whisper-1'
@@ -142,7 +142,7 @@ const sessionResponse = await fetch('/api/labs/openai-session', {
     model: 'gpt-4o-realtime-preview-2024-12-17',
     voice: 'verse',
     // CRITICAL: System instructions for script adherence
-    instructions: `You are a Mind Shifting treatment assistant. You must only speak the exact text content from assistant messages in the conversation. Never generate original responses. Never add extra words, introductions, or explanations. Speak only what is explicitly provided in assistant message content.`,
+    instructions: `You are a MyVA treatment assistant. You must only speak the exact text content from assistant messages in the conversation. Never generate original responses. Never add extra words, introductions, or explanations. Speak only what is explicitly provided in assistant message content.`,
     
     input_audio_transcription: {
       model: 'whisper-1'
@@ -390,4 +390,4 @@ This approach works because the AI will speak the content of assistant messages 
 8. Optimize timing between conversation items and responses
 9. Add fallback mechanisms for edge cases
 
-This fix will provide true script adherence for the Mind Shifting treatment sessions by properly controlling the OpenAI Realtime API's conversation context rather than attempting to override its response generation behavior.
+This fix will provide true script adherence for the MyVA treatment sessions by properly controlling the OpenAI Realtime API's conversation context rather than attempting to override its response generation behavior.

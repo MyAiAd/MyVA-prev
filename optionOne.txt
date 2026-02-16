@@ -64,7 +64,7 @@ CURRENT CODE:
 {
   id: 'trauma_experience_check',
   scriptedResponse: (userInput, context) => {
-    const negativeExperience = context?.problemStatement || context?.userResponses?.['restate_selected_problem'] || context?.userResponses?.['mind_shifting_explanation'] || 'the negative experience';
+    const negativeExperience = context?.problemStatement || context?.userResponses?.['restate_selected_problem'] || context?.userResponses?.['myva_explanation'] || 'the negative experience';
     return `Take your mind back to the frozen moment which was the worst part of the negative experience (${negativeExperience}). Does it still feel like a problem to you?`;
   },
   expectedResponseType: 'yesno',

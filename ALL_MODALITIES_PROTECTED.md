@@ -92,9 +92,9 @@ if (['1', '2', '3', '4'].includes(trimmed) ||
 ```typescript
 // Intro phase steps - all variants
 const introPhaseSteps = [
-  'mind_shifting_explanation',
-  'mind_shifting_explanation_static', 
-  'mind_shifting_explanation_dynamic'
+  'myva_explanation',
+  'myva_explanation_static', 
+  'myva_explanation_dynamic'
 ];
 
 // Problem-focused method intros - all variants

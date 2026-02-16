@@ -56,7 +56,7 @@ Audio Processing: Basic              ← PROBLEM #4
 **Implementation:**
 ```bash
 # On Hetzner server
-cd /path/to/MindShifting/whisper-service
+cd /path/to/MyVA/whisper-service
 
 # Edit .env or export
 export WHISPER_MODEL=small  # or "medium" for best accuracy
@@ -441,7 +441,7 @@ Test with TV/music in background
 ssh your-server
 
 # Navigate to project
-cd /path/to/MindShifting/whisper-service
+cd /path/to/MyVA/whisper-service
 
 # Upgrade model
 export WHISPER_MODEL=small

@@ -135,7 +135,7 @@ export default function HomePage() {
               Choose Your Transformation Level
             </h2>
             <p className="text-xl text-muted-foreground">
-                              Start with Problem Shifting or unlock the complete MindShifting experience
+                              Start with Problem Shifting or unlock the complete MyVA experience
             </p>
           </div>
           
@@ -202,7 +202,7 @@ export default function HomePage() {
                 <div className="inline-flex items-center justify-center w-16 h-16 bg-indigo-100 rounded-full mb-4">
                   <Brain className="h-8 w-8 text-indigo-600" />
                 </div>
-                <h3 className="text-2xl font-bold text-foreground mb-2">Complete MindShifting</h3>
+                <h3 className="text-2xl font-bold text-foreground mb-2">Complete MyVA</h3>
                 <p className="text-muted-foreground">Full access to all methodologies and premium features</p>
               </div>
               
@@ -283,7 +283,7 @@ export default function HomePage() {
             <div>
               <div className="flex items-center space-x-2 mb-4">
                 <Brain className="h-6 w-6 text-primary" />
-                <span className="text-xl font-bold">MindShifting</span>
+                <span className="text-xl font-bold">MyVA</span>
               </div>
               <p className="text-muted-foreground">
                 AI-powered mindset transformation for personal growth and success.
@@ -319,7 +319,7 @@ export default function HomePage() {
           </div>
           
           <div className="border-t border-border mt-8 pt-8 text-center text-muted-foreground">
-                            <p>&copy; 2025 MindShifting. All rights reserved. Built with ❤️ by <a href="https://MyAi.ad" className="text-blue-600 hover:text-blue-700">MyAi</a>.</p>
+                            <p>&copy; 2025 MyVA. All rights reserved. Built with ❤️ by <a href="https://MyAi.ad" className="text-blue-600 hover:text-blue-700">MyAi</a>.</p>
           </div>
         </div>
       </footer>

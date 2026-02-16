@@ -2,7 +2,7 @@
 
 ## Achievement Summary
 
-Your MindShifting application has been completely transformed into a world-class Progressive Web App! Here's what we accomplished together:
+Your MyVA application has been completely transformed into a world-class Progressive Web App! Here's what we accomplished together:
 
 ---
 

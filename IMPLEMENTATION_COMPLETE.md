@@ -18,7 +18,7 @@ The MyVA platform is feature-complete for MVP deployment. All core functionality
 ## What's Been Built
 
 ### Phase 0: Clean Foundation (US-001 to US-009) ✅
-- Removed all MindShift therapy-specific code
+- Removed all MyVA therapy-specific code
 - Updated branding to MyVA
 - Verified infrastructure integrity (auth, RLS, PWA, Docker services)
 

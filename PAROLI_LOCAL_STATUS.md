@@ -46,7 +46,7 @@
 **Check progress:**
 ```bash
 # View live build logs
-tail -f /tmp/claude/-home-sage-Code-MindShifting/tasks/bb3bb5a.output
+tail -f /tmp/claude/-home-sage-Code-MyVA/tasks/bb3bb5a.output
 
 # Or wait for completion notification
 ```
@@ -154,7 +154,7 @@ Update `scripts/generate-static-audio.js` to:
 ### 7. Generate All Static Audio (~5 minutes)
 
 ```bash
-cd /home/sage/Code/MindShifting
+cd /home/sage/Code/MyVA
 node scripts/generate-static-audio.js rachel
 ```
 
@@ -202,10 +202,10 @@ cd ~/paroli-local/paroli
 docker compose -f docker-compose.local.yml up -d
 
 # Make changes to static-audio-texts.ts
-vim /home/sage/Code/MindShifting/lib/v4/static-audio-texts.ts
+vim /home/sage/Code/MyVA/lib/v4/static-audio-texts.ts
 
 # Regenerate audio
-cd /home/sage/Code/MindShifting
+cd /home/sage/Code/MyVA
 node scripts/generate-static-audio.js rachel
 
 # Commit and push
@@ -280,7 +280,7 @@ pm2 restart all
 
 **Check logs:**
 ```bash
-tail -500 /tmp/claude/-home-sage-Code-MindShifting/tasks/bb3bb5a.output
+tail -500 /tmp/claude/-home-sage-Code-MyVA/tasks/bb3bb5a.output
 ```
 
 **Common issues:**

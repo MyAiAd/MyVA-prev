@@ -426,7 +426,7 @@ case 'blockage_step_e':
 
 // Similar updates for:
 // - reality_shift_step_e
-// - mind_shift_step_e  
+// - myva_step_e  
 // - Any other modality completion points
 ```
 

@@ -50,18 +50,18 @@ Decide Docker vs systemd
 
 Wire git pull && restart service
 
-Then deploy Kokoro behind api.mind-shift.click
+Then deploy Kokoro behind api.my-va.click
 
 
 Step 3 — Clone your repo on the server
 
 Pick where your code should live. Common choices:
 
-/opt/mind-shift
+/opt/my-va
 
-/srv/mind-shift
+/srv/my-va
 
-/var/www/mind-shift
+/var/www/my-va
 
 
 
@@ -121,10 +121,10 @@ Cloudflare IP ranges used (v4 + v6):
 Verification
 
 curl -I https://77.42.72.2                    # should FAIL
-curl -I --resolve mind-shift.click:443:77.42.72.2 https://mind-shift.click  # should FAIL
+curl -I --resolve my-va.click:443:77.42.72.2 https://my-va.click  # should FAIL
 
 🟡 NOT DONE YET (Planned Next Steps)
-A) Deploy Kokoro behind api.mind-shift.click
+A) Deploy Kokoro behind api.my-va.click
 
 Goal
 
@@ -185,7 +185,7 @@ Caddy = origin router + TLS terminator
 
 Hetzner firewall = hard security boundary
 
-api.mind-shift.click = streaming TTS surface
+api.my-va.click = streaming TTS surface
 
 Kokoro = internal service, never exposed directly
 

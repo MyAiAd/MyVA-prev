@@ -50,7 +50,7 @@ When we synced the step definitions, we achieved **content parity** but not **fu
 
 ### V2 Behavior (Correct) ✅
 1. Button sends `userInput: "Problem"` or `userInput: "1"`
-2. State machine at `mind_shifting_explanation` step
+2. State machine at `myva_explanation` step
 3. `determineNextStep()` checks: `lastResponse.includes('1') || lastResponse.includes('problem')`
 4. Sets `context.metadata.workType = 'problem'`
 5. Returns next step: `'choose_method'`
@@ -58,7 +58,7 @@ When we synced the step definitions, we achieved **content parity** but not **fu
 
 ### V3 Behavior (Broken) ❌
 1. Button sends `userInput: "1"` (numerical value)
-2. State machine at `mind_shifting_explanation` step  
+2. State machine at `myva_explanation` step  
 3. Step definition scriptedResponse returns: `"1"` (treats it as literal text)
 4. System DISPLAYS "1" to user
 5. Then treats "1" as the problem statement itself
@@ -80,7 +80,7 @@ When we synced the step definitions, we achieved **content parity** but not **fu
 │
 └── Orchestration Logic
     ├── determineNextStep() - 1,500+ lines
-    ├── handleMindShiftingExplanation()
+    ├── handleMyVAExplanation()
     ├── handleChooseMethod()
     ├── handleWorkTypeDescription()
     ├── handleInternalRoutingSignals()
@@ -96,7 +96,7 @@ When we synced the step definitions, we achieved **content parity** but not **fu
 ├── treatment-state-machine.ts (1,113 lines)
 │   ├── Orchestration Logic
 │   │   ├── determineNextStep() - 250 lines
-│   │   ├── handleMindShiftingExplanation()
+│   │   ├── handleMyVAExplanation()
 │   │   ├── handleMethodSelection()
 │   │   └── ... (30+ routing handlers)
 │   │
@@ -131,7 +131,7 @@ scriptedResponse: () => {
 }
 
 // State machine handles SIGNAL in determineNextStep
-case 'mind_shifting_explanation':
+case 'myva_explanation':
   const response = step.scriptedResponse(input, context);
   if (response === "PROBLEM_SELECTION_CONFIRMED") {
     context.currentPhase = 'method_selection';
@@ -158,9 +158,9 @@ scriptedResponse: () => {
 
 ### 2. Button Click Interpretation
 
-**V2 Logic (`mind_shifting_explanation` handler):**
+**V2 Logic (`myva_explanation` handler):**
 ```typescript
-private handleMindShiftingExplanation(lastResponse: string, context: TreatmentContext): string {
+private handleMyVAExplanation(lastResponse: string, context: TreatmentContext): string {
   // Handle work type selection
   if (lastResponse.includes('1') || 
       (lastResponse.includes('problem') && !lastResponse.includes('shifting'))) {
@@ -175,7 +175,7 @@ private handleMindShiftingExplanation(lastResponse: string, context: TreatmentCo
 
 **V3 Logic (IDENTICAL in code, but execution differs):**
 ```typescript
-private handleMindShiftingExplanation(lastResponse: string, context: TreatmentContext): string {
+private handleMyVAExplanation(lastResponse: string, context: TreatmentContext): string {
   // SAME CODE AS V2!
   if (lastResponse.includes('1') || 
       (lastResponse.includes('problem') && !lastResponse.includes('shifting'))) {
@@ -205,9 +205,9 @@ Frontend sends: { userInput: "1" }
 API: treatmentMachine.processUserInput(sessionId, "1", context)
   ↓
 State Machine:
-  1. Stores "1" in context.userResponses['mind_shifting_explanation']
+  1. Stores "1" in context.userResponses['myva_explanation']
   2. Calls determineNextStep()
-  3. determineNextStep calls handleMindShiftingExplanation("1", context)
+  3. determineNextStep calls handleMyVAExplanation("1", context)
   4. Handler returns: 'choose_method'
   5. State machine transitions to 'choose_method' step
   6. Gets scriptedResponse from choose_method step
@@ -227,11 +227,11 @@ Frontend sends: { userInput: "1" }
 API: treatmentMachine.processUserInput(sessionId, "1", context)
   ↓
 State Machine:
-  1. Stores "1" in context.userResponses['mind_shifting_explanation']
+  1. Stores "1" in context.userResponses['myva_explanation']
   2. Gets scriptedResponse from CURRENT step first
   3. scriptedResponse function sees "1" and returns "1" (literal)
   4. THEN calls determineNextStep()
-  5. determineNextStep calls handleMindShiftingExplanation("1", context)
+  5. determineNextStep calls handleMyVAExplanation("1", context)
   6. Handler returns: 'choose_method'
   7. BUT... scriptedResponse was already captured as "1"
   8. Returns: "1" to user ❌
@@ -303,7 +303,7 @@ V3 was designed as a **complete rewrite** with a different philosophy:
 
 ## 🔍 Specific Divergences Found
 
-### 1. `mind_shifting_explanation` Step
+### 1. `myva_explanation` Step
 
 **Location in V2**: Lines 1716-1850 in `lib/v2/treatment-state-machine.ts`  
 **Location in V3**: Lines 11-69 in `lib/v3/treatment-modalities/introduction.ts`
@@ -311,7 +311,7 @@ V3 was designed as a **complete rewrite** with a different philosophy:
 **V2 Step Definition:**
 ```typescript
 {
-  id: 'mind_shifting_explanation',
+  id: 'myva_explanation',
   scriptedResponse: (userInput, context) => {
     // Complex logic with MULTIPLE routing signals
     if (input.includes('1') || input.includes('problem')) {
@@ -328,7 +328,7 @@ V3 was designed as a **complete rewrite** with a different philosophy:
 **V3 Step Definition:**
 ```typescript
 {
-  id: 'mind_shifting_explanation',
+  id: 'myva_explanation',
   scriptedResponse: (userInput, context) => {
     // IDENTICAL logic
     if (input.includes('1') || input.includes('problem')) {
@@ -510,7 +510,7 @@ private handleWorkTypeDescription(lastResponse: string, context: TreatmentContex
 | 3. Routing check | `lastResponse.includes('1')` matches | `lastResponse.includes('1')` matches | ✅ |
 | 4. Metadata update | Sets `workType = 'problem'` | Sets `workType = 'problem'` | ✅ |
 | 5. Next step determination | Returns `'choose_method'` | Returns `'choose_method'` | ✅ |
-| 6. Response generation | Gets response from `choose_method` step | Gets response from `mind_shifting_explanation` step | ❌ |
+| 6. Response generation | Gets response from `choose_method` step | Gets response from `myva_explanation` step | ❌ |
 | 7. Display to user | "Which method would you like to use?" | "1" or "PROBLEM_SELECTION_CONFIRMED" | ❌ |
 
 **Divergence Point**: Step 6 - Response generation order
@@ -577,7 +577,7 @@ V2 uses an elegant signal system that V3 broke:
 **Scenario**: User clicks "Problem" button
 
 ```
-Step 1: User on mind_shifting_explanation step
+Step 1: User on myva_explanation step
   ↓
 Step 2: scriptedResponse() sees "problem" and returns "PROBLEM_SELECTION_CONFIRMED"
   ↓
@@ -595,7 +595,7 @@ Step 6: Returns "Which method would you like to use?" to user
 ### How V3 Handles Signals (BROKEN)
 
 ```
-Step 1: User on mind_shifting_explanation step
+Step 1: User on myva_explanation step
   ↓
 Step 2: scriptedResponse() returns "PROBLEM_SELECTION_CONFIRMED"
   ↓
@@ -714,7 +714,7 @@ async processUserInput(sessionId: string, userInput: string, options?: any): Pro
 
 **Port ALL these handlers from V2 to V3:**
 
-- `handleMindShiftingExplanation()` - 80 lines
+- `handleMyVAExplanation()` - 80 lines
 - `handleChooseMethod()` - 120 lines
 - `handleWorkTypeDescription()` - 50 lines
 - `handleAnalyzeResponse()` - 40 lines
@@ -927,7 +927,7 @@ State Machine: base-state-machine.ts → processUserInput()
   ↓
 State Machine: Calls determineNextStep()
   ↓
-State Machine: determineNextStep() → handleMindShiftingExplanation()
+State Machine: determineNextStep() → handleMyVAExplanation()
   ↓
 Handler: Sees "1", sets workType = 'problem', returns 'choose_method'
   ↓
@@ -1197,7 +1197,7 @@ async processUserInput(sessionId: string, userInput: string, options?: any): Pro
 3. Test each handler individually
 
 **Handlers to port** (50+ methods):
-- `handleMindShiftingExplanation()`
+- `handleMyVAExplanation()`
 - `handleChooseMethod()`
 - `handleWorkTypeDescription()`
 - `handleAnalyzeResponse()`

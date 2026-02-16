@@ -20,7 +20,7 @@ Complete guide for safely migrating from Web Speech API to self-hosted Whisper t
 
 ### 3. Check Disk Space
 - [ ] Whisper model cached: ~150MB (models directory)
-- [ ] Log directory has space: /opt/mindshifting/whisper-service/logs
+- [ ] Log directory has space: /opt/myva/whisper-service/logs
 - [ ] Redis data volume has space
 - [ ] Docker images built successfully
 
@@ -33,7 +33,7 @@ Complete guide for safely migrating from Web Speech API to self-hosted Whisper t
 
 # Or manual deployment:
 ssh root@your-server
-cd /opt/mindshifting/whisper-service
+cd /opt/myva/whisper-service
 docker-compose build
 docker-compose up -d
 docker-compose ps  # Verify both services running
@@ -224,8 +224,8 @@ All requests logged:
 Set up alerts for:
 ```bash
 # Crontab
-*/5 * * * * /opt/mindshifting/scripts/health_check.sh
-*/15 * * * * /opt/mindshifting/scripts/check_metrics.sh
+*/5 * * * * /opt/myva/scripts/health_check.sh
+*/15 * * * * /opt/myva/scripts/check_metrics.sh
 ```
 
 **Alert Conditions**:

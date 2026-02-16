@@ -168,7 +168,7 @@ CHANGE TO:
   id: 'trauma_dig_deeper',
   scriptedResponse: (userInput, context) => {
     // Reference the original problem by name, not "this incident"
-    const originalProblem = context?.metadata?.originalProblemStatement || context?.problemStatement || context?.userResponses?.['restate_selected_problem'] || context?.userResponses?.['mind_shifting_explanation'] || 'this incident';
+    const originalProblem = context?.metadata?.originalProblemStatement || context?.problemStatement || context?.userResponses?.['restate_selected_problem'] || context?.userResponses?.['myva_explanation'] || 'this incident';
     return `Do you feel you might feel bad about '${originalProblem}' in the future?`;
   },
   expectedResponseType: 'yesno',

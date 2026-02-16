@@ -42,7 +42,7 @@ NEXT_PUBLIC_TRANSCRIPTION_PROVIDER=whisper
 ## 🚨 MIGRATION ISSUE & SOLUTION
 
 ### Problem:
-Old MindShift migrations (030-058) have duplicate numbers, causing conflicts.
+Old MyVA migrations (030-058) have duplicate numbers, causing conflicts.
 
 ### Solution:
 Use the manual migration script I created:

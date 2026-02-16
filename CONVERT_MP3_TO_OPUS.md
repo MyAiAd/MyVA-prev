@@ -126,7 +126,7 @@ done
 | Music (medium) | 48-64k | Very good | Medium |
 | Music (high) | 96-128k | Excellent | Larger |
 
-For MindShifting voice prompts: **24k is optimal**
+For MyVA voice prompts: **24k is optimal**
 
 ## Quality Comparison
 

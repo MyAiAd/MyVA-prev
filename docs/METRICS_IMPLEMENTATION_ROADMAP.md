@@ -1,6 +1,6 @@
-# Mind Shifting Metrics Implementation Roadmap
+# MyVA Metrics Implementation Roadmap
 
-This document outlines the comprehensive changes needed to fully implement all Mind Shifting metrics tracking, including user-facing stats and admin/backend averages across all users.
+This document outlines the comprehensive changes needed to fully implement all MyVA metrics tracking, including user-facing stats and admin/backend averages across all users.
 
 ---
 
@@ -25,7 +25,7 @@ This document outlines the comprehensive changes needed to fully implement all M
 | Metric | Source | Notes |
 |--------|--------|-------|
 | Active Sessions | `treatment_sessions` table | Filter by `status = 'active' OR status = 'paused'` |
-| Mind Shifting Sessions | `treatment_sessions` table | Count of all sessions in time period |
+| MyVA Sessions | `treatment_sessions` table | Count of all sessions in time period |
 | Days Active | `treatment_sessions` table | Count distinct `DATE(created_at)` |
 | Problems Cleared | `treatment_sessions` table | Count where `status = 'completed'` |
 | Total Time | `treatment_sessions` table | Sum of `duration_minutes` |
@@ -54,7 +54,7 @@ ADD COLUMN IF NOT EXISTS experiences_count INTEGER DEFAULT 0,
 ADD COLUMN IF NOT EXISTS method_used VARCHAR(50);
 
 -- Session types will be:
--- 'problem_shifting' - Standard problem clearing (Mind Shifting)
+-- 'problem_shifting' - Standard problem clearing (MyVA)
 -- 'goal_optimization' - Goal Optimization sessions
 -- 'experience_clearing' - Trauma/Negative Experience clearing
 -- 'belief_shifting' - Belief transformation
@@ -62,7 +62,7 @@ ADD COLUMN IF NOT EXISTS method_used VARCHAR(50);
 -- 'reality_shifting' - Reality perception work
 -- 'blockage_shifting' - Subconscious blockage clearing
 
-COMMENT ON COLUMN treatment_sessions.session_type IS 'Type of Mind Shifting session conducted';
+COMMENT ON COLUMN treatment_sessions.session_type IS 'Type of MyVA session conducted';
 COMMENT ON COLUMN treatment_sessions.problems_count IS 'Number of problems cleared in this session';
 COMMENT ON COLUMN treatment_sessions.goals_count IS 'Number of goals optimized in this session';
 COMMENT ON COLUMN treatment_sessions.experiences_count IS 'Number of negative experiences cleared in this session';
@@ -155,7 +155,7 @@ const sessionData = {
 // Helper function
 function getSessionType(method: string): string {
   const typeMap: Record<string, string> = {
-    'mind_shifting': 'problem_shifting',
+    'myva': 'problem_shifting',
     'goal_optimization': 'goal_optimization',
     'trauma_shifting': 'experience_clearing',
     'belief_shifting': 'belief_shifting',
@@ -329,7 +329,7 @@ const stats = {
 Update the stats interface and fetching logic to use the new fields:
 
 ```typescript
-interface MindShiftingStats {
+interface MyVAStats {
   activeSessionsCount: number;
   totalSessionsCount: number;
   daysActive: number;
@@ -360,7 +360,7 @@ When starting a session, ensure the method selection properly maps to session ty
 ```typescript
 // When user selects a method
 const methodToSessionType = {
-  'Mind Shifting': 'problem_shifting',
+  'MyVA': 'problem_shifting',
   'Goal Optimization': 'goal_optimization', 
   'Trauma Shifting': 'experience_clearing',
   'Belief Shifting': 'belief_shifting',
@@ -526,14 +526,14 @@ SET
   problems_count = 1,
   session_type = COALESCE(
     CASE metadata->>'selectedMethod'
-      WHEN 'mind_shifting' THEN 'problem_shifting'
+      WHEN 'myva' THEN 'problem_shifting'
       WHEN 'goal_optimization' THEN 'goal_optimization'
       WHEN 'trauma_shifting' THEN 'experience_clearing'
       ELSE 'problem_shifting'
     END,
     'problem_shifting'
   ),
-  method_used = COALESCE(metadata->>'selectedMethod', 'mind_shifting')
+  method_used = COALESCE(metadata->>'selectedMethod', 'myva')
 WHERE status = 'completed'
   AND problems_count IS NULL OR problems_count = 0;
 ```
@@ -544,7 +544,7 @@ WHERE status = 'completed'
 
 1. **Multi-problem sessions**: Allow tracking multiple problems cleared in a single session
 2. **Session quality metrics**: Add rating/feedback after sessions
-3. **Streak tracking**: Track consecutive days of Mind Shifting
+3. **Streak tracking**: Track consecutive days of MyVA
 4. **Achievement system**: Award badges based on metrics milestones
 5. **Comparative analytics**: Show user stats vs. average across all users
 6. **Export functionality**: Allow users to export their metrics data

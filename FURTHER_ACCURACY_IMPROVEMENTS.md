@@ -377,7 +377,7 @@ This is your best next step:
 ### Implementation
 ```bash
 # On Hetzner
-cd /path/to/MindShifting/whisper-service
+cd /path/to/MyVA/whisper-service
 
 # Change model name
 export WHISPER_MODEL=distil-large-v3
@@ -619,7 +619,7 @@ export WHISPER_COMPUTE_TYPE=float16
 # ON YOUR HETZNER SERVER:
 
 # 1. Try distil-large-v3 first (FREE)
-cd /path/to/MindShifting/whisper-service
+cd /path/to/MyVA/whisper-service
 export WHISPER_MODEL=distil-large-v3
 pkill -f "uvicorn.*8000"
 python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 &

@@ -1,6 +1,6 @@
 # UI Component Library Research Report
 **Date:** December 10, 2025  
-**Project:** MindShifting PWA  
+**Project:** MyVA PWA  
 **Goal:** Improve look & feel without impacting v4 voice functionality
 
 ---

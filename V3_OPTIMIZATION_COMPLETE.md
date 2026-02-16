@@ -328,7 +328,7 @@ If you need even more performance later:
 
 **Rollback Instructions:**
 ```bash
-cd /home/sage/Code/MindShifting
+cd /home/sage/Code/MyVA
 git reset --hard v3-pre-optimization
 # Restart dev server
 ```

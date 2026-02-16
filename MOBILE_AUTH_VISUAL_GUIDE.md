@@ -6,7 +6,7 @@
 ```
 Mobile Header Layout:
 ┌─────────────────────────────────────────┐
-│ 🧠 MindShifting        [🔐 Auth]       │
+│ 🧠 MyVA        [🔐 Auth]       │
 └─────────────────────────────────────────┘
                           ↑
                     Compact button
@@ -18,7 +18,7 @@ Mobile Header Layout:
 ```
 Mobile Header Layout:
 ┌────────────────────────────────────────────────┐
-│ 🧠 MindShifting  [Sign In|Sign Up|✕]         │
+│ 🧠 MyVA  [Sign In|Sign Up|✕]         │
 └────────────────────────────────────────────────┘
                     ↑
               Segmented control
@@ -30,7 +30,7 @@ Mobile Header Layout:
 ```
 When user taps "Sign In":
 ┌────────────────────────────────────────────────┐
-│ 🧠 MindShifting  [Sign In|Sign Up|✕]         │
+│ 🧠 MyVA  [Sign In|Sign Up|✕]         │
 └────────────────────────────────────────────────┘
                     ↑
                 Highlighted
@@ -38,7 +38,7 @@ When user taps "Sign In":
 
 When user taps "Sign Up":
 ┌────────────────────────────────────────────────┐
-│ 🧠 MindShifting  [Sign In|Sign Up|✕]         │
+│ 🧠 MyVA  [Sign In|Sign Up|✕]         │
 └────────────────────────────────────────────────┘
                               ↑
                         Highlighted
@@ -46,7 +46,7 @@ When user taps "Sign Up":
 
 When user taps "✕":
 ┌─────────────────────────────────────────┐
-│ 🧠 MindShifting        [🔐 Auth]       │
+│ 🧠 MyVA        [🔐 Auth]       │
 └─────────────────────────────────────────┘
                           ↑
                   Back to collapsed
@@ -57,7 +57,7 @@ When user taps "✕":
 ### Desktop (md and larger screens)
 ```
 ┌──────────────────────────────────────────────────────┐
-│ 🧠 MindShifting    Features  Pricing  About  Contact │
+│ 🧠 MyVA    Features  Pricing  About  Contact │
 │                              [Sign In] [Get Started] │
 └──────────────────────────────────────────────────────┘
                                     ↑
@@ -68,7 +68,7 @@ When user taps "✕":
 ### Mobile (smaller than md)
 ```
 ┌─────────────────────────────────────┐
-│ 🧠 MindShifting       [🔐 Auth]    │
+│ 🧠 MyVA       [🔐 Auth]    │
 └─────────────────────────────────────┘
                           ↑
                     Compact control
@@ -81,7 +81,7 @@ For extreme space constraints:
 
 ```
 ┌────────────────────────────────┐
-│ 🧠 MindShifting           👤  │
+│ 🧠 MyVA           👤  │
 └────────────────────────────────┘
                             ↑
                       Icon only (36px)

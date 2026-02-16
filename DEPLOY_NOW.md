@@ -55,7 +55,7 @@
 ```bash
 # 1. SSH and pull
 ssh your-server
-cd /path/to/MindShifting
+cd /path/to/MyVA
 git pull origin main
 
 # 2. Install dependencies
@@ -149,7 +149,7 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 &
 
 ### Full Rollback
 ```bash
-bash /path/to/MindShifting/ROLLBACK.sh
+bash /path/to/MyVA/ROLLBACK.sh
 ```
 
 ---

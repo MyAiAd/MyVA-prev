@@ -18,7 +18,7 @@ export default function BookCoachPage() {
             </Link>
             <div>
               <h1 className="text-2xl font-bold text-foreground">Book with Coach</h1>
-              <p className="text-muted-foreground mt-1">Schedule a session with a certified Mind Shifting coach</p>
+              <p className="text-muted-foreground mt-1">Schedule a session with a certified MyVA coach</p>
             </div>
           </div>
         </div>
@@ -33,7 +33,7 @@ export default function BookCoachPage() {
           </div>
           <h2 className="text-xl font-semibold text-foreground mb-2">Coach Booking Coming Soon</h2>
           <p className="text-muted-foreground max-w-md mx-auto mb-6">
-            We're working on bringing you the ability to book one-on-one sessions with certified Mind Shifting coaches. 
+            We're working on bringing you the ability to book one-on-one sessions with certified MyVA coaches. 
             Stay tuned for updates!
           </p>
           
@@ -42,7 +42,7 @@ export default function BookCoachPage() {
             <div className="p-4 bg-secondary/30 rounded-lg">
               <User className="h-5 w-5 text-primary mb-2" />
               <h3 className="font-medium text-foreground text-sm">Certified Coaches</h3>
-              <p className="text-xs text-muted-foreground mt-1">Work with trained Mind Shifting practitioners</p>
+              <p className="text-xs text-muted-foreground mt-1">Work with trained MyVA practitioners</p>
             </div>
             <div className="p-4 bg-secondary/30 rounded-lg">
               <Calendar className="h-5 w-5 text-primary mb-2" />

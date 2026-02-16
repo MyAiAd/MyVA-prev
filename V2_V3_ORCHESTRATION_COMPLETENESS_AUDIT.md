@@ -106,7 +106,7 @@ All v3 handler methods with their responsibilities:
 
 | # | Handler Method | Responsibility | V2 Equivalent |
 |---|----------------|----------------|---------------|
-| 1 | `handleMindShiftingExplanation` | Initial work type selection | Inline in switch |
+| 1 | `handleMyVAExplanation` | Initial work type selection | Inline in switch |
 | 2 | `handleWorkTypeDescription` | Problem/goal description collection | Inline in switch |
 | 3 | `handleGoalDescription` | Goal-specific description | Inline in switch |
 | 4 | `handleNegativeExperienceDescription` | Negative experience description | Inline in switch |
@@ -254,7 +254,7 @@ Let me check critical handlers for completeness:
 
 ---
 
-### Handler 2: `handleMindShiftingExplanation`
+### Handler 2: `handleMyVAExplanation`
 
 **Location**: V3 `lib/v3/treatment-state-machine.ts` (lines 372-459)
 

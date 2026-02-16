@@ -16,16 +16,16 @@ Successfully implemented a comprehensive fix for the critical cache bug that cau
 
 Before any modifications, backup files were created:
 
-- ✅ `/home/sage/Code/MindShifting/lib/v2/treatment-state-machine.ts.backup-phase1` (334K)
-- ✅ `/home/sage/Code/MindShifting/app/api/treatment-v2/route.ts.backup-phase2` (50K)
+- ✅ `/home/sage/Code/MyVA/lib/v2/treatment-state-machine.ts.backup-phase1` (334K)
+- ✅ `/home/sage/Code/MyVA/app/api/treatment-v2/route.ts.backup-phase2` (50K)
 
 To restore from backup if needed:
 ```bash
 # Restore treatment-state-machine.ts
-cp /home/sage/Code/MindShifting/lib/v2/treatment-state-machine.ts.backup-phase1 /home/sage/Code/MindShifting/lib/v2/treatment-state-machine.ts
+cp /home/sage/Code/MyVA/lib/v2/treatment-state-machine.ts.backup-phase1 /home/sage/Code/MyVA/lib/v2/treatment-state-machine.ts
 
 # Restore route.ts
-cp /home/sage/Code/MindShifting/app/api/treatment-v2/route.ts.backup-phase2 /home/sage/Code/MindShifting/app/api/treatment-v2/route.ts
+cp /home/sage/Code/MyVA/app/api/treatment-v2/route.ts.backup-phase2 /home/sage/Code/MyVA/app/api/treatment-v2/route.ts
 ```
 
 ---
@@ -231,11 +231,11 @@ If issues arise, rollback using the backup files:
 
 ```bash
 # Full rollback
-cp /home/sage/Code/MindShifting/lib/v2/treatment-state-machine.ts.backup-phase1 \
-   /home/sage/Code/MindShifting/lib/v2/treatment-state-machine.ts
+cp /home/sage/Code/MyVA/lib/v2/treatment-state-machine.ts.backup-phase1 \
+   /home/sage/Code/MyVA/lib/v2/treatment-state-machine.ts
 
-cp /home/sage/Code/MindShifting/app/api/treatment-v2/route.ts.backup-phase2 \
-   /home/sage/Code/MindShifting/app/api/treatment-v2/route.ts
+cp /home/sage/Code/MyVA/app/api/treatment-v2/route.ts.backup-phase2 \
+   /home/sage/Code/MyVA/app/api/treatment-v2/route.ts
 ```
 
 ---
@@ -254,13 +254,13 @@ cp /home/sage/Code/MindShifting/app/api/treatment-v2/route.ts.backup-phase2 \
 
 ## Related Files
 
-- **Source Document:** `/home/sage/Code/MindShifting/cacheFix.txt`
+- **Source Document:** `/home/sage/Code/MyVA/cacheFix.txt`
 - **Modified Files:**
-  - `/home/sage/Code/MindShifting/lib/v2/treatment-state-machine.ts`
-  - `/home/sage/Code/MindShifting/app/api/treatment-v2/route.ts`
+  - `/home/sage/Code/MyVA/lib/v2/treatment-state-machine.ts`
+  - `/home/sage/Code/MyVA/app/api/treatment-v2/route.ts`
 - **Backup Files:**
-  - `/home/sage/Code/MindShifting/lib/v2/treatment-state-machine.ts.backup-phase1`
-  - `/home/sage/Code/MindShifting/app/api/treatment-v2/route.ts.backup-phase2`
+  - `/home/sage/Code/MyVA/lib/v2/treatment-state-machine.ts.backup-phase1`
+  - `/home/sage/Code/MyVA/app/api/treatment-v2/route.ts.backup-phase2`
 
 ---
 

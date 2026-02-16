@@ -1,7 +1,7 @@
 # Mobile Form Components Documentation
 
 ## Overview
-This document describes the mobile-optimized form system built for the MindShifting PWA. All components are designed with mobile-first principles, accessibility, and native mobile patterns in mind.
+This document describes the mobile-optimized form system built for the MyVA PWA. All components are designed with mobile-first principles, accessibility, and native mobile patterns in mind.
 
 ## Component Library
 

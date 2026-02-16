@@ -1,5 +1,5 @@
 #!/bin/bash
-# Start Whisper Service for MindShifting Audio Transcription
+# Start Whisper Service for MyVA Audio Transcription
 
 echo "🎙️ Starting Whisper Service..."
 

@@ -80,7 +80,7 @@ private getScriptedResponse(step: TreatmentStep, context: TreatmentContext, curr
 ```
 
 **Behavior**:
-1. User clicks "1" (Problem) at `mind_shifting_explanation`
+1. User clicks "1" (Problem) at `myva_explanation`
 2. Routes to `choose_method`
 3. `getScriptedResponse(choose_method, context, "1")` is called
 4. Step receives userInput="1" from the previous step ✅ (correct here)

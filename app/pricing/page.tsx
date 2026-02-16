@@ -12,7 +12,7 @@ export default function PricingPage() {
           <div className="flex items-center justify-between h-16">
             <Link href="/" className="flex items-center space-x-2">
               <Brain className="h-8 w-8 text-primary" />
-              <span className="text-2xl font-bold text-foreground">MindShifting</span>
+              <span className="text-2xl font-bold text-foreground">MyVA</span>
             </Link>
             <nav className="hidden md:flex space-x-8">
               <Link href="/features" className="text-foreground hover:text-primary transition-colors">Features</Link>
@@ -44,7 +44,7 @@ export default function PricingPage() {
             Choose Your <span className="text-primary">Transformation</span> Level
           </h1>
           <p className="text-xl text-muted-foreground max-w-3xl mx-auto mb-8">
-                            Start with Problem Shifting or unlock the complete MindShifting experience. 
+                            Start with Problem Shifting or unlock the complete MyVA experience. 
             All plans include a 14-day free trial with no credit card required.
           </p>
         </div>
@@ -62,7 +62,7 @@ export default function PricingPage() {
                   <Star className="h-8 w-8 text-muted-foreground" />
                 </div>
                 <h3 className="text-2xl font-bold text-foreground mb-2">Free Trial</h3>
-                <p className="text-muted-foreground">Perfect for exploring MindShifting</p>
+                <p className="text-muted-foreground">Perfect for exploring MyVA</p>
               </div>
               
               <div className="text-center mb-6">
@@ -155,7 +155,7 @@ export default function PricingPage() {
                 <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-full mb-4">
                   <Brain className="h-8 w-8 text-primary" />
                 </div>
-                <h3 className="text-2xl font-bold text-foreground mb-2">Complete MindShifting</h3>
+                <h3 className="text-2xl font-bold text-foreground mb-2">Complete MyVA</h3>
                 <p className="text-muted-foreground">Full access to all methodologies and premium features</p>
               </div>
               
@@ -174,7 +174,7 @@ export default function PricingPage() {
                 </li>
                 <li className="flex items-start">
                   <Check className="h-5 w-5 text-accent mt-0.5 mr-3 flex-shrink-0" />
-                                      <span className="text-foreground">All 7 MindShifting methodologies</span>
+                                      <span className="text-foreground">All 7 MyVA methodologies</span>
                 </li>
                 <li className="flex items-start">
                   <Check className="h-5 w-5 text-accent mt-0.5 mr-3 flex-shrink-0" />
@@ -225,7 +225,7 @@ export default function PricingPage() {
             <div>
               <div className="flex items-center space-x-2 mb-4">
                 <Brain className="h-6 w-6 text-primary" />
-                <span className="text-xl font-bold">MindShifting</span>
+                <span className="text-xl font-bold">MyVA</span>
               </div>
               <p className="text-muted-foreground">
                 AI-powered mindset transformation for personal growth and success.
@@ -261,7 +261,7 @@ export default function PricingPage() {
           </div>
           
           <div className="border-t border-border pt-8 mt-8 text-center text-muted-foreground">
-                          <p>&copy; 2024 MindShifting. All rights reserved.</p>
+                          <p>&copy; 2024 MyVA. All rights reserved.</p>
           </div>
         </div>
       </footer>

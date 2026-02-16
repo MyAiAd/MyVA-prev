@@ -105,7 +105,7 @@ export class AIAssistanceManager {
   }
 
   private buildSystemPrompt(trigger: AITrigger, context: any): string {
-    const basePrompt = `You are an AI assistant for the Mind Shifting protocol. You must ONLY provide responses that help users continue the exact treatment process. You are NOT a therapist or counselor.
+    const basePrompt = `You are an AI assistant for the MyVA protocol. You must ONLY provide responses that help users continue the exact treatment process. You are NOT a therapist or counselor.
 
 Protocol Context:
 - Current Phase: ${context.currentPhase || 'Unknown'}

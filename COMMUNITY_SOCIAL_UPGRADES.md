@@ -2,7 +2,7 @@
 
 ## 🎯 **Overview**
 
-This document outlines comprehensive upgrades to transform the MindShifting Community page (`/dashboard/community`) from a basic forum into a modern social platform similar to Skool or Facebook Groups. All implementations will be **idempotent** to support iterative development.
+This document outlines comprehensive upgrades to transform the MyVA Community page (`/dashboard/community`) from a basic forum into a modern social platform similar to Skool or Facebook Groups. All implementations will be **idempotent** to support iterative development.
 
 **Current Status**: Basic post/comment functionality exists with backend infrastructure in place.
 
@@ -64,7 +64,7 @@ This document outlines comprehensive upgrades to transform the MindShifting Comm
 **Target Design**:
 ```
 ┌─────────────────────────────────────────┐
-│ 🏠 MIND SHIFTING COMMUNITY   [+ Post]   │
+│ 🏠 MYVA COMMUNITY   [+ Post]   │
 │ Search posts...                         │
 ├─────────────────────────────────────────┤
 │ 🔥 Pinned Posts                         │
@@ -2247,5 +2247,5 @@ const handleAddComment = async (postId: string) => {
 
 **END OF DOCUMENT**
 
-This comprehensive guide provides everything needed to transform the MindShifting Community into a modern social platform. All implementations are designed to be idempotent and support iterative development.
+This comprehensive guide provides everything needed to transform the MyVA Community into a modern social platform. All implementations are designed to be idempotent and support iterative development.
 

@@ -7,7 +7,7 @@ The v4 modular treatment system was going "off-script" when users clicked button
 ## Root Cause
 
 1. **Frontend was correct**: Button labeled "PROBLEM" correctly sent `userInput: "1"`
-2. **Backend validation failed**: V4 checked for step ID `'mind_shifting_explanation'` but actual step was `'problem_shifting_intro_dynamic'`
+2. **Backend validation failed**: V4 checked for step ID `'myva_explanation'` but actual step was `'problem_shifting_intro_dynamic'`
 3. **Bypass never reached**: The button bypass logic (lines 55-58) existed but was never executed
 4. **AI incorrectly triggered**: Input "1" (length=1) triggered `userStuck` condition (length < 3)
 
@@ -22,15 +22,15 @@ The v4 modular treatment system was going "off-script" when users clicked button
    - Following v2's proven pattern (lines 980-983)
 
 2. **Lines 38-46**: Expanded intro phase step ID check
-   - Added: `'mind_shifting_explanation_static'`
-   - Added: `'mind_shifting_explanation_dynamic'`
-   - Original: `'mind_shifting_explanation'` (kept for compatibility)
+   - Added: `'myva_explanation_static'`
+   - Added: `'myva_explanation_dynamic'`
+   - Original: `'myva_explanation'` (kept for compatibility)
 
 3. **Lines 74-86**: Expanded problem-focused intros to include dynamic variants
    - Added all `*_dynamic` step variants
    - Maintains consistency across static and dynamic modality loading
 
-4. **Lines 92-94**: Removed redundant button bypass from `validateMindShiftingExplanation()`
+4. **Lines 92-94**: Removed redundant button bypass from `validateMyVAExplanation()`
    - No longer needed since top-level bypass handles it
    - Added clarifying comment
 
@@ -52,7 +52,7 @@ Frontend sends: userInput="1"
   ↓
 Backend: step="problem_shifting_intro_dynamic"
   ↓
-Validation checks: step.id === 'mind_shifting_explanation' → FALSE ❌
+Validation checks: step.id === 'myva_explanation' → FALSE ❌
   ↓
 Falls through to: validateStandardRules()
   ↓

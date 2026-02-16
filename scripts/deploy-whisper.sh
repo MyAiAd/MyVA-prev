@@ -5,7 +5,7 @@ set -e  # Exit on error
 
 # Configuration
 SERVER="root@your-hetzner-server.com"  # Update with your server
-REMOTE_DIR="/opt/mindshifting/whisper-service"
+REMOTE_DIR="/opt/myva/whisper-service"
 LOCAL_DIR="./whisper-service"
 
 echo "🚀 Deploying Whisper service to production..."
@@ -19,7 +19,7 @@ rsync -avz --exclude='venv' --exclude='models' --exclude='__pycache__' --exclude
 # Step 2: SSH to server and build
 echo "🔨 Building Docker images on server..."
 ssh $SERVER << 'ENDSSH'
-cd /opt/mindshifting/whisper-service
+cd /opt/myva/whisper-service
 
 # Build Docker images
 docker-compose build --no-cache

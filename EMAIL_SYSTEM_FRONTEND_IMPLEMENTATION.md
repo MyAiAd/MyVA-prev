@@ -8,7 +8,7 @@
 
 ## 📋 Overview
 
-This document outlines the complete frontend implementation needed to fully enable and verify the email system for MindShifting. The backend email system is already complete using Resend.
+This document outlines the complete frontend implementation needed to fully enable and verify the email system for MyVA. The backend email system is already complete using Resend.
 
 ### Design Requirements
 - **Mobile-First**: All components optimized for mobile (PWA)

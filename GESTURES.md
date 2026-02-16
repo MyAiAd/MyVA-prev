@@ -1,7 +1,7 @@
 # Touch Gestures & Interactions
 
 ## Overview
-This document details all touch gestures and interactions implemented in the MindShifting PWA. These gestures provide a native app-like experience on mobile devices while remaining accessible via keyboard and mouse on desktop.
+This document details all touch gestures and interactions implemented in the MyVA PWA. These gestures provide a native app-like experience on mobile devices while remaining accessible via keyboard and mouse on desktop.
 
 ## Design Philosophy
 

@@ -75,7 +75,7 @@ This upgrade combines **maximum accuracy** with **maximum audio quality** using 
 
 ```bash
 # 1. Pull latest code
-cd ~/Code/MindShifting
+cd ~/Code/MyVA
 git pull origin main
 
 # 2. Rebuild whisper-service with new dependencies
@@ -208,7 +208,7 @@ If something goes wrong:
 
 ```bash
 # Revert to medium model + basic preprocessing
-cd ~/Code/MindShifting
+cd ~/Code/MyVA
 
 # Option 1: Quick config change (no code revert)
 echo "WHISPER_MODEL=medium" >> .env.local

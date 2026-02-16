@@ -58,7 +58,7 @@ BEGIN
         role
     ) VALUES (
         '00000000-0000-0000-0001-000000000001',
-        'sarah.goals@demo.mindshift.com',
+        'sarah.goals@demo.myva.com',
         crypt('DemoPassword123!', gen_salt('bf')),
         NOW(),
         NOW(),
@@ -85,7 +85,7 @@ BEGIN
     ) VALUES (
         '00000000-0000-0000-0001-000000000001',
         demo_tenant_id,
-        'sarah.goals@demo.mindshift.com',
+        'sarah.goals@demo.myva.com',
         'Sarah',
         'Mitchell',
         'coach',
@@ -116,7 +116,7 @@ BEGIN
         role
     ) VALUES (
         '00000000-0000-0000-0002-000000000002',
-        'michael.confidence@demo.mindshift.com',
+        'michael.confidence@demo.myva.com',
         crypt('DemoPassword123!', gen_salt('bf')),
         NOW(),
         NOW(),
@@ -143,7 +143,7 @@ BEGIN
     ) VALUES (
         '00000000-0000-0000-0002-000000000002',
         demo_tenant_id,
-        'michael.confidence@demo.mindshift.com',
+        'michael.confidence@demo.myva.com',
         'Michael',
         'Chen',
         'coach',
@@ -174,7 +174,7 @@ BEGIN
         role
     ) VALUES (
         '00000000-0000-0000-0003-000000000003',
-        'emma.stress@demo.mindshift.com',
+        'emma.stress@demo.myva.com',
         crypt('DemoPassword123!', gen_salt('bf')),
         NOW(),
         NOW(),
@@ -201,7 +201,7 @@ BEGIN
     ) VALUES (
         '00000000-0000-0000-0003-000000000003',
         demo_tenant_id,
-        'emma.stress@demo.mindshift.com',
+        'emma.stress@demo.myva.com',
         'Emma',
         'Rodriguez',
         'coach',
@@ -232,7 +232,7 @@ BEGIN
         role
     ) VALUES (
         '00000000-0000-0000-0004-000000000004',
-        'david.career@demo.mindshift.com',
+        'david.career@demo.myva.com',
         crypt('DemoPassword123!', gen_salt('bf')),
         NOW(),
         NOW(),
@@ -259,7 +259,7 @@ BEGIN
     ) VALUES (
         '00000000-0000-0000-0004-000000000004',
         demo_tenant_id,
-        'david.career@demo.mindshift.com',
+        'david.career@demo.myva.com',
         'David',
         'Thompson',
         'coach',
@@ -290,7 +290,7 @@ BEGIN
         role
     ) VALUES (
         '00000000-0000-0000-0005-000000000005',
-        'lisa.relationships@demo.mindshift.com',
+        'lisa.relationships@demo.myva.com',
         crypt('DemoPassword123!', gen_salt('bf')),
         NOW(),
         NOW(),
@@ -317,7 +317,7 @@ BEGIN
     ) VALUES (
         '00000000-0000-0000-0005-000000000005',
         demo_tenant_id,
-        'lisa.relationships@demo.mindshift.com',
+        'lisa.relationships@demo.myva.com',
         'Lisa',
         'Johnson',
         'coach',
@@ -348,7 +348,7 @@ BEGIN
         role
     ) VALUES (
         '00000000-0000-0000-0006-000000000006',
-        'alex.performance@demo.mindshift.com',
+        'alex.performance@demo.myva.com',
         crypt('DemoPassword123!', gen_salt('bf')),
         NOW(),
         NOW(),
@@ -375,7 +375,7 @@ BEGIN
     ) VALUES (
         '00000000-0000-0000-0006-000000000006',
         demo_tenant_id,
-        'alex.performance@demo.mindshift.com',
+        'alex.performance@demo.myva.com',
         'Alex',
         'Rivera',
         'coach',
@@ -406,7 +406,7 @@ BEGIN
         role
     ) VALUES (
         '00000000-0000-0000-0007-000000000007',
-        'maria.transitions@demo.mindshift.com',
+        'maria.transitions@demo.myva.com',
         crypt('DemoPassword123!', gen_salt('bf')),
         NOW(),
         NOW(),
@@ -433,7 +433,7 @@ BEGIN
     ) VALUES (
         '00000000-0000-0000-0007-000000000007',
         demo_tenant_id,
-        'maria.transitions@demo.mindshift.com',
+        'maria.transitions@demo.myva.com',
         'Maria',
         'Garcia',
         'coach',
@@ -464,7 +464,7 @@ BEGIN
         role
     ) VALUES (
         '00000000-0000-0000-0008-000000000008',
-        'zen.mindfulness@demo.mindshift.com',
+        'zen.mindfulness@demo.myva.com',
         crypt('DemoPassword123!', gen_salt('bf')),
         NOW(),
         NOW(),
@@ -491,7 +491,7 @@ BEGIN
     ) VALUES (
         '00000000-0000-0000-0008-000000000008',
         demo_tenant_id,
-        'zen.mindfulness@demo.mindshift.com',
+        'zen.mindfulness@demo.myva.com',
         'Zen',
         'Patel',
         'coach',
@@ -522,7 +522,7 @@ BEGIN
         role
     ) VALUES (
         '00000000-0000-0000-0009-000000000009',
-        'jordan.manager@demo.mindshift.com',
+        'jordan.manager@demo.myva.com',
         crypt('DemoPassword123!', gen_salt('bf')),
         NOW(),
         NOW(),
@@ -549,7 +549,7 @@ BEGIN
     ) VALUES (
         '00000000-0000-0000-0009-000000000009',
         demo_tenant_id,
-        'jordan.manager@demo.mindshift.com',
+        'jordan.manager@demo.myva.com',
         'Jordan',
         'Smith',
         'manager',
@@ -583,5 +583,5 @@ SELECT
     t.name as tenant_name
 FROM profiles p
 JOIN tenants t ON p.tenant_id = t.id
-WHERE p.email LIKE '%@demo.mindshift.com'
+WHERE p.email LIKE '%@demo.myva.com'
 ORDER BY p.first_name; 

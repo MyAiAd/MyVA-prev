@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
 
       // Create a unique hash for this request
       const hash = crypto.createHash('md5').update(`${text}-${voiceId}`).digest('hex');
-      const cacheDir = path.join(os.tmpdir(), 'mindshifting-tts-cache');
+      const cacheDir = path.join(os.tmpdir(), 'myva-tts-cache');
       const cacheFile = path.join(cacheDir, `${hash}.mp3`);
 
       // Ensure cache directory exists

@@ -82,7 +82,7 @@ Noise handling: Much better ✅
 ```bash
 # SSH to server
 ssh your-server
-cd /path/to/MindShifting/whisper-service
+cd /path/to/MyVA/whisper-service
 
 # Install new audio processing libraries
 pip install noisereduce==3.0.2 scipy==1.11.4
@@ -245,7 +245,7 @@ python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 &
 
 ### Full Rollback (Including Code)
 ```bash
-cd /path/to/MindShifting
+cd /path/to/MyVA
 bash ROLLBACK.sh
 ```
 

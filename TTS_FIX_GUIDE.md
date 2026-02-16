@@ -5,8 +5,8 @@ The Text-to-Speech (TTS) API is returning 500 Internal Server Errors because the
 
 ## Error Pattern
 ```
-POST https://mind-shift-app.vercel.app/api/tts 500 (Internal Server Error)
-✗ Failed: "Mind Shifting is not like counselling..." Error: TTS request failed: 500
+POST https://my-va-app.vercel.app/api/tts 500 (Internal Server Error)
+✗ Failed: "MyVA is not like counselling..." Error: TTS request failed: 500
 ```
 
 ## Root Cause
@@ -68,7 +68,7 @@ The TTS API already supports ElevenLabs. You'll need to update the client-side c
 
 After setting the API key and redeploying:
 
-1. Visit your deployed app: https://mind-shift-app.vercel.app
+1. Visit your deployed app: https://my-va-app.vercel.app
 2. Start a treatment session
 3. The audio should play without errors
 4. Check browser console - you should see:

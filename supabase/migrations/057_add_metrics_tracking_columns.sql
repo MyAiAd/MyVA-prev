@@ -21,7 +21,7 @@ BEGIN
     ADD COLUMN session_type VARCHAR(50) DEFAULT 'problem_shifting';
     
     COMMENT ON COLUMN treatment_sessions.session_type IS 
-      'Type of Mind Shifting session: problem_shifting, goal_optimization, experience_clearing, belief_shifting, identity_shifting, reality_shifting, blockage_shifting';
+      'Type of MyVA session: problem_shifting, goal_optimization, experience_clearing, belief_shifting, identity_shifting, reality_shifting, blockage_shifting';
   END IF;
 END $$;
 
@@ -85,7 +85,7 @@ BEGIN
     ADD COLUMN method_used VARCHAR(50);
     
     COMMENT ON COLUMN treatment_sessions.method_used IS 
-      'The specific method/modality used (mind_shifting, goal_optimization, trauma_shifting, etc.)';
+      'The specific method/modality used (myva, goal_optimization, trauma_shifting, etc.)';
   END IF;
 END $$;
 
@@ -128,7 +128,7 @@ SET
   method_used = COALESCE(
     method_used,
     metadata->>'selectedMethod',
-    'mind_shifting'
+    'myva'
   )
 WHERE status = 'completed'
   AND (problems_count IS NULL OR problems_count = 0);
@@ -136,7 +136,7 @@ WHERE status = 'completed'
 -- Set session_type based on method in metadata for sessions that have it
 UPDATE treatment_sessions
 SET session_type = CASE metadata->>'selectedMethod'
-  WHEN 'mind_shifting' THEN 'problem_shifting'
+  WHEN 'myva' THEN 'problem_shifting'
   WHEN 'goal_optimization' THEN 'goal_optimization'
   WHEN 'trauma_shifting' THEN 'experience_clearing'
   WHEN 'belief_shifting' THEN 'belief_shifting'
@@ -147,7 +147,7 @@ SET session_type = CASE metadata->>'selectedMethod'
 END
 WHERE session_type IS NULL OR session_type = 'problem_shifting'
   AND metadata->>'selectedMethod' IS NOT NULL
-  AND metadata->>'selectedMethod' != 'mind_shifting';
+  AND metadata->>'selectedMethod' != 'myva';
 
 -- =====================================================
 -- Verification query (for manual checking)

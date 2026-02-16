@@ -10,7 +10,7 @@ re-enter different user input (trauma memories, goals, problems, beliefs, etc.).
 
 🚨 SURGICAL APPROACH REQUIRED 🚨
 
-The MindShifting application is NEARLY COMPLETE and working VERY WELL in all
+The MyVA application is NEARLY COMPLETE and working VERY WELL in all
 areas. This caching bug has deep tendrils throughout the v2 treatment system.
 
 REQUIREMENTS FOR IMPLEMENTATION:

@@ -317,7 +317,7 @@ export default function AdminSettingsPage() {
 
               <div className="flex items-center justify-between border-t pt-6">
                 <div className="space-y-0.5">
-                  <Label htmlFor="sessions">Mind-Shifting Sessions</Label>
+                  <Label htmlFor="sessions">My-VA Sessions</Label>
                   <p className="text-sm text-muted-foreground">
                     Allow users to start treatment sessions
                   </p>

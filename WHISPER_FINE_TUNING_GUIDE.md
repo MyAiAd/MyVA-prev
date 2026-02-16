@@ -123,7 +123,7 @@ I've been feeling really anxious lately. Especially in social situations!!!
 
 ```bash
 # Create virtual environment
-cd ~/Code/MindShifting
+cd ~/Code/MyVA
 python3 -m venv fine-tune-env
 source fine-tune-env/bin/activate
 
@@ -424,10 +424,10 @@ class Settings(BaseSettings):
 
 ```bash
 # On your local machine
-scp -r ./whisper-therapy-ct2 user@your-hetzner-server:~/Code/MindShifting/whisper-service/models/
+scp -r ./whisper-therapy-ct2 user@your-hetzner-server:~/Code/MyVA/whisper-service/models/
 
 # On Hetzner server
-cd ~/Code/MindShifting/whisper-service
+cd ~/Code/MyVA/whisper-service
 mkdir -p models
 mv ~/whisper-therapy-ct2 ./models/
 
@@ -439,7 +439,7 @@ echo "WHISPER_MODEL=/app/models/whisper-therapy-ct2" >> ../.env.local
 
 ```bash
 # On Hetzner
-cd ~/Code/MindShifting
+cd ~/Code/MyVA
 docker-compose down
 docker-compose build whisper-service
 docker-compose up -d

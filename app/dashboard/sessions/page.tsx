@@ -118,7 +118,7 @@ export default function SessionsPage() {
   };
 
   const formatMethodName = (methodName: string) => {
-    if (!methodName) return 'Mind Shifting';
+    if (!methodName) return 'MyVA';
     
     // Convert snake_case to Title Case
     return methodName
@@ -128,7 +128,7 @@ export default function SessionsPage() {
   };
 
   const getTreatmentSessionTitle = (session: TreatmentSession) => {
-    const methodName = session.metadata?.selectedMethod || 'mind_shifting';
+    const methodName = session.metadata?.selectedMethod || 'myva';
     return `${formatMethodName(methodName)} Session`;
   };
 
@@ -344,16 +344,16 @@ export default function SessionsPage() {
     <div className="p-8">
       <div className="mb-8">
         <div className="flex flex-col items-center text-center">
-          <h1 className="text-3xl font-bold text-foreground">MIND SHIFTING</h1>
+          <h1 className="text-3xl font-bold text-foreground">MYVA</h1>
           <p className="text-muted-foreground mt-2 max-w-lg">Follow the guided process to clear your problems and subconscious blockages in minutes.</p>
           <button 
             onClick={() => {
               // Treatment pages removed - MyVA platform will have different session types
-              alert('Mind Shifting feature has been removed. MyVA platform coming soon!');
+              alert('MyVA feature has been removed. MyVA platform coming soon!');
             }}
             className="mt-6 bg-primary text-primary-foreground px-8 py-3 rounded-lg hover:bg-primary/90 transition-colors text-lg font-semibold"
           >
-            START MIND SHIFTING
+            START MYVA
           </button>
         </div>
       </div>
@@ -736,7 +736,7 @@ export default function SessionsPage() {
             <Activity className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
             <p className="text-muted-foreground text-lg">No ongoing sessions</p>
             <p className="text-sm text-muted-foreground mt-1">
-              Start a Mind Shifting session to begin clearing your blockages.
+              Start a MyVA session to begin clearing your blockages.
             </p>
           </div>
         );

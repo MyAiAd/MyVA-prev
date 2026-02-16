@@ -114,7 +114,7 @@ return `Feel yourself being '${identity}'... what does it feel like?`;
 
 **V2 (Line 4275):**
 ```typescript
-const negativeExperience = context?.problemStatement || context?.userResponses?.['restate_selected_problem'] || context?.userResponses?.['mind_shifting_explanation'] || 'the negative experience';
+const negativeExperience = context?.problemStatement || context?.userResponses?.['restate_selected_problem'] || context?.userResponses?.['myva_explanation'] || 'the negative experience';
 return `Take your mind back to the frozen moment which was the worst part of the negative experience (${negativeExperience}). Does it still feel like a problem to you?`;
 ```
 
@@ -359,7 +359,7 @@ scriptedResponse: () => {
 
 **V2 (Line 2250):**
 ```typescript
-scriptedResponse: "Choose which Mind Shifting method you would like to use to clear the problem:",
+scriptedResponse: "Choose which MyVA method you would like to use to clear the problem:",
 ```
 
 **V3 (Lines 11, 27):**
@@ -509,7 +509,7 @@ scriptedResponse: "Which method would you like to use for this problem?\n\n1. Pr
 **Priority 🟡 MODERATE:**
 - [ ] DECIDE on method list format (lines ~11, 27)
   - Option A: Keep V3's numbered list
-  - Option B: Change to V2's plain prompt: "Choose which Mind Shifting method you would like to use to clear the problem:"
+  - Option B: Change to V2's plain prompt: "Choose which MyVA method you would like to use to clear the problem:"
 
 ---
 

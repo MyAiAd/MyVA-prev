@@ -59,7 +59,7 @@ The following v2/v3 step names are automatically migrated to v4:
 | `blockage_shifting_intro` | `blockage_shifting_intro_static` |
 | `reality_shifting_intro` | `reality_shifting_intro_static` |
 | `trauma_identity_step` | `trauma_identity_step_static` |
-| `mind_shifting_explanation` | `mind_shifting_explanation_static` |
+| `myva_explanation` | `myva_explanation_static` |
 
 ### Phase Migrations
 
@@ -104,7 +104,7 @@ private migrateContextToV4(context: TreatmentContext): boolean {
     'blockage_shifting_intro': 'blockage_shifting_intro_static',
     'reality_shifting_intro': 'reality_shifting_intro_static',
     'trauma_identity_step': 'trauma_identity_step_static',
-    'mind_shifting_explanation': 'mind_shifting_explanation_static',
+    'myva_explanation': 'myva_explanation_static',
   };
 
   // Step-to-Phase mapping: Maps step names to their correct v4 phase

@@ -1,7 +1,7 @@
 # Mobile PWA Screenshots
 
 ## Overview
-This directory contains before/after screenshots demonstrating the mobile-first transformation of the MindShifting PWA.
+This directory contains before/after screenshots demonstrating the mobile-first transformation of the MyVA PWA.
 
 ## Screenshot Naming Convention
 

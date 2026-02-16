@@ -24,7 +24,7 @@
 
 ## Overview
 
-This document outlines the implementation of Apple-inspired "Liquid Glass" visual effects for MindShifting. The glass aesthetic includes:
+This document outlines the implementation of Apple-inspired "Liquid Glass" visual effects for MyVA. The glass aesthetic includes:
 
 - **Frosted glass blur** — Translucent surfaces that blur content behind them
 - **Specular highlights** — Subtle light reflections on edges
@@ -815,7 +815,7 @@ Mobile devices may struggle with heavy blur. Consider:
 > **Primary Target**: PWA on mobile devices  
 > **Secondary Target**: Desktop browsers
 
-Since MindShifting is primarily used as a PWA, glass effects are designed **mobile-first** with progressive enhancement for larger screens.
+Since MyVA is primarily used as a PWA, glass effects are designed **mobile-first** with progressive enhancement for larger screens.
 
 ### Design Philosophy
 

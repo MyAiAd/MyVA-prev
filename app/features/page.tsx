@@ -12,7 +12,7 @@ export default function FeaturesPage() {
           <div className="flex items-center justify-between h-16">
             <Link href="/" className="flex items-center space-x-2">
               <Brain className="h-8 w-8 text-primary" />
-              <span className="text-2xl font-bold text-foreground">MindShifting</span>
+              <span className="text-2xl font-bold text-foreground">MyVA</span>
             </Link>
             <nav className="hidden md:flex space-x-8">
               <Link href="/features" className="text-primary font-medium">Features</Link>
@@ -265,7 +265,7 @@ export default function FeaturesPage() {
             <div>
               <div className="flex items-center space-x-2 mb-4">
                 <Brain className="h-6 w-6 text-primary" />
-                <span className="text-xl font-bold">MindShifting</span>
+                <span className="text-xl font-bold">MyVA</span>
               </div>
               <p className="text-muted-foreground">
                 AI-powered mindset transformation for personal growth and success.
@@ -301,7 +301,7 @@ export default function FeaturesPage() {
           </div>
           
           <div className="border-t border-border pt-8 mt-8 text-center text-muted-foreground">
-                          <p>&copy; 2024 MindShifting. All rights reserved.</p>
+                          <p>&copy; 2024 MyVA. All rights reserved.</p>
           </div>
         </div>
       </footer>
