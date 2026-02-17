@@ -319,15 +319,27 @@ log_info "✓ All health checks passed"
 log_info "Step 8/8: Reloading Nginx configuration..."
 
 if [ -f /etc/nginx/sites-available/myva.conf ]; then
-    # Test nginx config
+    # Test nginx config — treat failure as a WARNING, not a fatal error.
+    # A config test failure (e.g. SSL cert permission) means Nginx cannot be
+    # reloaded right now, but all other services are up and the existing Nginx
+    # process is still serving traffic from its last-good config.
     if nginx -t 2>&1 | tee -a "$LOG_FILE"; then
         nginx -s reload
         log_info "✓ Nginx reloaded"
     else
-        log_error "✗ Nginx config test failed, not reloading"
+        log_warn "⚠ Nginx config test failed — skipping reload (Nginx is still running on previous config)"
+        # Common cause: SSL cert not readable by the nginx worker user.
+        # Fix on the server with:
+        #   sudo chmod 644 /etc/nginx/ssl/cloudflare-origin.pem
+        #   sudo chmod 640 /etc/nginx/ssl/cloudflare-origin-key.pem
+        #   sudo chown root:nginx /etc/nginx/ssl/cloudflare-origin*.pem
+        #   sudo nginx -t && sudo nginx -s reload
+        log_warn "  If the error is 'Permission denied' on an SSL cert, run:"
+        log_warn "    sudo chmod 644 /etc/nginx/ssl/cloudflare-origin.pem"
+        log_warn "    sudo chown root:\$(nginx -V 2>&1 | grep -oP '(?<=--user=)\S+' || echo www-data) /etc/nginx/ssl/cloudflare-origin.pem"
     fi
 else
-    log_warn "Nginx config not found at /etc/nginx/sites-available/myva.conf"
+    log_warn "Nginx config not found at /etc/nginx/sites-available/myva.conf — skipping reload"
 fi
 
 # ─────────────────────────────────────────────
