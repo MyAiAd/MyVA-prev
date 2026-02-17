@@ -91,9 +91,29 @@ git reset --hard origin/main
 # Re-checkout key source directories to guard against stale working tree state
 git checkout origin/main -- app components lib scripts whisper-service docker-compose.yml package.json package-lock.json tsconfig.json next.config.js
 
-# Initialize and update git submodules (zeroclaw and ralphy)
+# Initialize and update git submodules.
+# zeroclaw is a PUBLIC repo — clones fine over HTTPS with no credentials.
+# ralphy is a PRIVATE repo — requires SSH or a GitHub token on the server.
+# We update each separately so a private-repo failure doesn't block the deploy.
 log_info "Updating git submodules..."
-git submodule update --init --recursive
+
+# Public submodule: zeroclaw (always required for agent chat)
+if git submodule update --init services/zeroclaw 2>&1 | tee -a "$LOG_FILE"; then
+    log_info "✓ services/zeroclaw updated"
+else
+    log_error "✗ services/zeroclaw update failed — agent will not work"
+    exit 1
+fi
+
+# Private submodule: ralphy (optional — skip if credentials not configured)
+if git submodule update --init services/ralphy 2>&1 | tee -a "$LOG_FILE"; then
+    log_info "✓ services/ralphy updated"
+else
+    log_warn "⚠ services/ralphy update failed (private repo — needs SSH key or GitHub token on server)"
+    log_warn "  To fix: configure SSH key or run: git config --global url.'git@github.com:'.insteadOf 'https://github.com/'"
+    log_warn "  Continuing deploy — Ralphy worker will use existing code if present"
+fi
+
 log_info "✓ Git pull complete"
 
 # ─────────────────────────────────────────────
