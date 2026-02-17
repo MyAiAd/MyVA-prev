@@ -89,7 +89,7 @@ log_info "Step 1/8: Pulling latest code from git..."
 git fetch origin main
 git reset --hard origin/main
 # Re-checkout key source directories to guard against stale working tree state
-git checkout origin/main -- app components lib scripts package.json package-lock.json tsconfig.json next.config.js
+git checkout origin/main -- app components lib scripts services whisper-service docker-compose.yml package.json package-lock.json tsconfig.json next.config.js
 log_info "✓ Git pull complete"
 
 # ─────────────────────────────────────────────
@@ -140,26 +140,10 @@ log_info "✓ Build complete"
 # ─────────────────────────────────────────────
 log_info "Step 5/8: Rebuilding Docker images..."
 if [ "$DOCKER_AVAILABLE" = true ] && [ "$COMPOSE_AVAILABLE" = true ]; then
-    # Whisper service
-    log_info "Building Whisper service..."
-    cd whisper-service
+    # Build all services using root docker-compose.yml
+    log_info "Building all services from root compose file..."
     compose_cmd build --no-cache
-    cd ..
-
-    # PicoClaw gateway
-    log_info "Building PicoClaw gateway..."
-    cd services/picoclaw
-    compose_cmd build --no-cache
-    cd ../..
-
-    # Ralphy build container
-    log_info "Building Ralphy build container..."
-    docker build -t myva-ralphy-build:latest -f services/ralphy/Dockerfile services/ralphy
-
-    # Ralphy worker
-    log_info "Building Ralphy worker..."
-    docker build -t myva-ralphy-worker:latest -f services/ralphy/Dockerfile.worker services/ralphy
-
+    
     log_info "✓ Docker images rebuilt"
 else
     log_warn "Docker and/or compose not available; skipping container rebuilds"
