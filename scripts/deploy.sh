@@ -164,10 +164,14 @@ log_info "✓ Build complete"
 # ─────────────────────────────────────────────
 log_info "Step 5/8: Rebuilding Docker images..."
 if [ "$DOCKER_AVAILABLE" = true ] && [ "$COMPOSE_AVAILABLE" = true ]; then
-    # Build all services using root docker-compose.yml
-    # Note: zeroclaw-agent builds ZeroClaw from source (Rust) — may take 5-10 min first build
-    log_info "Building all services from root compose file..."
-    compose_cmd build --no-cache
+    # Build services that are always available (no private submodule dependency).
+    # ralphy-worker is gated behind the "ralphy" profile because it requires the
+    # private services/ralphy submodule — it is skipped unless COMPOSE_PROFILES=ralphy
+    # is set in the environment (or .env.local on the server).
+    #
+    # Note: zeroclaw-agent builds ZeroClaw from Rust source — may take 5-10 min first build.
+    log_info "Building default services (excluding ralphy profile)..."
+    compose_cmd build --no-cache whisper zeroclaw-agent
     
     log_info "✓ Docker images rebuilt"
 else

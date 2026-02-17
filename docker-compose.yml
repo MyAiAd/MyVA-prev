@@ -156,8 +156,19 @@ services:
   # ─────────────────────────────────────────────
   # Ralphy Build Worker (PRD to Code Builder)
   # Polls Redis queue for build jobs
+  #
+  # This service is in the "ralphy" profile because it depends on the
+  # private services/ralphy submodule.  It is NOT started by a plain
+  # `docker compose up` or `docker compose build`.
+  #
+  # To enable it, either:
+  #   COMPOSE_PROFILES=ralphy docker compose up -d
+  # or set COMPOSE_PROFILES=ralphy in the server's .env / .env.local file.
+  # The submodule must be initialised first:
+  #   git submodule update --init services/ralphy
   # ─────────────────────────────────────────────
   ralphy-worker:
+    profiles: ["ralphy"]
     build:
       context: ./services/ralphy
       dockerfile: Dockerfile.worker
