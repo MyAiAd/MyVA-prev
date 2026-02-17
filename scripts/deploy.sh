@@ -210,32 +210,47 @@ log_info "✓ Services restarted"
 # ─────────────────────────────────────────────
 log_info "Step 7/8: Running health checks..."
 
-# Wait for services to start
+# Wait for core services to initialise before probing
 sleep 10
 
-# Check Next.js
-if curl -f -s http://localhost:3000 > /dev/null; then
-    log_info "✓ Next.js app is healthy"
-else
-    log_error "✗ Next.js app health check failed"
-    exit 1
-fi
-
-# Check Whisper
-if [ "$DOCKER_AVAILABLE" = true ] && [ "$COMPOSE_AVAILABLE" = true ]; then
-    if curl -f -s http://localhost:8000/health > /dev/null; then
-        log_info "✓ Whisper service is healthy"
-    else
-        log_error "✗ Whisper service health check failed"
+# ── Helper: retry a curl health-check ─────────────────────────────────────────
+# Usage: wait_for_http <label> <url> <max_attempts> <sleep_between> <fatal>
+#   fatal=1 → exit 1 on failure; fatal=0 → warn only
+wait_for_http() {
+    local label="$1" url="$2" attempts="$3" interval="$4" fatal="$5"
+    local i=1
+    while [ "$i" -le "$attempts" ]; do
+        if curl -f -s "$url" > /dev/null 2>&1; then
+            log_info "✓ $label is healthy"
+            return 0
+        fi
+        log_warn "  $label not ready yet (attempt $i/$attempts) — retrying in ${interval}s..."
+        sleep "$interval"
+        i=$((i + 1))
+    done
+    if [ "$fatal" = "1" ]; then
+        log_error "✗ $label health check failed after $attempts attempts"
         exit 1
+    else
+        log_warn "⚠ $label health check failed — service may still be starting (non-fatal)"
+        return 1
     fi
+}
+
+# Check Next.js (required)
+wait_for_http "Next.js app" "http://localhost:3000" 6 5 1
+
+# Check Whisper (non-fatal: model loading can take 60-120 s on first start)
+# If not ready now it will become available once models finish loading.
+if [ "$DOCKER_AVAILABLE" = true ] && [ "$COMPOSE_AVAILABLE" = true ]; then
+    wait_for_http "Whisper service" "http://localhost:8000/health" 12 10 0
 else
     log_warn "Skipping Whisper health check because Docker compose is unavailable"
 fi
 
-# Check Redis
+# Check Redis (required)
 if [ "$DOCKER_AVAILABLE" = true ]; then
-    if docker exec myva-redis redis-cli ping | grep -q PONG; then
+    if docker exec myva-redis redis-cli ping 2>/dev/null | grep -q PONG; then
         log_info "✓ Redis is healthy"
     else
         log_error "✗ Redis health check failed"
@@ -245,24 +260,23 @@ else
     log_warn "Skipping Redis health check because Docker is unavailable"
 fi
 
-# Check ZeroClaw agent (via docker exec — ZeroClaw has no HTTP health endpoint)
+# Check ZeroClaw agent (non-fatal: container may still be writing config on first run)
 if [ "$DOCKER_AVAILABLE" = true ]; then
     if docker exec zeroclaw-agent zeroclaw status > /dev/null 2>&1; then
         log_info "✓ ZeroClaw agent is healthy"
     else
-        log_warn "⚠ ZeroClaw agent health check failed (container may still be starting)"
+        log_warn "⚠ ZeroClaw agent health check failed (may still be initialising — check: docker exec zeroclaw-agent zeroclaw status)"
     fi
 else
     log_warn "Skipping ZeroClaw health check because Docker is unavailable"
 fi
 
-# Check Ralphy worker (verify container is running)
+# Check Ralphy worker (OPTIONAL — only present when COMPOSE_PROFILES=ralphy)
 if [ "$DOCKER_AVAILABLE" = true ]; then
-    if docker ps | grep -q myva-ralphy-worker; then
+    if docker ps --format '{{.Names}}' | grep -q '^myva-ralphy-worker$'; then
         log_info "✓ Ralphy worker is running"
     else
-        log_error "✗ Ralphy worker is not running"
-        exit 1
+        log_warn "⚠ Ralphy worker is not running (expected when COMPOSE_PROFILES != 'ralphy')"
     fi
 else
     log_warn "Skipping Ralphy container check because Docker is unavailable"
