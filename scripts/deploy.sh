@@ -319,24 +319,23 @@ log_info "✓ All health checks passed"
 log_info "Step 8/8: Reloading Nginx configuration..."
 
 if [ -f /etc/nginx/sites-available/myva.conf ]; then
-    # Test nginx config — treat failure as a WARNING, not a fatal error.
-    # A config test failure (e.g. SSL cert permission) means Nginx cannot be
-    # reloaded right now, but all other services are up and the existing Nginx
-    # process is still serving traffic from its last-good config.
-    if nginx -t 2>&1 | tee -a "$LOG_FILE"; then
-        nginx -s reload
-        log_info "✓ Nginx reloaded"
+    # Capture nginx -t exit code separately — piping to tee swallows the exit
+    # code (tee always exits 0), so we must not use "if nginx -t | tee".
+    NGINX_TEST_OUT=$(nginx -t 2>&1) || true
+    NGINX_TEST_RC=$?
+    echo "$NGINX_TEST_OUT" | tee -a "$LOG_FILE" || true
+
+    if [ "$NGINX_TEST_RC" -eq 0 ]; then
+        nginx -s reload && log_info "✓ Nginx reloaded" || \
+            log_warn "⚠ nginx -s reload failed — Nginx is still running on previous config"
     else
-        log_warn "⚠ Nginx config test failed — skipping reload (Nginx is still running on previous config)"
-        # Common cause: SSL cert not readable by the nginx worker user.
-        # Fix on the server with:
-        #   sudo chmod 644 /etc/nginx/ssl/cloudflare-origin.pem
-        #   sudo chmod 640 /etc/nginx/ssl/cloudflare-origin-key.pem
-        #   sudo chown root:nginx /etc/nginx/ssl/cloudflare-origin*.pem
-        #   sudo nginx -t && sudo nginx -s reload
-        log_warn "  If the error is 'Permission denied' on an SSL cert, run:"
+        # Treat config test failure as a WARNING, not a fatal error.
+        # The existing Nginx process keeps serving traffic on its last-good config.
+        log_warn "⚠ Nginx config test failed — skipping reload (existing Nginx still serving)"
+        log_warn "  Common cause: SSL cert not readable by the Nginx worker user."
+        log_warn "  One-time fix on the server:"
         log_warn "    sudo chmod 644 /etc/nginx/ssl/cloudflare-origin.pem"
-        log_warn "    sudo chown root:\$(nginx -V 2>&1 | grep -oP '(?<=--user=)\S+' || echo www-data) /etc/nginx/ssl/cloudflare-origin.pem"
+        log_warn "    sudo nginx -t && sudo nginx -s reload"
     fi
 else
     log_warn "Nginx config not found at /etc/nginx/sites-available/myva.conf — skipping reload"
