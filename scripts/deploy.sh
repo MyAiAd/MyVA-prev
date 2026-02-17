@@ -73,13 +73,15 @@ cd "$REPO_DIR" || {
 log_info "Step 1/8: Pulling latest code from git..."
 git fetch origin main
 git reset --hard origin/main
+# Re-checkout key source directories to guard against stale working tree state
+git checkout origin/main -- app components lib scripts package.json package-lock.json tsconfig.json next.config.js
 log_info "✓ Git pull complete"
 
 # ─────────────────────────────────────────────
 # 2. Install Dependencies
 # ─────────────────────────────────────────────
 log_info "Step 2/8: Installing npm dependencies..."
-npm install --production
+npm ci
 log_info "✓ Dependencies installed"
 
 # ─────────────────────────────────────────────
@@ -97,6 +99,24 @@ log_info "✓ Migrations complete"
 # 4. Build Next.js App
 # ─────────────────────────────────────────────
 log_info "Step 4/8: Building Next.js application..."
+
+# Verify critical module files exist before build (helps diagnose sparse or stale checkouts)
+CRITICAL_FILES=(
+  "app/actions/page.tsx"
+  "app/admin/templates/page.tsx"
+  "components/life-wheel/RatingSlider.tsx"
+  "components/Confetti.tsx"
+  "components/ui/card.tsx"
+  "components/ui/button.tsx"
+  "lib/auth.tsx"
+)
+for required_file in "${CRITICAL_FILES[@]}"; do
+  if [ ! -f "$required_file" ]; then
+    log_error "Missing required source file: $required_file"
+    exit 1
+  fi
+done
+
 NODE_ENV=production npm run build
 log_info "✓ Build complete"
 
