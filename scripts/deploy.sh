@@ -91,7 +91,7 @@ git reset --hard origin/main
 # Re-checkout key source directories to guard against stale working tree state
 git checkout origin/main -- app components lib scripts whisper-service docker-compose.yml package.json package-lock.json tsconfig.json next.config.js
 
-# Initialize and update git submodules (picoclaw and ralphy)
+# Initialize and update git submodules (zeroclaw and ralphy)
 log_info "Updating git submodules..."
 git submodule update --init --recursive
 log_info "✓ Git pull complete"
@@ -145,6 +145,7 @@ log_info "✓ Build complete"
 log_info "Step 5/8: Rebuilding Docker images..."
 if [ "$DOCKER_AVAILABLE" = true ] && [ "$COMPOSE_AVAILABLE" = true ]; then
     # Build all services using root docker-compose.yml
+    # Note: zeroclaw-agent builds ZeroClaw from source (Rust) — may take 5-10 min first build
     log_info "Building all services from root compose file..."
     compose_cmd build --no-cache
     
@@ -220,11 +221,15 @@ else
     log_warn "Skipping Redis health check because Docker is unavailable"
 fi
 
-# Check PicoClaw (if health endpoint exists)
-if curl -f -s http://localhost:8080/health > /dev/null 2>&1; then
-    log_info "✓ PicoClaw is healthy"
+# Check ZeroClaw agent (via docker exec — ZeroClaw has no HTTP health endpoint)
+if [ "$DOCKER_AVAILABLE" = true ]; then
+    if docker exec zeroclaw-agent zeroclaw status > /dev/null 2>&1; then
+        log_info "✓ ZeroClaw agent is healthy"
+    else
+        log_warn "⚠ ZeroClaw agent health check failed (container may still be starting)"
+    fi
 else
-    log_warn "⚠ PicoClaw health check failed (may not have health endpoint)"
+    log_warn "Skipping ZeroClaw health check because Docker is unavailable"
 fi
 
 # Check Ralphy worker (verify container is running)

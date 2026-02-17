@@ -22,7 +22,7 @@ MyVA helps you:
 │  │ • Category Input     │  │ • Projects Dashboard     │   │
 │  │ • Rating System      │  │ • PRD Editor             │   │
 │  │ • Wheel Viz          │  │ • GitHub Integration     │   │
-│  │ • Drill-down         │  │ • PicoClaw Agent Chat    │   │
+│  │ • Drill-down         │  │ • ZeroClaw Agent Chat    │   │
 │  │ • Action Plans       │  │ • Ralphy Build Queue     │   │
 │  │ • Templates          │  │ • Build Progress View    │   │
 │  └──────────────────────┘  └──────────────────────────┘   │
@@ -37,7 +37,7 @@ MyVA helps you:
 ├─────────────────────────────────────────────────────────────┤
 │                   Docker Services (Hetzner)                 │
 ├─────────────────────────────────────────────────────────────┤
-│  • Redis (job queue + cache)   • PicoClaw (AI agent)      │
+│  • Redis (job queue + cache)   • ZeroClaw (AI agent)      │
 │  • Whisper (speech-to-text)    • Ralphy (build system)    │
 │  • Kokoro (text-to-speech)     • Nginx (reverse proxy)    │
 └─────────────────────────────────────────────────────────────┘
@@ -64,7 +64,7 @@ MyVA helps you:
 - **Redis**: Job queue and caching layer
 - **Whisper**: Self-hosted speech-to-text (faster-whisper)
 - **Kokoro**: Text-to-speech engine
-- **PicoClaw**: Go-based AI agent with tool calling
+- **ZeroClaw**: Rust-based AI agent with tool calling, SQLite memory, and MCP support
 - **Ralphy**: Autonomous build system in isolated containers
 - **Nginx**: Reverse proxy with SSL and rate limiting
 
@@ -77,7 +77,7 @@ MyVA helps you:
 ## Repository Links
 
 - **Main Platform**: [github.com/MyAiAd/MyVA](https://github.com/MyAiAd/MyVA)
-- **PicoClaw Agent**: [github.com/MyAiAd/PicoClaw](https://github.com/MyAiAd/PicoClaw)
+- **ZeroClaw Agent**: [github.com/MyAiAd/zeroclaw](https://github.com/MyAiAd/zeroclaw)
 - **Ralphy Build System**: [github.com/MyAiAd/Ralphy](https://github.com/MyAiAd/Ralphy)
 
 ## Getting Started
@@ -117,7 +117,7 @@ SUPABASE_SERVICE_ROLE_KEY=your-service-key
 # Docker Services (local)
 WHISPER_SERVICE_URL=http://localhost:8000
 KOKORO_SERVICE_URL=http://localhost:8001
-PICOCLAW_SERVICE_URL=http://localhost:8002
+ZEROCLAW_COMPOSE_DIR=/path/to/MyVA          # Directory containing docker-compose.yml
 
 # Redis
 REDIS_URL=redis://localhost:6379
@@ -168,7 +168,7 @@ Open [http://localhost:3000](http://localhost:3000) to see the app.
 - **AI Brainstorming**: Generate PRD from voice or text descriptions
 - **GitHub Integration**: OAuth connection for auto-commits
 - **Ralphy Integration**: Queue builds and track progress
-- **PicoClaw Chat**: AI agent for project guidance
+- **ZeroClaw Chat**: AI agent for project guidance (Rust-based, MCP-enabled)
 - **Voice Mode**: Continuous voice conversation with VAD
 
 ### Voice & AI Utilities
@@ -202,7 +202,8 @@ MyVA/
 │   ├── auth.ts           # Auth helpers
 │   └── config.ts         # Config utilities
 ├── services/              # External services
-│   ├── picoclaw/         # PicoClaw agent service
+│   ├── zeroclaw/         # ZeroClaw agent (Rust, git submodule)
+│   ├── zeroclaw-runtime/ # ZeroClaw Docker wrapper + config
 │   └── ralphy/           # Ralphy build system
 ├── supabase/
 │   └── migrations/       # Database migrations

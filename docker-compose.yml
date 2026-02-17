@@ -1,6 +1,6 @@
 # MyVA Full Platform Stack
-# Services: Redis (for Ralphy only), Whisper STT, Kokoro TTS, PicoClaw Agent, Ralphy Worker
-# Note: PicoClaw does NOT use Redis. It is accessed via docker exec, not HTTP.
+# Services: Redis (for Ralphy only), Whisper STT, Kokoro TTS, ZeroClaw Agent, Ralphy Worker
+# Note: ZeroClaw does NOT use Redis. It is accessed via docker exec, not HTTP.
 
 services:
   # ─────────────────────────────────────────────
@@ -110,32 +110,44 @@ services:
           memory: 512M
 
   # ─────────────────────────────────────────────
-  # PicoClaw Gateway (AI Agent Long-running Bot)
+  # ZeroClaw Agent (AI Agent Long-running Daemon)
   # Accessed via docker exec — NOT exposed to public internet
   # Does NOT use Redis
+  # Session isolation: each project gets HOME=/state/<sessionKey>/
   # ─────────────────────────────────────────────
-  picoclaw-gateway:
+  zeroclaw-agent:
     build:
-      context: ./services/picoclaw
-      dockerfile: Dockerfile
-    container_name: picoclaw-gateway
+      context: .
+      dockerfile: services/zeroclaw-runtime/Dockerfile
+    container_name: zeroclaw-agent
     restart: unless-stopped
+    environment:
+      # Provider + model (confirmed ZeroClaw env vars)
+      - PROVIDER=${ZEROCLAW_PROVIDER:-openrouter}
+      - ZEROCLAW_MODEL=${ZEROCLAW_MODEL:-anthropic/claude-sonnet-4-20250514}
+      - ZEROCLAW_TEMPERATURE=${ZEROCLAW_TEMPERATURE:-0.7}
+      # API key (ZEROCLAW_API_KEY confirmed in apply_env_overrides)
+      - ZEROCLAW_API_KEY=${ZEROCLAW_API_KEY:-}
+      # Telegram channel (written to config.toml by entrypoint script)
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_ALLOWED_USERS=${TELEGRAM_ALLOWED_USERS:-}
     volumes:
-      - ./services/picoclaw/config/config.json:/root/.picoclaw/config.json:ro
-      - ./services/picoclaw/workspace:/root/.picoclaw/workspace
-    command: ["gateway"]
+      # Persistent per-project state (HOME dirs, SQLite memory, workspaces)
+      - ./services/zeroclaw/state:/state
+      # Note: /root/.zeroclaw/config.toml is generated at startup by entrypoint.sh
+      # from environment variables — no file mount needed.
     healthcheck:
-      test: ["CMD", "picoclaw", "status"]
+      test: ["CMD", "zeroclaw", "status"]
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 15s
+      start_period: 30s
     networks:
       - myva-internal
     deploy:
       resources:
         limits:
-          cpus: '1'
+          cpus: '1.0'
           memory: 512M
         reservations:
           cpus: '0.5'
@@ -218,11 +230,12 @@ networks:
 #   Redis:         0.5 CPU,  512 MB  (Ralphy job queue only)
 #   Whisper:       2.0 CPU,  2.0 GB
 #   Kokoro:        1.0 CPU,  1.0 GB
-#   PicoClaw:      1.0 CPU,  512 MB  (internal only — docker exec)
+#   ZeroClaw:      1.0 CPU,  512 MB  (internal only — docker exec)
 #   Ralphy Worker: 0.5 CPU,  512 MB
 #
 # Notes:
-# - PicoClaw does NOT use Redis and is NOT exposed to public internet
-# - PicoClaw accessed via: docker exec picoclaw-gateway picoclaw agent -m "msg"
+# - ZeroClaw does NOT use Redis and is NOT exposed to public internet
+# - ZeroClaw accessed via: docker exec zeroclaw-agent zeroclaw agent -m "msg"
+# - Per-project isolation: -e HOME=/state/<sessionKey> on each docker exec
 # - Ralphy spawns ephemeral build containers dynamically
 # - Next.js app deployed separately (PM2 or standalone Docker)

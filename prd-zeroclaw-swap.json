@@ -1,0 +1,360 @@
+{
+  "project": "MyVA",
+  "branchName": "ralph/zeroclaw-swap",
+  "description": "Replace MyVA's PicoClaw agent backend (Go submodule + docker-exec) with ZeroClaw (Rust). Includes submodule swap, new TypeScript client, per-project HOME isolation, MCP bridge in Rust, Telegram channel, deployment updates, and PicoClaw cleanup.",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Rotate leaked secrets and add .gitignore guardrails",
+      "description": "As a developer, I need to remove real API keys/tokens from tracked config files so secrets are not exposed in the repository.",
+      "acceptanceCriteria": [
+        "services/picoclaw/config/config.json replaced with config.example.json containing placeholder values only",
+        ".gitignore updated to exclude services/picoclaw/config/config.json and services/zeroclaw/config/config.toml and *.secrets and .env.local",
+        "Secrets moved to .env.local references (OPENROUTER_API_KEY, TELEGRAM_BOT_TOKEN, BRAVE_SEARCH_KEY)",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": "Phase 0 security. Actual token rotation in provider dashboards is manual — do it before merging this story. Pre-commit hook for secret patterns deferred to a follow-up."
+    },
+    {
+      "id": "US-002",
+      "title": "Replace PicoClaw git submodule with ZeroClaw",
+      "description": "As a developer, I need the services/picoclaw submodule removed and services/zeroclaw added pointing to MyAiAd/zeroclaw.",
+      "acceptanceCriteria": [
+        "git submodule deinit services/picoclaw executed and entry removed from .gitmodules",
+        "git submodule add https://github.com/MyAiAd/zeroclaw.git services/zeroclaw added",
+        ".gitmodules contains only the zeroclaw entry (plus any other existing submodules)",
+        "git submodule update --init --recursive succeeds",
+        "services/picoclaw directory fully removed from working tree",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "Phase 1. Shell/git operations only — no code changes."
+    },
+    {
+      "id": "US-003",
+      "title": "Create ZeroClaw runtime Dockerfile",
+      "description": "As a developer, I need a wrapper Dockerfile in the MyVA repo that builds ZeroClaw from source and provides a long-running container for docker exec.",
+      "acceptanceCriteria": [
+        "services/zeroclaw-runtime/Dockerfile created with multi-stage Rust build",
+        "Builder stage: cargo build --release from services/zeroclaw source",
+        "Runner stage: debian:bookworm-slim with ca-certificates installed",
+        "Binary at /usr/local/bin/zeroclaw in final image",
+        "Default CMD runs zeroclaw daemon",
+        "Default config.toml with placeholder values copied to /root/.zeroclaw/config.toml",
+        "docker build -f services/zeroclaw-runtime/Dockerfile . succeeds",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": "Phase 1. Reference ZeroClaw's upstream Dockerfile (has dev + distroless stages). Use dev stage pattern for debugging."
+    },
+    {
+      "id": "US-004",
+      "title": "Add zeroclaw-agent service to docker-compose.yml",
+      "description": "As a developer, I need the picoclaw-gateway service replaced with zeroclaw-agent in the root docker-compose.yml.",
+      "acceptanceCriteria": [
+        "picoclaw-gateway service block removed from docker-compose.yml",
+        "New zeroclaw-agent service added with build context pointing to services/zeroclaw-runtime/Dockerfile",
+        "container_name set to zeroclaw-agent",
+        "Volume mount: ./services/zeroclaw/state:/state for persistent per-project data",
+        "Volume mount: ./services/zeroclaw-runtime/config.toml:/root/.zeroclaw/config.toml:ro",
+        "Environment variables sourced from .env for secrets",
+        "Resource limits: cpus 1.0, mem_limit 512m",
+        "Health check: CMD zeroclaw status, interval 30s, timeout 10s, retries 3",
+        "docker compose up zeroclaw-agent starts successfully",
+        "docker exec zeroclaw-agent zeroclaw status returns clean output",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": "Phase 1. Depends on US-003 (Dockerfile must exist)."
+    },
+    {
+      "id": "US-005",
+      "title": "Create lib/zeroclaw-client.ts — types, config, and class skeleton",
+      "description": "As a developer, I need the ZeroClawClient TypeScript module scaffolded with types, config interface, constructor, singleton factory, and error class.",
+      "acceptanceCriteria": [
+        "New file lib/zeroclaw-client.ts created",
+        "ZeroClawConfig interface with fields: composeDir, containerName (default zeroclaw-agent), timeoutMs (default 120000), mode (exec or run)",
+        "ZeroClawClient class with constructor accepting ZeroClawConfig",
+        "ZeroClawError class with code field and error codes: TIMEOUT, EXEC_FAILED, CONFIG_MISSING",
+        "getZeroClawClient() singleton factory reading ZEROCLAW_COMPOSE_DIR, ZEROCLAW_CONTAINER_NAME, ZEROCLAW_TIMEOUT_MS, ZEROCLAW_MODE from env",
+        "MessageResponse, SessionResponse, Message interfaces matching PicoClaw client shapes",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": "Phase 2. Skeleton only — methods implemented in US-006 and US-007."
+    },
+    {
+      "id": "US-006",
+      "title": "Implement ZeroClawClient session key and HOME dir bootstrapping",
+      "description": "As a developer, I need getSessionKey() and per-project HOME directory creation so each project gets isolated ZeroClaw state.",
+      "acceptanceCriteria": [
+        "getSessionKey(userId, projectId?) returns web:project_<projectId>_<userPrefix> or web:user_<userPrefix>",
+        "getProjectHomeDir(sessionKey) returns /state/<sessionKey>/",
+        "bootstrapProjectHome(sessionKey, settings) creates /state/<sessionKey>/.zeroclaw/ and /state/<sessionKey>/.zeroclaw/workspace/ directories",
+        "Generates a valid config.toml with: api_key, default_provider, default_model, default_temperature from settings, memory backend sqlite with auto_save true, autonomy level supervised, workspace_only true, allowed_commands expanded to include curl node python find echo pwd wc head tail",
+        "Skips bootstrap if /state/<sessionKey>/.zeroclaw/config.toml already exists",
+        "Two different project IDs produce separate home dirs",
+        "Typecheck passes"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "Phase 2. Config.toml generation is critical — api_key and temperature have no env var override, must be in the file."
+    },
+    {
+      "id": "US-007",
+      "title": "Implement ZeroClawClient sendMessage and output parsing",
+      "description": "As a developer, I need sendMessage() to execute docker exec with HOME override and parse ZeroClaw's stdout into a clean response.",
+      "acceptanceCriteria": [
+        "sendMessage(sessionKey, message, envOverrides?) calls bootstrapProjectHome if needed then executes docker exec",
+        "Command format: docker exec -e HOME=/state/<sessionKey> -e PROVIDER=<provider> -e ZEROCLAW_MODEL=<model> zeroclaw-agent zeroclaw agent -m <escapedMessage>",
+        "Shell escaping uses $'...' syntax matching PicoClaw client approach",
+        "Output parsing strips ZeroClaw log lines (lines matching INFO/WARN/DEBUG/ERROR patterns from stderr)",
+        "Returns MessageResponse with content, sessionId, timestamp, and optional toolsUsed extracted from stderr",
+        "Timeout triggers ZeroClawError with code TIMEOUT",
+        "Non-zero exit code triggers ZeroClawError with code EXEC_FAILED",
+        "maxBuffer set to 5MB for large responses",
+        "Typecheck passes"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": "Phase 2. Core message flow. Depends on US-005 (skeleton) and US-006 (HOME bootstrap)."
+    },
+    {
+      "id": "US-008",
+      "title": "Implement ZeroClawClient convenience methods and sendAgentMessage helper",
+      "description": "As a developer, I need getStatus(), getSessionHistory(), createSession(), and the sendAgentMessage() Server Action helper.",
+      "acceptanceCriteria": [
+        "getStatus() executes docker exec zeroclaw-agent zeroclaw status and returns output string",
+        "getSessionHistory(sessionKey) reads session data from per-project home dir (attempt to read SQLite memory or fall back to empty array)",
+        "createSession(userId, projectId?) returns SessionResponse with session key and metadata (same shape as PicoClaw)",
+        "sendAgentMessage({ userId, projectId, message, context }) convenience function: gets client, builds session key, prepends project context to message, calls sendMessage, returns MessageResponse",
+        "Project context prepending matches PicoClaw pattern: [Project: name] [Description: desc] [PRD excerpt: first 2000 chars]",
+        "Typecheck passes"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": "Phase 2. Completes the client. Depends on US-007."
+    },
+    {
+      "id": "US-009",
+      "title": "Switch API route to ZeroClaw with rollback flag",
+      "description": "As a developer, I need app/api/agent/chat/route.ts to use ZeroClawClient by default with a runtime flag to fall back to PicoClaw.",
+      "acceptanceCriteria": [
+        "New env var AGENT_BACKEND accepts zeroclaw (default) or picoclaw",
+        "When AGENT_BACKEND=zeroclaw: route uses getZeroClawClient() and sendAgentMessage() from lib/zeroclaw-client.ts",
+        "When AGENT_BACKEND=picoclaw: route uses getPicoClawClient() from lib/picoclaw-client.ts (unchanged)",
+        "Per-request env overrides built from user MyVA settings: PROVIDER from provider name, ZEROCLAW_MODEL from model id",
+        "Provider API key from Supabase Vault injected into per-project config.toml via bootstrap",
+        "Response shape MessageResponse identical for both backends",
+        "Typecheck passes"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": "Phase 2. Depends on US-008 (complete client). This is the main integration point."
+    },
+    {
+      "id": "US-010",
+      "title": "Document PicoClaw-to-ZeroClaw config mapping",
+      "description": "As a developer, I need a reference doc mapping every PicoClaw env var to its ZeroClaw equivalent so the team understands gaps.",
+      "acceptanceCriteria": [
+        "New file docs/ZEROCLAW_CONFIG_MAPPING.md created",
+        "Maps PICOCLAW_AGENTS_DEFAULTS_PROVIDER to PROVIDER env var and default_provider in config.toml",
+        "Maps PICOCLAW_AGENTS_DEFAULTS_MODEL to ZEROCLAW_MODEL env var and default_model in config.toml",
+        "Documents gap: PICOCLAW_AGENTS_DEFAULTS_MAX_TOKENS has no ZeroClaw equivalent",
+        "Documents gap: PICOCLAW_AGENTS_DEFAULTS_TEMPERATURE has no env var, uses config.toml default_temperature",
+        "Documents behavioral change: max_tool_iterations replaced by autonomy.max_actions_hour (20) and autonomy.max_cost_day ($5.00)",
+        "Maps PICOCLAW_AGENTS_DEFAULTS_RESTRICT_TO_WORKSPACE to autonomy.workspace_only in config.toml",
+        "Typecheck passes"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": "Phase 3. Documentation story — creates the reference for future development."
+    },
+    {
+      "id": "US-011",
+      "title": "Verify ZeroClaw built-in tool execution in Docker container",
+      "description": "As a developer, I need to confirm shell, file_read, and file_write tools work inside the container and respect workspace policy.",
+      "acceptanceCriteria": [
+        "docker exec zeroclaw-agent zeroclaw agent -m 'List files in your workspace' executes shell tool and returns directory listing",
+        "docker exec zeroclaw-agent zeroclaw agent -m 'Create a file called test.txt with hello world' uses file_write successfully",
+        "docker exec zeroclaw-agent zeroclaw agent -m 'Read test.txt' uses file_read and returns content",
+        "Attempting to read /etc/passwd is blocked by workspace policy",
+        "autonomy.allowed_commands in config.toml includes expanded command list for MyVA",
+        "Typecheck passes"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": "Phase 3. Verification/testing story — may require config.toml adjustments to allowed_commands."
+    },
+    {
+      "id": "US-012",
+      "title": "Add MCP config schema to ZeroClaw",
+      "description": "As a developer, I need ZeroClaw's Config struct extended with an [mcp] section for MCP server definitions.",
+      "acceptanceCriteria": [
+        "New [mcp] section added to Config struct in src/config/schema.rs",
+        "Schema supports servers map: each entry has transport (stdio or http), command+args (stdio), url (http), env (optional), enabled (default true)",
+        "Config::load_or_init() handles missing [mcp] section gracefully (defaults to empty servers map)",
+        "ZEROCLAW_MCP_SERVERS env var accepts JSON string that overrides config file [mcp] section",
+        "cargo test passes",
+        "cargo clippy passes with zero warnings"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": "Phase 4. RUST CODE in services/zeroclaw submodule — not MyVA TypeScript. Commit to MyAiAd/zeroclaw repo, then update submodule pointer."
+    },
+    {
+      "id": "US-013",
+      "title": "Implement MCP stdio transport manager",
+      "description": "As a developer, I need ZeroClaw to spawn MCP server processes via stdio, perform JSON-RPC handshake, and support tool listing and calling.",
+      "acceptanceCriteria": [
+        "New module src/mcp/ with mod.rs, manager.rs, transport.rs, types.rs",
+        "McpManager struct reads [mcp].servers from config",
+        "Stdio transport: spawns process with command, args, env from config",
+        "Implements MCP JSON-RPC: initialize request, initialized notification, tools/list, tools/call",
+        "Server process kept alive for agent session duration (not respawned per call)",
+        "Timeout per JSON-RPC call: 30s configurable",
+        "Output size cap: tool results truncated at 100KB",
+        "Graceful shutdown: processes killed on agent exit",
+        "cargo test passes with mock stdio tests",
+        "cargo clippy passes with zero warnings"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": "Phase 4. RUST CODE in services/zeroclaw submodule. Largest MCP story — JSON-RPC protocol implementation."
+    },
+    {
+      "id": "US-014",
+      "title": "Implement MCP HTTP/SSE transport",
+      "description": "As a developer, I need ZeroClaw to connect to remote MCP servers over HTTP/SSE transport.",
+      "acceptanceCriteria": [
+        "transport.rs extended with HttpTransport implementation",
+        "Connects to configured url via SSE for server-to-client messages",
+        "Sends JSON-RPC requests via HTTP POST to server message endpoint",
+        "Same handshake as stdio: initialize, initialized, tools/list",
+        "tools/call works over HTTP transport",
+        "Connection retry with exponential backoff: 3 attempts at 1s/2s/4s",
+        "Timeout per request: 30s configurable",
+        "cargo test passes",
+        "cargo clippy passes with zero warnings"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": "Phase 4. RUST CODE in services/zeroclaw submodule. Depends on US-013 (shares types and manager)."
+    },
+    {
+      "id": "US-015",
+      "title": "Expose MCP tools to LLM alongside built-in tools",
+      "description": "As a developer, I need MCP-discovered tools to appear as native tool definitions so the agent can call them naturally.",
+      "acceptanceCriteria": [
+        "On agent startup McpManager initializes all configured servers and collects tool lists",
+        "Each MCP tool converted to ZeroClaw ToolDefinition format (name, description, input schema)",
+        "MCP tool names prefixed with server name to avoid collisions (e.g. github_create_issue)",
+        "Agent loop routes MCP tool calls to McpManager::call_tool() instead of built-in executor",
+        "MCP tool results returned in same format as built-in tool results",
+        "If MCP server fails to initialize it logs warning and remaining tools still work",
+        "cargo test passes",
+        "cargo clippy passes with zero warnings"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": "Phase 4. RUST CODE in services/zeroclaw submodule. Requires modifying agent loop in src/agent/. Depends on US-013."
+    },
+    {
+      "id": "US-016",
+      "title": "Wire MCP servers from MyVA API route to ZeroClaw",
+      "description": "As a developer, I need the MyVA API route to pass user-configured MCP servers via ZEROCLAW_MCP_SERVERS env var.",
+      "acceptanceCriteria": [
+        "app/api/agent/chat/route.ts reads user MCP server configuration from MyVA settings",
+        "Builds JSON string matching ZeroClaw [mcp].servers schema",
+        "Passes ZEROCLAW_MCP_SERVERS=<json> in docker exec environment overrides",
+        "If no MCP servers configured, env var is omitted",
+        "Typecheck passes"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": "Phase 4. MyVA TypeScript. Depends on US-012 (MCP config schema exists in ZeroClaw)."
+    },
+    {
+      "id": "US-017",
+      "title": "Configure Telegram channel in ZeroClaw",
+      "description": "As a developer, I need ZeroClaw's Telegram channel configured so users can chat with the agent from Telegram.",
+      "acceptanceCriteria": [
+        "Base config.toml includes [channels_config.telegram] section with token read from env var",
+        "allowed_users populated from TELEGRAM_ALLOWED_USERS env var",
+        "docker exec zeroclaw-agent zeroclaw channel doctor reports Telegram healthy",
+        "Message from allowed Telegram user reaches agent and gets response",
+        "Unauthorized users receive rejection message",
+        "Typecheck passes"
+      ],
+      "priority": 17,
+      "passes": false,
+      "notes": "Phase 5. Config + verification. ZeroClaw has native Telegram support — just needs wiring."
+    },
+    {
+      "id": "US-018",
+      "title": "Verify voice input/output integration unchanged",
+      "description": "As a developer, I need to confirm Whisper STT and Kokoro TTS work identically after the backend swap.",
+      "acceptanceCriteria": [
+        "Mic button in agent chat sends audio to Whisper, transcribed text sent to ZeroClaw, response displayed",
+        "TTS toggle sends agent response to Kokoro and audio plays back",
+        "Voice Mode with VAD auto-activates mic after TTS finishes",
+        "No changes to any voice-related files (confirm by git diff -- zero modifications to whisper/kokoro/vad files)",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 18,
+      "passes": false,
+      "notes": "Phase 5. Verification only — voice is frontend-only and agent-backend-agnostic."
+    },
+    {
+      "id": "US-019",
+      "title": "Update deployment scripts and health checks for ZeroClaw",
+      "description": "As a developer, I need deployment scripts and CI referencing ZeroClaw instead of PicoClaw.",
+      "acceptanceCriteria": [
+        "scripts/deploy.sh health check changed from curl localhost:8080/health to docker exec zeroclaw-agent zeroclaw status",
+        "GitHub Actions workflow updated to build ZeroClaw Docker image",
+        "No references to picoclaw remain in any deployment script or CI file",
+        "Typecheck passes"
+      ],
+      "priority": 19,
+      "passes": false,
+      "notes": "Phase 6."
+    },
+    {
+      "id": "US-020",
+      "title": "Replace PicoClaw documentation with ZeroClaw docs",
+      "description": "As a developer, I need all PicoClaw docs replaced with ZeroClaw equivalents.",
+      "acceptanceCriteria": [
+        "docs/PICOCLAW_INTEGRATION.md deleted or renamed to docs/PICOCLAW_INTEGRATION.md.archived",
+        "New docs/ZEROCLAW_INTEGRATION.md created covering: docker exec architecture, config mapping, per-project HOME isolation, MCP wiring, env vars, Telegram setup",
+        "PICOCLAW_INTEGRATION_UPDATED.md removed",
+        "README references to PicoClaw updated to ZeroClaw",
+        "Typecheck passes"
+      ],
+      "priority": 20,
+      "passes": false,
+      "notes": "Phase 6. Documentation update."
+    },
+    {
+      "id": "US-021",
+      "title": "Remove PicoClaw artifacts and finalize swap",
+      "description": "As a developer, I need all PicoClaw code, config, and references removed from the codebase.",
+      "acceptanceCriteria": [
+        "lib/picoclaw-client.ts deleted",
+        "All PICOCLAW_* environment variables removed from .env.example and deployment configs",
+        "AGENT_BACKEND switch logic removed from app/api/agent/chat/route.ts — ZeroClaw is the only path",
+        "grep -r picoclaw --include=*.ts --include=*.tsx --include=*.md --include=*.yml --include=*.yaml --include=*.json returns zero results (excluding git history and archived docs)",
+        "Typecheck passes"
+      ],
+      "priority": 21,
+      "passes": false,
+      "notes": "Phase 6. Final cleanup. Only execute after ZeroClaw confirmed stable in production for at least 1 week."
+    }
+  ]
+}

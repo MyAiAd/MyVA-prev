@@ -1,6 +1,6 @@
-[submodule "services/picoclaw"]
-	path = services/picoclaw
-	url = https://github.com/MyAiAd/picoclaw.git
 [submodule "services/ralphy"]
 	path = services/ralphy
 	url = https://github.com/MyAiAd/ralphy.git
+[submodule "services/zeroclaw"]
+	path = services/zeroclaw
+	url = https://github.com/MyAiAd/zeroclaw.git

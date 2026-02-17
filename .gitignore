@@ -29,6 +29,12 @@ yarn-error.log*
 .env.production
 .env.development
 
+# Agent config files with secrets (use .example versions instead)
+services/picoclaw/config/config.json
+services/zeroclaw/config/config.toml
+services/zeroclaw-runtime/config.toml
+*.secrets
+
 # Vercel
 .vercel
 

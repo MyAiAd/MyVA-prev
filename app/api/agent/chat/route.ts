@@ -1,16 +1,136 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/database';
-import { getPicoClawClient, PicoClawError } from '@/lib/picoclaw-client';
+import { ZeroClawClient, ZeroClawError, getZeroClawClient } from '@/lib/zeroclaw-client';
+import type { MessageResponse } from '@/lib/zeroclaw-client';
+import { PicoClawError, getPicoClawClient } from '@/lib/picoclaw-client';
 import { coerceMyVASettings, detectEnvVars, mcpEnvKey, providerKey } from '@/lib/myva-onboarding';
 
 export const runtime = 'nodejs';
 export const maxDuration = 120;
 
+// ---------------------------------------------------------------------------
+// Backend selection
+// ---------------------------------------------------------------------------
+// Set AGENT_BACKEND=picoclaw in production .env to roll back to PicoClaw.
+// Default is zeroclaw. This flag lets the team flip backends without a deploy.
+const AGENT_BACKEND = process.env.AGENT_BACKEND ?? 'zeroclaw';
+
+// ---------------------------------------------------------------------------
+// ZeroClaw env builder
+// ---------------------------------------------------------------------------
+
+async function buildZeroClawEnv(
+  supabase: ReturnType<typeof createClient>,
+  userId: string,
+  rawSettings: unknown
+): Promise<
+  | { error: string }
+  | {
+      myva: ReturnType<typeof coerceMyVASettings>;
+      providerOrder: Array<{ name: string; primary: boolean; model: string; base_url?: string | null; proxy?: string | null }>;
+      env: Record<string, string>;
+      apiKey: string;
+      provider: string;
+      model: string;
+      temperature: number;
+    }
+> {
+  const myva = coerceMyVASettings(rawSettings);
+  const providers = myva.agents.providers.length > 0 ? myva.agents.providers : [];
+  if (!myva.quick_start && providers.length === 0) {
+    return { error: 'No AI providers configured' as const };
+  }
+
+  const providerOrder = myva.quick_start
+    ? [{ name: 'openrouter', primary: true, model: 'anthropic/claude-sonnet-4', base_url: null, proxy: null }]
+    : [...providers].sort((a, b) => (a.primary === b.primary ? 0 : a.primary ? -1 : 1));
+
+  const primaryProvider = providerOrder[0];
+  const provider = primaryProvider?.name ?? 'openrouter';
+  const model = myva.quick_start
+    ? 'anthropic/claude-sonnet-4'
+    : myva.agents.defaults.model || primaryProvider?.model || 'anthropic/claude-sonnet-4';
+  const temperature = myva.quick_start ? 0.7 : myva.agents.defaults.temperature ?? 0.7;
+
+  // Look up the API key from Supabase Vault for the primary provider
+  const { data: apiKey } = await supabase.rpc('get_api_key', {
+    p_user_id: userId,
+    p_key_name: providerKey(provider),
+  });
+
+  if (!apiKey && !myva.quick_start) {
+    return { error: `No API key found for provider ${provider}` };
+  }
+
+  // ZeroClaw env overrides — passed as -e flags on docker exec
+  // CONFIRMED env vars from ZeroClaw's apply_env_overrides():
+  //   ZEROCLAW_API_KEY / API_KEY — API key
+  //   PROVIDER / ZEROCLAW_PROVIDER — provider
+  //   ZEROCLAW_MODEL — model
+  //   ZEROCLAW_TEMPERATURE — temperature
+  const env: Record<string, string> = {
+    PROVIDER: provider,
+    ZEROCLAW_MODEL: model,
+    ZEROCLAW_TEMPERATURE: String(temperature),
+    ZEROCLAW_API_KEY: apiKey,
+  };
+
+  // Build MCP servers JSON if any are configured
+  const resolvedMcpServers: Record<string, unknown> = {};
+  for (const server of myva.mcp.servers) {
+    if (!server.enabled) continue;
+    const envVars = server.env_vars?.length ? server.env_vars : detectEnvVars(server.command, server.args || []);
+    let command = server.command;
+    let args = [...(server.args || [])];
+    let missing = false;
+    for (const varName of envVars) {
+      const { data: value } = await supabase.rpc('get_api_key', {
+        p_user_id: userId,
+        p_key_name: mcpEnvKey(server.name, varName),
+      });
+      if (!value) {
+        missing = true;
+        break;
+      }
+      const pattern = new RegExp(`\\$\\{${varName}\\}`, 'g');
+      command = command.replace(pattern, value);
+      args = args.map((arg) => arg.replace(pattern, value));
+    }
+    if (missing) continue;
+    resolvedMcpServers[server.name] = {
+      transport: server.transport,
+      command,
+      args,
+      url: server.url || '',
+      enabled: true,
+    };
+  }
+
+  if (Object.keys(resolvedMcpServers).length > 0) {
+    // ZEROCLAW_MCP_SERVERS is picked up by ZeroClaw to configure MCP servers
+    env.ZEROCLAW_MCP_SERVERS = JSON.stringify({ servers: resolvedMcpServers });
+  }
+
+  return {
+    myva,
+    providerOrder,
+    env,
+    apiKey: apiKey ?? '',
+    provider,
+    model,
+    temperature,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// PicoClaw env builder (unchanged from original — rollback path)
+// ---------------------------------------------------------------------------
+
 function providerEnvName(providerName: string, suffix: string): string {
   return `PICOCLAW_PROVIDERS_${providerName.toUpperCase()}_${suffix}`;
 }
 
-async function buildMyVAEnv(supabase: any, userId: string, rawSettings: unknown) {
+async function buildPicoClawEnv(supabase: ReturnType<typeof createClient>, userId: string, rawSettings: unknown) {
   const myva = coerceMyVASettings(rawSettings);
   const providers = myva.agents.providers.length > 0 ? myva.agents.providers : [];
   if (!myva.quick_start && providers.length === 0) {
@@ -116,13 +236,19 @@ async function buildMyVAEnv(supabase: any, userId: string, rawSettings: unknown)
   return { myva, providerOrder, env };
 }
 
+// ---------------------------------------------------------------------------
+// POST /api/agent/chat
+// ---------------------------------------------------------------------------
+
 /**
- * POST /api/agent/chat
- *
- * Send a message to PicoClaw and persist both user + agent messages.
+ * Send a message to the agent backend and persist both user + agent messages.
  *
  * Body: { projectId: string; message: string }
  * Returns: { content, sessionId, timestamp, toolsUsed? }
+ *
+ * Backend is selected via AGENT_BACKEND env var:
+ *   AGENT_BACKEND=zeroclaw  (default) — ZeroClaw Rust backend
+ *   AGENT_BACKEND=picoclaw  — PicoClaw Go backend (rollback)
  */
 export async function POST(request: NextRequest) {
   try {
@@ -142,17 +268,11 @@ export async function POST(request: NextRequest) {
     };
 
     if (!message?.trim()) {
-      return NextResponse.json(
-        { error: 'Message is required' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Message is required' }, { status: 400 });
     }
 
     if (!projectId) {
-      return NextResponse.json(
-        { error: 'projectId is required' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'projectId is required' }, { status: 400 });
     }
 
     // Verify the user owns this project
@@ -164,15 +284,28 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (projectError || !project) {
-      return NextResponse.json(
-        { error: 'Project not found' },
-        { status: 404 }
-      );
+      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
     }
 
-    // Get or create agent session
-    const client = getPicoClawClient();
-    const sessionKey = client.getSessionKey(user.id, projectId);
+    // Get user profile settings
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('settings')
+      .eq('id', user.id)
+      .single();
+
+    // -----------------------------------------------------------------------
+    // Session management (same for both backends)
+    // -----------------------------------------------------------------------
+    let sessionKey: string;
+
+    if (AGENT_BACKEND === 'picoclaw') {
+      const picoClient = getPicoClawClient();
+      sessionKey = picoClient.getSessionKey(user.id, projectId);
+    } else {
+      const zeroClient = getZeroClawClient();
+      sessionKey = zeroClient.getSessionKey(user.id, projectId);
+    }
 
     // Upsert session in agent_sessions
     const { data: session, error: sessionError } = await supabase
@@ -199,7 +332,6 @@ export async function POST(request: NextRequest) {
         .single();
 
       if (!existingSession) {
-        // Create fresh session
         const { data: newSession, error: createError } = await supabase
           .from('agent_sessions')
           .insert({
@@ -211,10 +343,7 @@ export async function POST(request: NextRequest) {
           .single();
 
         if (createError || !newSession) {
-          return NextResponse.json(
-            { error: 'Failed to create agent session' },
-            { status: 500 }
-          );
+          return NextResponse.json({ error: 'Failed to create agent session' }, { status: 500 });
         }
         sessionId = newSession.id;
       } else {
@@ -224,45 +353,106 @@ export async function POST(request: NextRequest) {
       sessionId = session.id;
     }
 
-    // Build user-specific env overrides from MyVA onboarding config
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('settings')
-      .eq('id', user.id)
-      .single();
-    const myvaResult = await buildMyVAEnv(supabase, user.id, profile?.settings?.myva);
-    if ('error' in myvaResult) {
-      return NextResponse.json({ error: myvaResult.error }, { status: 400 });
+    // -----------------------------------------------------------------------
+    // Backend: ZeroClaw (default)
+    // -----------------------------------------------------------------------
+    let response: MessageResponse | null = null;
+    let lastError: unknown = null;
+
+    if (AGENT_BACKEND !== 'picoclaw') {
+      const zeroEnvResult = await buildZeroClawEnv(supabase, user.id, profile?.settings?.myva);
+      if ('error' in zeroEnvResult) {
+        return NextResponse.json({ error: zeroEnvResult.error }, { status: 400 });
+      }
+
+      const { providerOrder, env, apiKey, provider, model, temperature, myva } = zeroEnvResult;
+      const zeroClient = getZeroClawClient() as ZeroClawClient;
+
+      // Bootstrap per-project HOME dir on first message (idempotent)
+      await zeroClient.bootstrapProjectHome(sessionKey, {
+        apiKey,
+        provider,
+        model,
+        temperature,
+        restrictToWorkspace: myva.agents.defaults.restrict_to_workspace ?? true,
+      });
+
+      const fallbackProviders = providerOrder.length
+        ? providerOrder
+        : [{ name: 'openrouter', primary: true, model: 'anthropic/claude-sonnet-4' }];
+
+      for (const prov of fallbackProviders) {
+        try {
+          const attemptEnv = {
+            ...env,
+            PROVIDER: prov.name,
+            ZEROCLAW_MODEL: prov.model || model,
+          };
+
+          // Re-bootstrap if provider changed (writes new config.toml)
+          await zeroClient.bootstrapProjectHome(sessionKey, {
+            apiKey,
+            provider: prov.name,
+            model: prov.model || model,
+            temperature,
+            restrictToWorkspace: myva.agents.defaults.restrict_to_workspace ?? true,
+          });
+
+          response = await zeroClient.sendMessage(
+            sessionKey,
+            message.trim(),
+            {
+              projectName: project.name,
+              projectDescription: project.description ?? undefined,
+              prdContent: project.prd_content ?? undefined,
+            },
+            attemptEnv
+          );
+          break;
+        } catch (err) {
+          lastError = err;
+        }
+      }
     }
 
-    const { providerOrder, env, myva } = myvaResult;
-    const fallbackProviders = providerOrder.length
-      ? providerOrder
-      : [{ name: 'openrouter', primary: true, model: 'anthropic/claude-sonnet-4' }];
+    // -----------------------------------------------------------------------
+    // Backend: PicoClaw (rollback)
+    // -----------------------------------------------------------------------
+    else {
+      const picoEnvResult = await buildPicoClawEnv(supabase, user.id, profile?.settings?.myva);
+      if ('error' in picoEnvResult) {
+        return NextResponse.json({ error: picoEnvResult.error }, { status: 400 });
+      }
 
-    let response: Awaited<ReturnType<typeof client.sendMessage>> | null = null;
-    let lastError: unknown = null;
-    for (const provider of fallbackProviders) {
-      try {
-        const attemptEnv = {
-          ...env,
-          PICOCLAW_AGENTS_DEFAULTS_PROVIDER: provider.name,
-          PICOCLAW_AGENTS_DEFAULTS_MODEL:
-            provider.model || myva.agents.defaults.model || 'anthropic/claude-sonnet-4',
-        };
-        response = await client.sendMessage(
-          sessionKey,
-          message.trim(),
-          {
-            projectName: project.name,
-            projectDescription: project.description ?? undefined,
-            prdContent: project.prd_content ?? undefined,
-          },
-          attemptEnv
-        );
-        break;
-      } catch (error) {
-        lastError = error;
+      const { providerOrder, env, myva } = picoEnvResult;
+      const picoClient = getPicoClawClient();
+
+      const fallbackProviders = providerOrder.length
+        ? providerOrder
+        : [{ name: 'openrouter', primary: true, model: 'anthropic/claude-sonnet-4' }];
+
+      for (const prov of fallbackProviders) {
+        try {
+          const attemptEnv = {
+            ...env,
+            PICOCLAW_AGENTS_DEFAULTS_PROVIDER: prov.name,
+            PICOCLAW_AGENTS_DEFAULTS_MODEL:
+              prov.model || myva.agents.defaults.model || 'anthropic/claude-sonnet-4',
+          };
+          response = await picoClient.sendMessage(
+            sessionKey,
+            message.trim(),
+            {
+              projectName: project.name,
+              projectDescription: project.description ?? undefined,
+              prdContent: project.prd_content ?? undefined,
+            },
+            attemptEnv
+          );
+          break;
+        } catch (err) {
+          lastError = err;
+        }
       }
     }
 
@@ -271,6 +461,7 @@ export async function POST(request: NextRequest) {
         {
           error: 'All configured providers failed',
           details: lastError instanceof Error ? lastError.message : 'Unknown provider error',
+          backend: AGENT_BACKEND,
         },
         { status: 500 }
       );
@@ -299,6 +490,16 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('[Agent Chat] Error:', error);
 
+    // Handle ZeroClaw errors
+    if (error instanceof ZeroClawError) {
+      const status = error.code === 'TIMEOUT' ? 504 : 502;
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status }
+      );
+    }
+
+    // Handle PicoClaw errors (rollback path)
     if (error instanceof PicoClawError) {
       const status = error.code === 'TIMEOUT' ? 504 : 502;
       return NextResponse.json(
@@ -307,9 +508,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }
