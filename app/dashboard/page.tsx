@@ -32,7 +32,7 @@ function DashboardContent() {
   } | null>(null);
   const [encouragements, setEncouragements] = useState<any[]>([]);
 
-  const getAuthHeaders = async () => {
+  const getAuthHeaders = async (): Promise<Record<string, string>> => {
     const supabase = createClient();
     const { data: { session } } = await supabase.auth.getSession();
     if (!session?.access_token) return {};

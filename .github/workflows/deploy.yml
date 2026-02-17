@@ -29,12 +29,13 @@ jobs:
           mkdir -p ~/.ssh
           ssh-keyscan -H 100.89.244.111 >> ~/.ssh/known_hosts
 
-      - name: Deploy (pull latest)
+      - name: Deploy (pull and rebuild)
         run: |
           ssh -o IdentitiesOnly=yes deploy@100.89.244.111 "set -euo pipefail
             cd /srv/MyVA
             git fetch --prune origin
             git checkout main
             git reset --hard origin/main
+            bash scripts/deploy.sh
           "
 

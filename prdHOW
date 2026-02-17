@@ -1,0 +1,293 @@
+# Ralph Execution Instructions for MyVA Platform PRD
+
+## Overview
+
+You are about to execute a large PRD (Product Requirements Document) using the Ralph autonomous agent system. Ralph is an autonomous coding loop that builds features incrementally, one user story at a time, in a single long-running session.
+
+**Critical Context:**
+- This PRD has **several user stories** (all of them numbered)
+- The project corrects a few bad assunmptions we made earlier and also adds in new MCP skills into "MyVA"
+- Stories must be executed **in order** (priority sequence matters due to dependencies)
+- Each story must be **completed in ONE iteration** (one context window)
+- You will work through ALL stories in ONE continuous session
+
+---
+
+## The Ralph System
+
+### How Ralph Works
+
+1. **Single Session Execution**: Ralph processes all stories sequentially in one long-running conversation
+2. **Progress Tracking**: Each completed story is logged to `progress.txt`
+3. **No Memory Between Iterations**: Each story starts fresh, so you rely on the codebase state and `progress.txt`
+4. **Verification Required**: Stories aren't complete until acceptance criteria are met and verified
+
+### Your Workflow Per Story
+
+For each user story (US-001, US-002, etc.):
+
+1. **Read the story** from /home/sage/Code/MyVA/prd-picoclaw-corrections-and-mcp.json and if you need to, consult /home/sage/Code/MyVA/prd-picoclaw-corrections-and-mcp.md
+2. **Check current state** - examine relevant files/code
+3. **Implement changes** - write/modify code to satisfy acceptance criteria
+4. **Verify acceptance criteria** - check each criterion:
+   - Run typecheck if "Typecheck passes" is listed
+   - Use dev-browser skill if "Verify in browser" is listed
+   - Test any other specific criteria
+5. **Update progress.txt** when ALL criteria pass:
+   ```
+   ## US-XXX: [Story Title]
+   Status: ✅ Complete
+   Changes: [Brief list of what you modified]
+   Verified: [How you verified it works]
+   ```
+6. **Move to next story** - Repeat for US-XXX+1
+
+---
+
+## Critical Rules
+
+### Story Execution
+
+1. **NEVER skip stories** - Execute in exact priority order (US-001, US-002, US-003...)
+2. **NEVER mark incomplete** - A story is only complete when ALL acceptance criteria pass
+3. **ALWAYS verify** - If criteria says "Typecheck passes", run the typecheck. If it says "Verify in browser", use dev-browser skill.
+4. **ONE story at a time** - Complete US-001 fully before starting US-002
+
+### Progress Tracking
+
+1. **Always append to progress.txt** - Never overwrite, always add to the end
+2. **Format consistency** - Use the exact format shown above
+3. **Be specific** - List actual files changed, commands run, verification steps taken
+
+### Context Management
+
+You have no memory of previous stories in the session. For each story:
+
+1. Read the user story JSON to understand requirements
+2. Check progress.txt to see what's been completed
+3. Examine the current codebase state
+4. Implement changes
+5. Verify and log completion
+
+---
+
+## The PRD Structure
+
+### Project Info
+```json
+{
+  "project": "MyVA",
+  "branchName": "ralph/myva-full-platform",
+  "description": "Transform MyVA into MyVA platform..."
+}
+```
+
+### Story Structure
+```json
+{
+  "id": "US-001",
+  "title": "Story title",
+  "description": "As a [user], I want [feature] so that [benefit]",
+  "acceptanceCriteria": [
+    "Criterion 1",
+    "Typecheck passes"
+  ],
+  "priority": 1,
+  "passes": false,
+  "notes": ""
+}
+```
+
+---
+
+## Phase Breakdown
+
+The PRD is organized in phases. Here's the high-level structure:
+
+### Phase 0: Strip MyVA → MyVA (US-001 to US-007)
+Remove therapy-specific code, verify infrastructure works
+
+### Database Setup (US-008 to US-018)
+Create all database tables, RLS policies, Vault setup
+
+### Core UI & Auth (US-019 to US-026)
+App layout, PWA, registration, login, settings, API key management
+
+### Life Wheel Components (US-027 to US-043)
+Category input, wheel visualization, creation flow, drill-down, action plans
+
+### Life Wheel Features (US-044 to US-069)
+Dashboard, history, trends, templates, admin moderation
+
+### GDPR & Analytics (US-070 to US-073)
+Privacy, data export, deletion, analytics
+
+### MyVA Platform (US-074 to US-082)
+Projects, PRD editor, GitHub integration
+
+### PicoClaw Agent (US-083 to US-090)
+Agent runtime, chat interface, voice mode, Telegram/Discord
+
+### Ralphy Build System (US-091 to US-094)
+Containerized builds, job queue, progress tracking
+
+### Infrastructure (US-095 to US-098)
+Docker compose, Nginx, deployment, accessibility audit
+
+---
+
+## Verification Requirements
+
+### Typecheck
+Most stories require: "Typecheck passes"
+
+**How to verify:**
+```bash
+npm run typecheck
+# or
+tsc --noEmit
+```
+
+If typecheck fails, fix errors before marking story complete.
+
+### Browser Verification
+UI stories require: "Verify in browser using dev-browser skill"
+
+**How to verify:**
+1. Use the dev-browser skill to open the relevant page
+2. Interact with the UI (click buttons, fill forms, etc.)
+3. Confirm the acceptance criteria work visually
+4. Document what you tested in progress.txt
+
+### Database Migrations
+Stories creating tables require: "Run migration successfully"
+
+**How to verify:**
+1. Ensure migration file is created
+2. Run migration against Supabase (if connected) or verify SQL is correct
+3. Confirm tables/columns exist as specified
+
+---
+
+## Common Patterns
+
+### Database Story Pattern
+1. Create Supabase migration file in `supabase/migrations/`
+2. Name: `YYYYMMDDHHMMSS_feature_name.sql`
+3. Include: CREATE TABLE, RLS policies, indexes
+4. Run or verify migration
+5. Update TypeScript types if needed
+
+### UI Component Story Pattern
+1. Create component file in appropriate directory
+2. Import and use in parent component/page
+3. Style with Tailwind classes
+4. Run typecheck
+5. Verify in browser using dev-browser skill
+
+### API Route Story Pattern
+1. Create route file in `app/api/`
+2. Implement handler logic
+3. Add proper error handling
+4. Run typecheck
+5. Test with curl or in browser (if applicable)
+
+---
+
+## Special Considerations for This PRD
+
+### Existing Codebase
+- This is NOT a greenfield project
+- You're transforming "MyVA" into "MyVA"
+- Early stories DELETE files/code (Phase 0)
+- Be careful not to break existing infrastructure
+
+### Multi-Service Architecture
+- Next.js app (the main codebase)
+- Supabase (database, auth, storage)
+- Docker services (Whisper, Kokoro, PicoClaw, Ralphy)
+- Some stories configure external services (not code changes)
+
+### Long-Running Session
+- 98 stories will take significant time
+- Take breaks between phases if needed
+- Always maintain progress.txt accuracy
+- If interrupted, resume from last completed story
+
+---
+
+## Starting Execution
+
+1. **Locate prd.json** - It should be in your ralph directory
+2. **Create/reset progress.txt** with this header:
+   ```
+   # MyVA Platform Build Progress
+   Branch: ralph/myva-full-platform
+   Started: [Current Date/Time]
+   
+   ---
+   
+   ```
+3. **Start with US-001** - Read the first story and begin implementation
+4. **Work sequentially** through all 98 stories
+5. **Update progress.txt** after each completion
+
+---
+
+## Example Progress Entry
+
+```markdown
+## US-027: Category input component
+Status: ✅ Complete
+Changes:
+- Created components/CategoryInput.tsx with drag-drop reordering
+- Added keyboard navigation (up/down buttons)
+- Integrated react-beautiful-dnd for drag-drop
+- Max 12 categories enforced
+- Duplicate name warnings
+Verified:
+- Ran typecheck: ✅ Passes
+- Tested in browser:
+  - Added 10 categories successfully
+  - Drag-drop reordering works
+  - Keyboard up/down buttons work
+  - Duplicate warning displays
+  - Max 12 enforcement works
+```
+
+---
+
+## Troubleshooting
+
+### If Typecheck Fails
+- Fix all type errors before marking story complete
+- Common issues: missing imports, incorrect types, unused variables
+
+### If Browser Verification Fails
+- Re-read acceptance criteria
+- Make sure all UI elements are present and functional
+- Check browser console for errors
+
+### If Stuck on a Story
+- Review the acceptance criteria carefully
+- Check what previous stories created (read progress.txt)
+- Examine the existing codebase for patterns
+- Ask questions if requirements are unclear
+
+---
+
+## Success Criteria
+
+You've successfully completed the PRD when:
+
+1. ✅ All 98 stories are marked complete in progress.txt
+2. ✅ Final typecheck passes
+3. ✅ App builds successfully (`npm run build`)
+4. ✅ All browser-verifiable features work as specified
+5. ✅ No stories skipped or marked incomplete
+
+---
+
+## Ready to Start?
+
+Begin with US-001 and work through sequentially. Good luck!
