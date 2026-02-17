@@ -1,6 +1,6 @@
 'use server';
 
-import { createClient } from '@/lib/database';
+import { createServerClient } from '@/lib/database-server';
 import { revalidatePath } from 'next/cache';
 
 interface CategoryInput {
@@ -32,7 +32,7 @@ interface SaveWheelResult {
  */
 export async function saveWheel(input: SaveWheelInput): Promise<SaveWheelResult> {
   try {
-    const supabase = createClient();
+    const supabase = createServerClient();
 
     // Get authenticated user
     const { data: { user }, error: authError } = await supabase.auth.getUser();

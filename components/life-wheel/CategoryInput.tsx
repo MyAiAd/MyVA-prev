@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { GripVertical, Plus, Trash2, ChevronUp, ChevronDown, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +23,7 @@ interface CategoryInputProps {
   voiceInputEnabled?: boolean; // Show microphone button when true
   aiSuggestionsEnabled?: boolean; // Show AI suggestions button (US-064)
   parentCategory?: string; // For sub-category suggestions
+  prefillValue?: string; // Prefill input from parent UI hints/chips
 }
 
 /**
@@ -39,12 +40,19 @@ export function CategoryInput({
   voiceInputEnabled = false,
   aiSuggestionsEnabled = false,
   parentCategory,
+  prefillValue,
 }: CategoryInputProps) {
   const [newCategoryName, setNewCategoryName] = useState('');
   const [duplicateWarning, setDuplicateWarning] = useState(false);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+
+  useEffect(() => {
+    if (typeof prefillValue === 'string') {
+      setNewCategoryName(prefillValue.slice(0, maxLabelLength));
+    }
+  }, [prefillValue, maxLabelLength]);
 
   const addCategory = () => {
     const trimmed = newCategoryName.trim();

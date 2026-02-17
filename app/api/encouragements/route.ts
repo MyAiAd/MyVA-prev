@@ -1,9 +1,9 @@
-import { createClient } from '@/lib/database';
+import { createServerClient } from '@/lib/database-server';
 import { NextRequest, NextResponse } from 'next/server';
 
 // Get encouragements for current user (received from partners)
 export async function GET() {
-  const supabase = createClient();
+  const supabase = createServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
@@ -37,7 +37,7 @@ export async function GET() {
 
 // Send encouragement (partner sends to owner)
 export async function POST(request: NextRequest) {
-  const supabase = createClient();
+  const supabase = createServerClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();

@@ -22,6 +22,7 @@ export default function NewWheelStep1Content() {
   const [showDescriptionInput, setShowDescriptionInput] = useState(false);
   const [description, setDescription] = useState('');
   const [loadingFromDescription, setLoadingFromDescription] = useState(false);
+  const [prefillCategory, setPrefillCategory] = useState('');
 
   const handleNext = () => {
     // Store categories in sessionStorage for multi-step flow
@@ -70,6 +71,20 @@ export default function NewWheelStep1Content() {
   };
 
   const canProceed = categories.length >= 3;
+  const exampleCategories = [
+    'Health & Fitness',
+    'Career & Work',
+    'Finances',
+    'Relationships',
+    'Family',
+    'Personal Growth',
+    'Recreation & Fun',
+    'Physical Environment',
+    'Contribution & Giving',
+    'Spirituality',
+    'Mental Well-being',
+    'Creativity',
+  ];
 
   return (
     <div className="min-h-screen bg-background">
@@ -153,6 +168,7 @@ export default function NewWheelStep1Content() {
             showColorPicker={false}
             voiceInputEnabled={voiceEnabled}
             aiSuggestionsEnabled={voiceEnabled}
+            prefillValue={prefillCategory}
           />
         </div>
 
@@ -162,26 +178,16 @@ export default function NewWheelStep1Content() {
             Common life categories for inspiration:
           </p>
           <div className="flex flex-wrap gap-2">
-            {[
-              'Health & Fitness',
-              'Career & Work',
-              'Finances',
-              'Relationships',
-              'Family',
-              'Personal Growth',
-              'Recreation & Fun',
-              'Physical Environment',
-              'Contribution & Giving',
-              'Spirituality',
-              'Mental Well-being',
-              'Creativity',
-            ].map((example) => (
-              <span
+            {exampleCategories.map((example) => (
+              <button
                 key={example}
-                className="px-3 py-1 bg-card border border-border rounded-full text-xs text-muted-foreground"
+                type="button"
+                onClick={() => setPrefillCategory(example)}
+                className="px-3 py-1 bg-card border border-border rounded-full text-xs text-muted-foreground hover:bg-primary/10 hover:text-foreground transition-colors"
+                aria-label={`Use ${example} in category input`}
               >
                 {example}
-              </span>
+              </button>
             ))}
           </div>
           <p className="text-xs text-muted-foreground mt-3 italic">
