@@ -21,13 +21,65 @@ function nonEmpty(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
 
+function hasUsableSecret(value: unknown): value is string {
+  return nonEmpty(value) && value.trim().toUpperCase() !== "REDACTED";
+}
+
+function normalizePayloadForSecrets(payload: MyVAOnboardingPayload): MyVAOnboardingPayload {
+  const hasProviderSecrets = (payload.agents?.providers || []).some((provider) => hasUsableSecret(provider.api_key));
+  const hasBraveSecret = hasUsableSecret(payload.web_tools?.brave_api_key);
+  const hasTelegramSecret = hasUsableSecret(payload.channels?.telegram_token);
+  const hasDiscordSecret = hasUsableSecret(payload.channels?.discord_token);
+  const hasSlackSecret = hasUsableSecret(payload.channels?.slack_bot_token);
+  const hasEmailSecret = hasUsableSecret(payload.channels?.email_password);
+  const hasMcpServers = (payload.mcp?.servers || []).length > 0;
+
+  return {
+    ...payload,
+    enabled_sections: {
+      ...payload.enabled_sections,
+      providers: payload.enabled_sections?.providers || hasProviderSecrets,
+      web_tools: payload.enabled_sections?.web_tools || hasBraveSecret,
+      channels: payload.enabled_sections?.channels || hasTelegramSecret || hasDiscordSecret || hasSlackSecret || hasEmailSecret,
+      mcp: payload.enabled_sections?.mcp || hasMcpServers,
+    },
+    web_tools: {
+      ...payload.web_tools,
+      brave: {
+        ...(payload.web_tools?.brave || { enabled: false, max_results: 10 }),
+        enabled: payload.web_tools?.brave?.enabled || hasBraveSecret,
+      },
+      duckduckgo: payload.web_tools?.duckduckgo || { enabled: false, max_results: 10 },
+    },
+    channels: {
+      ...payload.channels,
+      telegram: {
+        ...(payload.channels?.telegram || { enabled: false, allow_from: [] }),
+        enabled: payload.channels?.telegram?.enabled || hasTelegramSecret,
+      },
+      discord: {
+        ...(payload.channels?.discord || { enabled: false, allow_from: [] }),
+        enabled: payload.channels?.discord?.enabled || hasDiscordSecret,
+      },
+      slack: {
+        ...(payload.channels?.slack || { enabled: false, allow_from: [] }),
+        enabled: payload.channels?.slack?.enabled || hasSlackSecret,
+      },
+      email: {
+        ...(payload.channels?.email || { enabled: false, allow_from: [] }),
+        enabled: payload.channels?.email?.enabled || hasEmailSecret,
+      },
+    },
+  };
+}
+
 export async function POST(request: NextRequest) {
   try {
     const auth = await requireUser();
     if ("error" in auth) return auth.error;
     const { supabase, user } = auth;
 
-    const payload = (await request.json()) as MyVAOnboardingPayload;
+    const payload = normalizePayloadForSecrets((await request.json()) as MyVAOnboardingPayload);
     const storedKeys: string[] = [];
 
     try {
