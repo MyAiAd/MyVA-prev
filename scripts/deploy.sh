@@ -216,6 +216,7 @@ sleep 10
 # ── Helper: retry a curl health-check ─────────────────────────────────────────
 # Usage: wait_for_http <label> <url> <max_attempts> <sleep_between> <fatal>
 #   fatal=1 → exit 1 on failure; fatal=0 → warn only
+# Always returns 0 so set -e does not trigger on non-fatal failures.
 wait_for_http() {
     local label="$1" url="$2" attempts="$3" interval="$4" fatal="$5"
     local i=1
@@ -233,19 +234,47 @@ wait_for_http() {
         exit 1
     else
         log_warn "⚠ $label health check failed — service may still be starting (non-fatal)"
-        return 1
+        return 0   # return 0 so set -e does not kill the deploy for a non-fatal check
     fi
 }
 
-# Check Next.js (required)
+# ── Helper: retry a docker-exec health-check ──────────────────────────────────
+# Usage: wait_for_docker_exec <label> <container> <cmd> <max_attempts> <sleep_between> <fatal>
+wait_for_docker_exec() {
+    local label="$1" container="$2" cmd="$3" attempts="$4" interval="$5" fatal="$6"
+    local i=1
+    while [ "$i" -le "$attempts" ]; do
+        if docker exec "$container" sh -c "$cmd" > /dev/null 2>&1; then
+            log_info "✓ $label is healthy"
+            return 0
+        fi
+        log_warn "  $label not ready yet (attempt $i/$attempts) — retrying in ${interval}s..."
+        sleep "$interval"
+        i=$((i + 1))
+    done
+    if [ "$fatal" = "1" ]; then
+        log_error "✗ $label health check failed after $attempts attempts"
+        exit 1
+    else
+        log_warn "⚠ $label health check failed — service may still be starting (non-fatal)"
+        return 0
+    fi
+}
+
+# Check Next.js (required — exposed on the host via PM2/port 3000)
 wait_for_http "Next.js app" "http://localhost:3000" 6 5 1
 
-# Check Whisper (non-fatal: model loading can take 60-120 s on first start)
-# If not ready now it will become available once models finish loading.
+# Check Whisper via docker exec — Whisper uses `expose:` not `ports:`, so it is
+# reachable only inside the Docker network, never via host localhost:8000.
+# Model loading on CPU can take 60-120 s; allow up to 3 min (18 × 10 s).
 if [ "$DOCKER_AVAILABLE" = true ] && [ "$COMPOSE_AVAILABLE" = true ]; then
-    wait_for_http "Whisper service" "http://localhost:8000/health" 12 10 0
+    wait_for_docker_exec \
+        "Whisper service" \
+        "myva-whisper" \
+        "curl -f -s http://localhost:8000/health" \
+        18 10 0
 else
-    log_warn "Skipping Whisper health check because Docker compose is unavailable"
+    log_warn "Skipping Whisper health check because Docker is unavailable"
 fi
 
 # Check Redis (required)
