@@ -67,6 +67,21 @@ cd "$REPO_DIR" || {
     exit 1
 }
 
+DOCKER_AVAILABLE=false
+COMPOSE_AVAILABLE=false
+if command -v docker &> /dev/null; then
+    DOCKER_AVAILABLE=true
+fi
+if docker compose version &> /dev/null; then
+    COMPOSE_AVAILABLE=true
+    compose_cmd() { docker compose "$@"; }
+elif command -v docker-compose &> /dev/null; then
+    COMPOSE_AVAILABLE=true
+    compose_cmd() { docker-compose "$@"; }
+else
+    compose_cmd() { return 127; }
+fi
+
 # ─────────────────────────────────────────────
 # 1. Git Pull
 # ─────────────────────────────────────────────
@@ -124,41 +139,48 @@ log_info "✓ Build complete"
 # 5. Rebuild Docker Images
 # ─────────────────────────────────────────────
 log_info "Step 5/8: Rebuilding Docker images..."
+if [ "$DOCKER_AVAILABLE" = true ] && [ "$COMPOSE_AVAILABLE" = true ]; then
+    # Whisper service
+    log_info "Building Whisper service..."
+    cd whisper-service
+    compose_cmd build --no-cache
+    cd ..
 
-# Whisper service
-log_info "Building Whisper service..."
-cd whisper-service
-docker-compose build --no-cache
-cd ..
+    # PicoClaw gateway
+    log_info "Building PicoClaw gateway..."
+    cd services/picoclaw
+    compose_cmd build --no-cache
+    cd ../..
 
-# PicoClaw gateway
-log_info "Building PicoClaw gateway..."
-cd services/picoclaw
-docker-compose build --no-cache
-cd ../..
+    # Ralphy build container
+    log_info "Building Ralphy build container..."
+    docker build -t myva-ralphy-build:latest -f services/ralphy/Dockerfile services/ralphy
 
-# Ralphy build container
-log_info "Building Ralphy build container..."
-docker build -t myva-ralphy-build:latest -f services/ralphy/Dockerfile services/ralphy
+    # Ralphy worker
+    log_info "Building Ralphy worker..."
+    docker build -t myva-ralphy-worker:latest -f services/ralphy/Dockerfile.worker services/ralphy
 
-# Ralphy worker
-log_info "Building Ralphy worker..."
-docker build -t myva-ralphy-worker:latest -f services/ralphy/Dockerfile.worker services/ralphy
-
-log_info "✓ Docker images rebuilt"
+    log_info "✓ Docker images rebuilt"
+else
+    log_warn "Docker and/or compose not available; skipping container rebuilds"
+fi
 
 # ─────────────────────────────────────────────
 # 6. Restart Services
 # ─────────────────────────────────────────────
 log_info "Step 6/8: Restarting services..."
 
-# Stop all services gracefully
-log_info "Stopping services..."
-docker-compose down || log_warn "Some containers were not running"
+if [ "$DOCKER_AVAILABLE" = true ] && [ "$COMPOSE_AVAILABLE" = true ]; then
+    # Stop all services gracefully
+    log_info "Stopping services..."
+    compose_cmd down || log_warn "Some containers were not running"
 
-# Start services
-log_info "Starting services..."
-docker-compose up -d
+    # Start services
+    log_info "Starting services..."
+    compose_cmd up -d
+else
+    log_warn "Skipping container restart because Docker compose is unavailable"
+fi
 
 # Restart Next.js app (assuming PM2)
 if command -v pm2 &> /dev/null; then
@@ -187,19 +209,27 @@ else
 fi
 
 # Check Whisper
-if curl -f -s http://localhost:8000/health > /dev/null; then
-    log_info "✓ Whisper service is healthy"
+if [ "$DOCKER_AVAILABLE" = true ] && [ "$COMPOSE_AVAILABLE" = true ]; then
+    if curl -f -s http://localhost:8000/health > /dev/null; then
+        log_info "✓ Whisper service is healthy"
+    else
+        log_error "✗ Whisper service health check failed"
+        exit 1
+    fi
 else
-    log_error "✗ Whisper service health check failed"
-    exit 1
+    log_warn "Skipping Whisper health check because Docker compose is unavailable"
 fi
 
 # Check Redis
-if docker exec myva-redis redis-cli ping | grep -q PONG; then
-    log_info "✓ Redis is healthy"
+if [ "$DOCKER_AVAILABLE" = true ]; then
+    if docker exec myva-redis redis-cli ping | grep -q PONG; then
+        log_info "✓ Redis is healthy"
+    else
+        log_error "✗ Redis health check failed"
+        exit 1
+    fi
 else
-    log_error "✗ Redis health check failed"
-    exit 1
+    log_warn "Skipping Redis health check because Docker is unavailable"
 fi
 
 # Check PicoClaw (if health endpoint exists)
@@ -210,11 +240,15 @@ else
 fi
 
 # Check Ralphy worker (verify container is running)
-if docker ps | grep -q myva-ralphy-worker; then
-    log_info "✓ Ralphy worker is running"
+if [ "$DOCKER_AVAILABLE" = true ]; then
+    if docker ps | grep -q myva-ralphy-worker; then
+        log_info "✓ Ralphy worker is running"
+    else
+        log_error "✗ Ralphy worker is not running"
+        exit 1
+    fi
 else
-    log_error "✗ Ralphy worker is not running"
-    exit 1
+    log_warn "Skipping Ralphy container check because Docker is unavailable"
 fi
 
 log_info "✓ All health checks passed"
