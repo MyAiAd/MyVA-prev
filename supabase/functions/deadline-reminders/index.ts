@@ -137,7 +137,7 @@ serve(async (req) => {
           const payload = JSON.stringify({
             title,
             body,
-            icon: '/icon-192x192.png',
+            icon: '/LogoDarkShieldStroke.png',
             badge: '/icon-96x96.png',
             tag: `deadline-${plan.id}`,
             data: {

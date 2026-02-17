@@ -155,7 +155,7 @@ serve(async (req) => {
         const payload = JSON.stringify({
           title: '🌟 Fresh Start',
           body: "Welcome back. Every day is a fresh start.",
-          icon: '/icon-192x192.png',
+          icon: '/LogoDarkShieldStroke.png',
           data: { url: '/' }
         })
 

@@ -193,7 +193,7 @@ function SidebarContent({
       {/* Logo and branding - simplified */}
       <div className="flex items-center justify-between h-16 flex-shrink-0 pl-16 pr-4 bg-primary">
         <div className="flex items-center space-x-3">
-          <Image src="/logo.jpg" alt="MyVA Logo" width={32} height={32} className="h-8 w-8 rounded" />
+          <Image src="/LogoDarkShieldStroke.png" alt="MyVA Logo" width={32} height={32} className="h-8 w-8 rounded" />
           <div>
             <h1 className="text-primary-foreground font-semibold">MyVA</h1>
           </div>

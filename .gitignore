@@ -239,4 +239,5 @@ personal-notes.txt
 notes.txt
 todo-secrets.txt
 *.png
+!public/LogoDarkShieldStroke.png
 .audio-generation-reference.md

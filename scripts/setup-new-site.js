@@ -205,7 +205,7 @@ Customize your site's appearance:
 NEXT_PUBLIC_BRAND_PRIMARY_COLOR="${config.primaryColor}"
 NEXT_PUBLIC_BRAND_SECONDARY_COLOR="${config.secondaryColor}"
 NEXT_PUBLIC_BRAND_LOGO_URL="/logo.png"
-NEXT_PUBLIC_BRAND_FAVICON_URL="/favicon.svg"
+NEXT_PUBLIC_BRAND_FAVICON_URL="/LogoDarkShieldStroke.png"
 \`\`\`
 
 ## 🚢 Deployment

@@ -84,7 +84,7 @@ const config: AppConfig = {
     primaryColor: process.env.NEXT_PUBLIC_BRAND_PRIMARY_COLOR || '#4F46E5',
     secondaryColor: process.env.NEXT_PUBLIC_BRAND_SECONDARY_COLOR || '#10B981',
     logoUrl: process.env.NEXT_PUBLIC_BRAND_LOGO_URL || '/logo.png',
-    faviconUrl: process.env.NEXT_PUBLIC_BRAND_FAVICON_URL || '/favicon.svg',
+    faviconUrl: process.env.NEXT_PUBLIC_BRAND_FAVICON_URL || '/LogoDarkShieldStroke.png',
   },
   features: {
     treatmentSessions: process.env.NEXT_PUBLIC_FEATURE_TREATMENT_SESSIONS === 'true',

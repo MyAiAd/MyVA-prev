@@ -11,8 +11,8 @@ self.addEventListener('push', function(event) {
   let notificationData = {
     title: 'MyVA Notification',
     body: 'You have a new notification',
-    icon: '/icon-192x192.png',
-    badge: '/favicon-32x32.png',
+    icon: '/LogoDarkShieldStroke.png',
+    badge: '/LogoDarkShieldStroke.png',
     data: {
       url: '/dashboard',
     }
