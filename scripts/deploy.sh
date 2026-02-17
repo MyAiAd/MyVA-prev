@@ -5,14 +5,16 @@
 # Usage: ./scripts/deploy.sh [--production]
 #
 # Idempotent: Safe to run multiple times
-# Logs to: /var/log/myva/deploy.log
+# Logs to: /srv/MyVA/logs/deploy.log (fallback: /tmp/myva-deploy.log)
 
 set -e
 
 # Configuration
 REPO_DIR="/srv/MyVA"
-LOG_FILE="/var/log/myva/deploy.log"
-DEPLOY_USER="myva"
+LOG_DIR="${REPO_DIR}/logs"
+LOG_FILE="${LOG_DIR}/deploy.log"
+FALLBACK_LOG_FILE="/tmp/myva-deploy.log"
+DEPLOY_USER="${DEPLOY_USER:-deploy}"
 NODE_ENV="${NODE_ENV:-production}"
 
 # Colors for output
@@ -42,17 +44,20 @@ log_error() {
     log "ERROR" "${RED}$@${NC}"
 }
 
-# Ensure log directory exists
-mkdir -p /var/log/myva
-touch "$LOG_FILE"
+# Ensure log directory exists, with fallback path when permissions are limited
+if ! mkdir -p "$LOG_DIR" 2>/dev/null || ! touch "$LOG_FILE" 2>/dev/null; then
+    LOG_FILE="$FALLBACK_LOG_FILE"
+    touch "$LOG_FILE"
+fi
 
 log_info "=== MyVA Platform Deployment Started ==="
 log_info "Repository: $REPO_DIR"
 log_info "Environment: $NODE_ENV"
 
-# Check if running as correct user
-if [ "$(whoami)" != "$DEPLOY_USER" ] && [ "$(whoami)" != "root" ]; then
-    log_error "Must run as $DEPLOY_USER or root"
+# Check if running as an allowed user
+CURRENT_USER="$(whoami)"
+if [ "$CURRENT_USER" != "$DEPLOY_USER" ] && [ "$CURRENT_USER" != "myva" ] && [ "$CURRENT_USER" != "root" ]; then
+    log_error "Must run as $DEPLOY_USER, myva, or root (current user: $CURRENT_USER)"
     exit 1
 fi
 
