@@ -9,10 +9,10 @@
 # Note: Build context must be the MyVA repo root so we can COPY from services/zeroclaw/
 
 # ── Stage 1: Build ZeroClaw from source ──────────────────────────────────────
-# Use 1.82 as the base; zeroclaw's rust-toolchain.toml requests 1.92.0 but
-# we delete it below so the pre-installed toolchain is used as-is.
-# If a newer image is needed, bump this tag — rust:1.82-slim is the tested baseline.
-FROM rust:1.82-slim AS builder
+# Use 1.92 to match zeroclaw's rust-toolchain.toml requirement.
+# Minimum viable version is 1.85 (edition2024 stabilised), but 1.92 is
+# what the codebase targets so use it to avoid any other feature-gate issues.
+FROM rust:1.92-slim AS builder
 
 WORKDIR /build
 
