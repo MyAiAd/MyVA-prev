@@ -1,9 +1,120 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/database';
 import { getPicoClawClient, PicoClawError } from '@/lib/picoclaw-client';
+import { coerceMyVASettings, detectEnvVars, mcpEnvKey, providerKey } from '@/lib/myva-onboarding';
 
 export const runtime = 'nodejs';
 export const maxDuration = 120;
+
+function providerEnvName(providerName: string, suffix: string): string {
+  return `PICOCLAW_PROVIDERS_${providerName.toUpperCase()}_${suffix}`;
+}
+
+async function buildMyVAEnv(supabase: any, userId: string, rawSettings: unknown) {
+  const myva = coerceMyVASettings(rawSettings);
+  const providers = myva.agents.providers.length > 0 ? myva.agents.providers : [];
+  if (!myva.quick_start && providers.length === 0) {
+    return { error: 'No AI providers configured' as const };
+  }
+
+  const env: Record<string, string> = {
+    PICOCLAW_AGENTS_DEFAULTS_PROVIDER: myva.quick_start
+      ? 'openrouter'
+      : myva.agents.defaults.provider || providers.find((p) => p.primary)?.name || providers[0]?.name || 'openrouter',
+    PICOCLAW_AGENTS_DEFAULTS_MODEL: myva.quick_start
+      ? 'anthropic/claude-sonnet-4'
+      : myva.agents.defaults.model || providers.find((p) => p.primary)?.model || 'anthropic/claude-sonnet-4',
+    PICOCLAW_AGENTS_DEFAULTS_MAX_TOKENS: String(myva.quick_start ? 4096 : myva.agents.defaults.max_tokens),
+    PICOCLAW_AGENTS_DEFAULTS_TEMPERATURE: String(myva.quick_start ? 0.7 : myva.agents.defaults.temperature),
+    PICOCLAW_AGENTS_DEFAULTS_MAX_TOOL_ITERATIONS: String(myva.agents.defaults.max_tool_iterations || 10),
+    PICOCLAW_AGENTS_DEFAULTS_RESTRICT_TO_WORKSPACE: String(myva.agents.defaults.restrict_to_workspace ?? true),
+  };
+
+  const providerOrder = myva.quick_start
+    ? [{ name: 'openrouter', primary: true, model: 'anthropic/claude-sonnet-4', base_url: null, proxy: null }]
+    : [...providers].sort((a, b) => (a.primary === b.primary ? 0 : a.primary ? -1 : 1));
+
+  for (const provider of providerOrder) {
+    const { data: keyValue } = await supabase.rpc('get_api_key', {
+      p_user_id: userId,
+      p_key_name: providerKey(provider.name),
+    });
+    if (!keyValue) continue;
+
+    env[providerEnvName(provider.name, 'API_KEY')] = keyValue;
+    if (provider.base_url) env[providerEnvName(provider.name, 'API_BASE')] = provider.base_url;
+    if (provider.proxy) env[providerEnvName(provider.name, 'PROXY')] = provider.proxy;
+  }
+
+  if (myva.web_tools.brave.enabled) {
+    const { data: braveKey } = await supabase.rpc('get_api_key', {
+      p_user_id: userId,
+      p_key_name: 'myva_tool_brave_api_key',
+    });
+    if (braveKey) {
+      env.PICOCLAW_TOOLS_WEB_BRAVE_ENABLED = 'true';
+      env.PICOCLAW_TOOLS_WEB_BRAVE_API_KEY = braveKey;
+      env.PICOCLAW_TOOLS_WEB_BRAVE_MAX_RESULTS = String(myva.web_tools.brave.max_results || 10);
+    }
+  }
+  env.PICOCLAW_TOOLS_WEB_DUCKDUCKGO_ENABLED = String(myva.web_tools.duckduckgo.enabled);
+  env.PICOCLAW_TOOLS_WEB_DUCKDUCKGO_MAX_RESULTS = String(myva.web_tools.duckduckgo.max_results || 10);
+
+  for (const channel of ['telegram', 'discord', 'slack'] as const) {
+    const cfg = myva.channels[channel];
+    if (!cfg?.enabled) continue;
+    const { data: token } = await supabase.rpc('get_api_key', {
+      p_user_id: userId,
+      p_key_name: `myva_channel_${channel}_token`,
+    });
+    if (!token) continue;
+    env[`PICOCLAW_CHANNELS_${channel.toUpperCase()}_ENABLED`] = 'true';
+    if (channel === 'slack') {
+      env.PICOCLAW_CHANNELS_SLACK_BOT_TOKEN = token;
+    } else {
+      env[`PICOCLAW_CHANNELS_${channel.toUpperCase()}_TOKEN`] = token;
+    }
+    if (cfg.allow_from?.length) {
+      env[`PICOCLAW_CHANNELS_${channel.toUpperCase()}_ALLOW_FROM`] = JSON.stringify(cfg.allow_from);
+    }
+  }
+
+  const resolvedMcpServers: Record<string, unknown> = {};
+  for (const server of myva.mcp.servers) {
+    if (!server.enabled) continue;
+    const envVars = server.env_vars?.length ? server.env_vars : detectEnvVars(server.command, server.args || []);
+    let command = server.command;
+    let args = [...(server.args || [])];
+    let missing = false;
+    for (const varName of envVars) {
+      const { data: value } = await supabase.rpc('get_api_key', {
+        p_user_id: userId,
+        p_key_name: mcpEnvKey(server.name, varName),
+      });
+      if (!value) {
+        missing = true;
+        break;
+      }
+      const pattern = new RegExp(`\\$\\{${varName}\\}`, 'g');
+      command = command.replace(pattern, value);
+      args = args.map((arg) => arg.replace(pattern, value));
+    }
+    if (missing) continue;
+    resolvedMcpServers[server.name] = {
+      transport: server.transport,
+      command,
+      args,
+      url: server.url || '',
+      enabled: true,
+    };
+  }
+
+  if (Object.keys(resolvedMcpServers).length > 0) {
+    env.PICOCLAW_MCP_SERVERS = JSON.stringify(resolvedMcpServers);
+  }
+
+  return { myva, providerOrder, env };
+}
 
 /**
  * POST /api/agent/chat
@@ -113,12 +224,57 @@ export async function POST(request: NextRequest) {
       sessionId = session.id;
     }
 
-    // Send message to PicoClaw
-    const response = await client.sendMessage(sessionKey, message.trim(), {
-      projectName: project.name,
-      projectDescription: project.description ?? undefined,
-      prdContent: project.prd_content ?? undefined,
-    });
+    // Build user-specific env overrides from MyVA onboarding config
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('settings')
+      .eq('id', user.id)
+      .single();
+    const myvaResult = await buildMyVAEnv(supabase, user.id, profile?.settings?.myva);
+    if ('error' in myvaResult) {
+      return NextResponse.json({ error: myvaResult.error }, { status: 400 });
+    }
+
+    const { providerOrder, env, myva } = myvaResult;
+    const fallbackProviders = providerOrder.length
+      ? providerOrder
+      : [{ name: 'openrouter', primary: true, model: 'anthropic/claude-sonnet-4' }];
+
+    let response: Awaited<ReturnType<typeof client.sendMessage>> | null = null;
+    let lastError: unknown = null;
+    for (const provider of fallbackProviders) {
+      try {
+        const attemptEnv = {
+          ...env,
+          PICOCLAW_AGENTS_DEFAULTS_PROVIDER: provider.name,
+          PICOCLAW_AGENTS_DEFAULTS_MODEL:
+            provider.model || myva.agents.defaults.model || 'anthropic/claude-sonnet-4',
+        };
+        response = await client.sendMessage(
+          sessionKey,
+          message.trim(),
+          {
+            projectName: project.name,
+            projectDescription: project.description ?? undefined,
+            prdContent: project.prd_content ?? undefined,
+          },
+          attemptEnv
+        );
+        break;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+
+    if (!response) {
+      return NextResponse.json(
+        {
+          error: 'All configured providers failed',
+          details: lastError instanceof Error ? lastError.message : 'Unknown provider error',
+        },
+        { status: 500 }
+      );
+    }
 
     // Persist user message
     await supabase.from('agent_messages').insert({

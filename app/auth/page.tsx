@@ -41,7 +41,13 @@ function AuthPageContent() {
   // Redirect if already authenticated
   useEffect(() => {
     if (user) {
-      router.push('/dashboard');
+      const postSignup = typeof window !== 'undefined' ? sessionStorage.getItem('myva_post_signup') : null;
+      if (postSignup === 'true') {
+        sessionStorage.removeItem('myva_post_signup');
+        router.push('/onboarding/myva');
+      } else {
+        router.push('/dashboard');
+      }
     }
   }, [user, router]);
 
@@ -67,6 +73,9 @@ function AuthPageContent() {
       if (error) throw error;
 
       // Redirect to dashboard
+      if (typeof window !== 'undefined') {
+        sessionStorage.removeItem('myva_post_signup');
+      }
       router.push('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'An error occurred');
@@ -82,6 +91,9 @@ function AuthPageContent() {
     setSuccess(null);
 
     try {
+      if (typeof window !== 'undefined') {
+        sessionStorage.setItem('myva_post_signup', 'true');
+      }
       // Create the user account
       const { data: authData, error: authError } = await supabase.auth.signUp({
         email: formData.email,
@@ -91,7 +103,7 @@ function AuthPageContent() {
             first_name: formData.firstName,
             last_name: formData.lastName,
           },
-          emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
+          emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding/myva`,
         },
       });
 
@@ -162,8 +174,8 @@ function AuthPageContent() {
 
           console.log('Auth: Tenant created successfully, redirecting...');
           
-          // Redirect to dashboard
-          router.push('/dashboard');
+          // Redirect new signups into MyVA onboarding
+          router.push('/onboarding/myva');
         } else {
           // Email confirmation required
           console.log('Auth: Email confirmation required');

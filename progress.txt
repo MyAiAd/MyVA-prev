@@ -3398,3 +3398,49 @@ Changes:
 Verified:
 - Ran typecheck: ✅ Passes
 
+---
+
+## MyVA Onboarding Wizard (US-001 to US-035 from prd-myva-onboarding.json)
+Status: ✅ Implemented in single session
+Changes:
+- Added complete onboarding API surface under `app/api/onboarding/myva/**`:
+  - `GET /api/onboarding/myva/status`
+  - `POST /api/onboarding/myva` (save)
+  - `DELETE /api/onboarding/myva` (delete config)
+  - `GET /api/onboarding/myva/export`
+  - `POST /api/onboarding/myva/import` (preview + confirm apply)
+  - Test endpoints for `openrouter`, `openai`, `anthropic`, `brave`, `telegram`, `discord`, `slack`, `mcp`
+- Added shared onboarding model + key naming utilities in `lib/myva-onboarding.ts`:
+  - Vault naming convention helpers (`myva_provider_*`, `myva_tool_*`, `myva_channel_*`, `myva_mcp_*`)
+  - MCP env var detection + substitution helpers
+  - Provider pricing + monthly estimate helpers
+- Added full wizard routing and state management under `app/onboarding/myva/**`:
+  - Routes: `/onboarding/myva`, `/quick-start`, `/providers`, `/web-tools`, `/channels`, `/mcp`, `/review`
+  - Persistent wizard context with save/test/test-all flow
+  - Quick Start and full custom setup paths
+- Implemented provider multi-select + primary/fallback behavior in wizard provider step
+- Added cost estimate display logic in provider flow and review totals
+- Added Test All workflow via parallel test calls (`Promise.allSettled`) with results aggregation
+- Added MCP server UI with `${VAR_NAME}` detection and separate secret capture
+- Updated auth signup flow in `app/auth/page.tsx`:
+  - New signup redirects to `/onboarding/myva`
+  - Existing login still redirects to `/dashboard`
+- Updated dashboard page with onboarding-completion banners:
+  - Incomplete setup guard banner with per-session dismiss
+  - Quick Start/Save success banner (`?myvaReady=true`)
+- Extended settings page (`app/dashboard/settings/page.tsx`) with MyVA management:
+  - Status summary
+  - Re-configure button
+  - Import/export
+  - Delete MyVA Configuration action (DELETE confirmation flow)
+- Updated PicoClaw runtime integration:
+  - `lib/picoclaw-client.ts` now accepts `envOverrides` for injected runtime configuration
+  - `app/api/agent/chat/route.ts` now loads per-user MyVA settings + Vault secrets
+  - Runtime env var mapping to PicoClaw `PICOCLAW_*` keys
+  - Primary provider + fallback provider retry sequence
+  - MCP env variable runtime substitution before agent execution
+Notes:
+- Implemented sequentially with backend-first then UI then runtime integration.
+- MCP runtime substitution resolves from Vault only at runtime.
+- Secret values are never returned by status/export APIs.
+

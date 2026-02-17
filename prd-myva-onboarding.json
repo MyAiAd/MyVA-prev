@@ -1,0 +1,632 @@
+{
+  "project": "MyVA",
+  "branchName": "ralph/myva-onboarding-wizard",
+  "description": "MyVA Onboarding Wizard - Multi-step credential collection with Quick Start, import/export, multiple providers, cost estimates, and comprehensive testing",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Create wizard routing structure",
+      "description": "As a developer, I need a multi-step wizard route structure so users can navigate through configuration steps.",
+      "acceptanceCriteria": [
+        "Create /onboarding/myva route (Step 1: What do you need?)",
+        "Create /onboarding/myva/quick-start route (Quick Start path)",
+        "Create /onboarding/myva/providers route (Step 2: AI Providers)",
+        "Create /onboarding/myva/web-tools route (Step 3: Web Search Tools)",
+        "Create /onboarding/myva/channels route (Step 4: Communication Channels)",
+        "Create /onboarding/myva/mcp route (Step 5: MCP Servers)",
+        "Create /onboarding/myva/review route (Step 6: Review & Save)",
+        "All routes protected by auth middleware",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-002",
+      "title": "Create Vault helper RPCs for wizard key names",
+      "description": "As a developer, I need Vault RPCs to store/retrieve wizard secrets.",
+      "acceptanceCriteria": [
+        "Verify existing store_api_key, get_api_key, has_api_key RPCs work (already in migration 066)",
+        "Document key naming convention: myva_provider_{name}_api_key, myva_channel_{name}_token, myva_tool_{name}_api_key, myva_mcp_{server}_{var}",
+        "Test storing and retrieving keys with wizard naming pattern",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-003",
+      "title": "Create API endpoint for checking configuration status",
+      "description": "As a developer, I need an API endpoint to check which credentials are configured.",
+      "acceptanceCriteria": [
+        "Create GET /api/onboarding/myva/status endpoint",
+        "Validate user authentication via createClient()",
+        "Query profiles.settings.myva.onboarded_at to check if wizard completed",
+        "For each possible secret key: call supabase.rpc('has_api_key', {user_id: auth.uid(), key_name}) to check existence",
+        "Return structure: {onboarded: boolean, quick_start: boolean, secrets: {provider_openrouter: boolean, provider_openai: boolean, ...}}",
+        "Never return actual secret values",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "Create test endpoint for OpenRouter",
+      "description": "As a developer, I need a test endpoint to validate OpenRouter credentials before saving.",
+      "acceptanceCriteria": [
+        "Create POST /api/onboarding/myva/test/openrouter endpoint",
+        "Reuse existing test-openrouter logic from app/api/settings/test-openrouter/route.ts",
+        "Accept credentials in request body (not from saved config)",
+        "Return {success: boolean, message: string, details?: any}",
+        "Specific error messages for common failures (invalid key, network error, quota exceeded)",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-005",
+      "title": "Create test endpoint for OpenAI",
+      "description": "As a developer, I need a test endpoint to validate OpenAI credentials before saving.",
+      "acceptanceCriteria": [
+        "Create POST /api/onboarding/myva/test/openai endpoint",
+        "Accept API key and optional base URL in request body",
+        "Make simple API call to validate credentials (e.g., list models)",
+        "Return {success: boolean, message: string, details?: any}",
+        "Specific error messages for common failures",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-006",
+      "title": "Create test endpoint for Anthropic",
+      "description": "As a developer, I need a test endpoint to validate Anthropic credentials before saving.",
+      "acceptanceCriteria": [
+        "Create POST /api/onboarding/myva/test/anthropic endpoint",
+        "Accept API key in request body",
+        "Make simple API call to validate credentials",
+        "Return {success: boolean, message: string, details?: any}",
+        "Specific error messages for common failures",
+        "Typecheck passes"
+      ],
+      "priority": 6,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-007",
+      "title": "Create test endpoint for Brave Search",
+      "description": "As a developer, I need a test endpoint to validate Brave Search credentials before saving.",
+      "acceptanceCriteria": [
+        "Create POST /api/onboarding/myva/test/brave endpoint",
+        "Accept API key in request body",
+        "Make simple search query to validate credentials",
+        "Return {success: boolean, message: string, details?: {resultCount: number}}",
+        "Specific error messages for common failures",
+        "Typecheck passes"
+      ],
+      "priority": 7,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Create test endpoint for Telegram",
+      "description": "As a developer, I need a test endpoint to validate Telegram bot credentials before saving.",
+      "acceptanceCriteria": [
+        "Create POST /api/onboarding/myva/test/telegram endpoint",
+        "Accept bot token in request body",
+        "Call Telegram getMe API to validate token",
+        "Return {success: boolean, message: string, details?: {botName: string}}",
+        "Specific error messages for common failures",
+        "Typecheck passes"
+      ],
+      "priority": 8,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-009",
+      "title": "Create test endpoint for Discord",
+      "description": "As a developer, I need a test endpoint to validate Discord bot credentials before saving.",
+      "acceptanceCriteria": [
+        "Create POST /api/onboarding/myva/test/discord endpoint",
+        "Accept bot token in request body",
+        "Call Discord API to validate token",
+        "Return {success: boolean, message: string, details?: any}",
+        "Specific error messages for common failures",
+        "Typecheck passes"
+      ],
+      "priority": 9,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-010",
+      "title": "Create test endpoint for Slack",
+      "description": "As a developer, I need a test endpoint to validate Slack bot credentials before saving.",
+      "acceptanceCriteria": [
+        "Create POST /api/onboarding/myva/test/slack endpoint",
+        "Accept bot token in request body",
+        "Call Slack auth.test API to validate token",
+        "Return {success: boolean, message: string, details?: any}",
+        "Specific error messages for common failures",
+        "Typecheck passes"
+      ],
+      "priority": 10,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Create test endpoint for MCP servers",
+      "description": "As a developer, I need a test endpoint to validate MCP server connectivity before saving.",
+      "acceptanceCriteria": [
+        "Create POST /api/onboarding/myva/test/mcp endpoint",
+        "Accept server config in request body (name, transport, command/url)",
+        "Attempt basic connection to server",
+        "Return {success: boolean, message: string, details?: any}",
+        "Specific error messages for connection failures",
+        "Typecheck passes"
+      ],
+      "priority": 11,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-012",
+      "title": "Create API endpoint for saving wizard configuration",
+      "description": "As a developer, I need an API endpoint to save wizard configuration atomically.",
+      "acceptanceCriteria": [
+        "Create POST /api/onboarding/myva endpoint",
+        "Validate user authentication via createClient()",
+        "Accept payload with providers (array), webTools, channels, mcp sections, quick_start flag",
+        "For each secret field: call supabase.rpc('store_api_key', {user_id: auth.uid(), key_name, key_value})",
+        "Store non-secret config in profiles.settings.myva with updated structure (quick_start, providers array)",
+        "Transaction handling: rollback on any error",
+        "Return success/error response (never return secrets)",
+        "Typecheck passes"
+      ],
+      "priority": 12,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-013",
+      "title": "Implement wizard state management",
+      "description": "As a developer, I need wizard state management to track user selections across steps.",
+      "acceptanceCriteria": [
+        "Create React Context for wizard state",
+        "State includes: quickStart, selectedSections, providers (array), webTools, channels, mcpServers",
+        "Each step can access and update wizard state",
+        "State persists during navigation between steps",
+        "Typecheck passes"
+      ],
+      "priority": 13,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-014",
+      "title": "Implement Step 1 - Section selection with Quick Start",
+      "description": "As a user, I want to choose between Quick Start and Custom Setup.",
+      "acceptanceCriteria": [
+        "Two prominent options: 'Quick Start' and 'Custom Setup'",
+        "Quick Start option: 'Get started in 2 minutes with just your API key'",
+        "Custom Setup option: 'Configure all settings and integrations'",
+        "Quick Start button navigates to /onboarding/myva/quick-start",
+        "Custom Setup shows checkboxes for: AI Providers, Web Tools, Communication Channels, MCP Servers",
+        "AI Providers checkbox checked by default in Custom Setup",
+        "Custom Setup continues to first selected section or Review",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 14,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-015",
+      "title": "Implement Quick Start flow",
+      "description": "As a new user, I want Quick Start to get me operational with minimal effort.",
+      "acceptanceCriteria": [
+        "Quick Start page shows: 'Enter your OpenRouter API key to get started'",
+        "Single API key input field (password with show/hide)",
+        "Link to 'Get an API key at openrouter.ai'",
+        "Test Connection button validates key",
+        "On success: saves with defaults (claude-sonnet-4, temp=0.7, max_tokens=4096)",
+        "Sets quick_start: true flag in settings",
+        "Navigates to dashboard with success message: 'MyVA is ready! You can customize settings later.'",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 15,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-016",
+      "title": "Implement Step 2 - AI Provider configuration with multiple providers",
+      "description": "As a user, I want to configure multiple AI providers simultaneously.",
+      "acceptanceCriteria": [
+        "Provider selection with checkboxes (not radio): OpenRouter (recommended), OpenAI, Anthropic, Custom",
+        "Each selected provider expands to show configuration section",
+        "For each provider: API key input, optional base URL/proxy, model selection",
+        "One provider can be marked as 'Primary' (radio buttons across providers)",
+        "Default settings shown once: max_tokens, temperature (applies to all providers)",
+        "Test Connection button for each configured provider",
+        "Visual indicator of which providers configured and tested",
+        "Cost estimate displayed for each provider",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 16,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-017",
+      "title": "Implement provider cost estimation",
+      "description": "As a user, I want to see cost estimates for each provider.",
+      "acceptanceCriteria": [
+        "Each provider section shows pricing info: input cost per 1K tokens, output cost per 1K tokens",
+        "Example shown: 'Example: 1000 messages/month ≈ $X'",
+        "OpenRouter shows dynamic pricing from API if available",
+        "Static pricing for OpenAI, Anthropic, others",
+        "Tooltip explains: 'Estimates based on average usage. Actual costs vary.'",
+        "Cost info styled subtly (not overwhelming)",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 17,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-018",
+      "title": "Implement Step 3 - Web Tools configuration UI",
+      "description": "As a user, I want to configure web search tools so MyVA can search the internet.",
+      "acceptanceCriteria": [
+        "Brave Search: toggle + API key input + max_results setting (default 10)",
+        "DuckDuckGo: toggle + max_results setting (no API key required)",
+        "Test Connection button for Brave (validates API key with actual search)",
+        "Test shows success with sample results count or error with specific message",
+        "Visual indicator of which tools are configured and tested",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 18,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-019",
+      "title": "Implement Step 4 - Communication Channels configuration UI",
+      "description": "As a user, I want to configure communication channels so MyVA can interact on various platforms.",
+      "acceptanceCriteria": [
+        "Accordion UI with sections for: Telegram, Discord, Slack, Email",
+        "Each channel has: enable toggle, required credentials, optional allow_from list",
+        "Telegram: bot token, webhook settings",
+        "Discord: bot token, webhook settings",
+        "Slack: bot token, signing secret, webhook settings",
+        "Email: SMTP settings (host, port, username, password)",
+        "Test Connection button for each enabled channel",
+        "Test validates credentials and shows success/error with specific details",
+        "Visual indicator of which channels are configured and tested",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 19,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-020",
+      "title": "Implement Step 5 - MCP Servers with env var substitution",
+      "description": "As a user, I want to configure MCP servers with environment variable support.",
+      "acceptanceCriteria": [
+        "Warning banner: 'Only add MCP servers from sources you trust'",
+        "Add Server button opens server configuration dialog",
+        "Server form: name, transport (stdio/http), command+args OR url, enabled toggle",
+        "Help text for command/args: 'Use ${VAR_NAME} for secrets (e.g., --api-key=${API_KEY})'",
+        "When ${VAR_NAME} detected, prompt for actual value separately",
+        "Values stored in Vault as myva_mcp_{server_name}_{var_name}",
+        "List of servers with edit/delete actions",
+        "Test Connection button attempts to connect",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 20,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-021",
+      "title": "Implement Step 6 - Review & Save with Test All",
+      "description": "As a user, I want to review and test all configurations before saving.",
+      "acceptanceCriteria": [
+        "Summary sections for each configured area",
+        "Secrets masked with 'configured' indicator",
+        "Non-secrets displayed in full",
+        "Test All Configurations button at top",
+        "Test All runs parallel tests, shows progress (Testing 1 of 5...)",
+        "Each section updates with real-time test results",
+        "Individual test buttons still available",
+        "Warning if AI Providers empty",
+        "Save & Finish enabled after Test All or acknowledged failures",
+        "Loading state during save",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 21,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-022",
+      "title": "Implement Test All functionality",
+      "description": "As a developer, I need Test All to run parallel validations.",
+      "acceptanceCriteria": [
+        "Test All button triggers parallel fetch to all test endpoints",
+        "Use Promise.allSettled to run tests concurrently",
+        "Update UI progressively as each test completes",
+        "Aggregate results: {total, passed, failed, details: [...]}",
+        "Return structured results to update UI sections",
+        "Handle timeout (10s per test)",
+        "Typecheck passes"
+      ],
+      "priority": 22,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-023",
+      "title": "Implement wizard navigation and flow control",
+      "description": "As a user, I can navigate freely through wizard steps.",
+      "acceptanceCriteria": [
+        "Back button available on steps 2-6",
+        "Skip button available on optional sections",
+        "Progress indicator shows current step",
+        "URL navigation works (bookmark/refresh)",
+        "Leaving wizard shows confirmation dialog",
+        "Quick Start path bypasses multi-step flow",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 23,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-024",
+      "title": "Add loading and error states to wizard",
+      "description": "As a user, I see clear feedback during async operations.",
+      "acceptanceCriteria": [
+        "Test buttons show loading spinner during validation",
+        "Test buttons disabled during validation",
+        "Success messages show with green checkmark icon",
+        "Error messages show with red X icon and specific error text",
+        "Save operation shows loading overlay on review page",
+        "Network errors show user-friendly messages with retry option",
+        "Test All shows progress bar and status",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 24,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-025",
+      "title": "Add wizard form validation",
+      "description": "As a user, I get immediate feedback on invalid inputs.",
+      "acceptanceCriteria": [
+        "API key fields validate non-empty when provider enabled",
+        "URL fields validate proper URL format",
+        "Port numbers validate numeric range (1-65535)",
+        "Email addresses validate proper format",
+        "Max results validates positive integers",
+        "Temperature validates 0-1 range",
+        "Max tokens validates positive integers",
+        "MCP env var names validate ${VAR_NAME} syntax",
+        "Validation errors show inline below fields",
+        "Continue buttons disabled until current step valid",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 25,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-026",
+      "title": "Style wizard with consistent UI",
+      "description": "As a user, the wizard feels polished and professional.",
+      "acceptanceCriteria": [
+        "Consistent spacing and typography throughout",
+        "Clear visual hierarchy",
+        "Form inputs use existing component library styles",
+        "Password fields have show/hide toggle",
+        "Checkboxes and toggles use consistent styling",
+        "Buttons follow existing variants",
+        "Responsive layout (mobile, tablet, desktop)",
+        "Color scheme matches MyVA branding",
+        "Accessibility: labels, ARIA, keyboard navigation",
+        "Quick Start path has distinct, welcoming design",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 26,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-027",
+      "title": "Redirect post-signup to wizard",
+      "description": "As a new user, I am redirected to the onboarding wizard after signup.",
+      "acceptanceCriteria": [
+        "Modify app/auth/page.tsx to redirect to /onboarding/myva after signup + tenant creation",
+        "Existing users (login, not signup) redirect to /dashboard",
+        "Differentiate between signup and login in auth flow",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 27,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-028",
+      "title": "Add dashboard guard for incomplete onboarding",
+      "description": "As a user who skipped onboarding, I see a banner directing me to complete setup.",
+      "acceptanceCriteria": [
+        "Dashboard layout checks profiles.settings.myva.onboarded_at",
+        "If null or no AI provider: show banner",
+        "Banner: 'Complete MyVA setup to enable autonomous agent features' + Configure Now button",
+        "Banner dismissible per session (sessionStorage)",
+        "Configure Now navigates to /onboarding/myva",
+        "Banner hidden if onboarded or quick_start completed",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 28,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-029",
+      "title": "Add configuration management to settings",
+      "description": "As a user, I want to manage my MyVA configuration from settings.",
+      "acceptanceCriteria": [
+        "Add 'MyVA Configuration' section to settings page",
+        "Show summary: X providers, Y tools, Z channels configured",
+        "Re-configure MyVA button navigates to /onboarding/myva",
+        "Export Configuration button downloads JSON file",
+        "Import Configuration button with file picker",
+        "Delete Configuration button in danger zone",
+        "When re-running: pre-populate non-secrets, show 'configured' for secrets",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 29,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-030",
+      "title": "Implement export configuration functionality",
+      "description": "As a user, I want to export my configuration as JSON.",
+      "acceptanceCriteria": [
+        "Create GET /api/onboarding/myva/export endpoint",
+        "Load profiles.settings.myva for user",
+        "Replace all secret references with 'REDACTED'",
+        "Return JSON with structure matching settings format",
+        "Client downloads as myva-config-YYYY-MM-DD.json",
+        "Export includes metadata: exported_at, myva_version",
+        "Typecheck passes"
+      ],
+      "priority": 30,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-031",
+      "title": "Implement import configuration functionality",
+      "description": "As a user, I want to import configuration from JSON file.",
+      "acceptanceCriteria": [
+        "Create POST /api/onboarding/myva/import endpoint",
+        "Validate JSON structure matches expected format",
+        "Show preview of changes before applying",
+        "Import confirmation modal shows what will change",
+        "On confirm: merge imported config with existing (preserve secrets unless provided)",
+        "Skip REDACTED values in import",
+        "Update profiles.settings.myva",
+        "Return success/error with details",
+        "Typecheck passes"
+      ],
+      "priority": 31,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-032",
+      "title": "Implement delete configuration functionality",
+      "description": "As a user, I want to delete my configuration and start fresh.",
+      "acceptanceCriteria": [
+        "Delete Configuration button shows warning dialog",
+        "Dialog requires typing 'DELETE' to confirm",
+        "On confirm: delete all Vault keys with myva_ prefix",
+        "Clear profiles.settings.myva to null",
+        "After deletion: dashboard shows onboarding banner",
+        "After deletion: settings shows 'Not configured' status",
+        "Create DELETE /api/onboarding/myva endpoint for this",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 32,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-033",
+      "title": "Update PicoClawClient to accept environment overrides",
+      "description": "As a developer, I need PicoClawClient to inject user-specific environment variables.",
+      "acceptanceCriteria": [
+        "Extend PicoClawClient.sendMessage() to accept envOverrides?: Record<string, string>",
+        "Modify buildCommand() to construct env var list from overrides",
+        "Format: docker exec <container> env KEY1=val1 KEY2=val2 picoclaw agent ...",
+        "Support PicoClaw env var naming: PICOCLAW_PROVIDERS_OPENROUTER_API_KEY, PICOCLAW_AGENTS_DEFAULTS_MODEL, etc.",
+        "Support multiple providers via PICOCLAW_PROVIDERS array or fallback logic",
+        "Typecheck passes"
+      ],
+      "priority": 33,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-034",
+      "title": "Update agent chat route to load user configuration",
+      "description": "As a user, when I chat with the agent, it uses my configured credentials.",
+      "acceptanceCriteria": [
+        "In app/api/agent/chat/route.ts, load profiles.settings.myva for user",
+        "Fetch secrets from Vault for all configured providers",
+        "Build env vars object from config + secrets",
+        "Map to PicoClaw env var names",
+        "Pass primary provider to PicoClawClient",
+        "Implement fallback: if primary fails, try secondary providers",
+        "Handle missing provider gracefully (error response)",
+        "Handle Quick Start configs (use defaults)",
+        "Typecheck passes"
+      ],
+      "priority": 34,
+      "passes": true,
+      "notes": ""
+    },
+    {
+      "id": "US-035",
+      "title": "Implement MCP environment variable substitution at runtime",
+      "description": "As a developer, I need MCP server configs to resolve env vars at runtime.",
+      "acceptanceCriteria": [
+        "When loading MCP server config, identify ${VAR_NAME} tokens in command/args",
+        "For each token, fetch value from Vault: myva_mcp_{server_name}_{var_name}",
+        "Substitute tokens with actual values before starting MCP server",
+        "Pass resolved command to PicoClaw MCP initialization",
+        "Handle missing env vars gracefully (error, don't start server)",
+        "Log substitution for debugging (values masked)",
+        "Typecheck passes"
+      ],
+      "priority": 35,
+      "passes": true,
+      "notes": ""
+    }
+  ]
+}

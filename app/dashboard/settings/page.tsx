@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/lib/auth';
 import { useTheme } from '@/lib/theme';
 import { createClient } from '@/lib/database';
@@ -130,6 +130,23 @@ export default function SettingsPage() {
   const [hasApiKey, setHasApiKey] = useState(false);
   const [testResult, setTestResult] = useState<{ success: boolean; message: string } | null>(null);
   const [isTestingConnection, setIsTestingConnection] = useState(false);
+  const [myvaStatus, setMyvaStatus] = useState<{
+    loading: boolean;
+    configured: boolean;
+    providers: number;
+    tools: number;
+    channels: number;
+    mcpServers: number;
+  }>({
+    loading: true,
+    configured: false,
+    providers: 0,
+    tools: 0,
+    channels: 0,
+    mcpServers: 0,
+  });
+  const [importingMyVA, setImportingMyVA] = useState(false);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
 
   // TTS (Text-to-Speech) settings - US-062
   const [ttsEnabled, setTtsEnabled] = useState(false);
@@ -701,6 +718,114 @@ export default function SettingsPage() {
       checkApiKey();
     }
   }, [user]);
+
+  useEffect(() => {
+    const loadMyVAStatus = async () => {
+      try {
+        const response = await fetch('/api/onboarding/myva/status');
+        if (!response.ok) {
+          setMyvaStatus(prev => ({ ...prev, loading: false }));
+          return;
+        }
+        const data = await response.json();
+        const settings = data?.settings || {};
+        const providers = settings?.agents?.providers?.length || 0;
+        const tools = [settings?.web_tools?.brave?.enabled, settings?.web_tools?.duckduckgo?.enabled].filter(Boolean).length;
+        const channels = [
+          settings?.channels?.telegram?.enabled,
+          settings?.channels?.discord?.enabled,
+          settings?.channels?.slack?.enabled,
+          settings?.channels?.email?.enabled,
+        ].filter(Boolean).length;
+        const mcpServers = settings?.mcp?.servers?.length || 0;
+
+        setMyvaStatus({
+          loading: false,
+          configured: !!data?.onboarded || !!settings?.quick_start,
+          providers,
+          tools,
+          channels,
+          mcpServers,
+        });
+      } catch (error) {
+        console.error('Error loading MyVA status:', error);
+        setMyvaStatus(prev => ({ ...prev, loading: false }));
+      }
+    };
+    if (user) loadMyVAStatus();
+  }, [user]);
+
+  const handleExportMyVA = async () => {
+    const response = await fetch('/api/onboarding/myva/export');
+    if (!response.ok) {
+      alert('Failed to export MyVA configuration');
+      return;
+    }
+    const data = await response.json();
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const date = new Date().toISOString().slice(0, 10);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `myva-config-${date}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+
+  const handleImportMyVA = async (file?: File | null) => {
+    if (!file) return;
+    setImportingMyVA(true);
+    try {
+      const text = await file.text();
+      const config = JSON.parse(text);
+
+      const previewResponse = await fetch('/api/onboarding/myva/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config }),
+      });
+      const previewData = await previewResponse.json();
+      if (!previewResponse.ok) throw new Error(previewData.message || 'Invalid import file');
+
+      const confirmed = confirm(
+        `Will update ${previewData.preview.providers} providers, ${previewData.preview.web_tools} web tools, ` +
+        `${previewData.preview.channels} channels, ${previewData.preview.mcp_servers} MCP servers.\n\n` +
+        'Secrets marked REDACTED will not be imported.\n\nApply import?'
+      );
+      if (!confirmed) return;
+
+      const applyResponse = await fetch('/api/onboarding/myva/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ config, confirm: true }),
+      });
+      const applyData = await applyResponse.json();
+      if (!applyResponse.ok) throw new Error(applyData.message || 'Import failed');
+
+      alert('MyVA configuration imported successfully');
+      window.location.reload();
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Failed to import configuration');
+    } finally {
+      setImportingMyVA(false);
+      if (importInputRef.current) importInputRef.current.value = '';
+    }
+  };
+
+  const handleDeleteMyVAConfiguration = async () => {
+    const confirmation = prompt(
+      'This will permanently delete all MyVA configuration including API keys, tokens, provider settings, and preferences.\nType DELETE to confirm.'
+    );
+    if (confirmation !== 'DELETE') return;
+
+    const response = await fetch('/api/onboarding/myva', { method: 'DELETE' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      alert(data.message || 'Failed to delete MyVA configuration');
+      return;
+    }
+    alert('Configuration deleted. You can start fresh anytime.');
+    window.location.reload();
+  };
 
   return (
     <TooltipProvider>
@@ -2034,6 +2159,58 @@ export default function SettingsPage() {
           {/* Accountability Partners */}
           <AccountabilityPartnersSection />
 
+          {/* MyVA Configuration */}
+          <Card className="bg-card">
+            <CardHeader>
+              <CardTitle className="text-foreground">MyVA Configuration</CardTitle>
+              <CardDescription>
+                Manage onboarding configuration, backups, and reset actions.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {myvaStatus.loading ? (
+                <p className="text-sm text-muted-foreground">Loading configuration status...</p>
+              ) : (
+                <div className="rounded-md border p-3 text-sm">
+                  {myvaStatus.configured ? (
+                    <>
+                      <p>{myvaStatus.providers} providers configured</p>
+                      <p>{myvaStatus.tools} web tools enabled</p>
+                      <p>{myvaStatus.channels} channels enabled</p>
+                      <p>{myvaStatus.mcpServers} MCP servers configured</p>
+                    </>
+                  ) : (
+                    <p>Not configured yet.</p>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => (window.location.href = '/onboarding/myva')}>
+                  Re-configure MyVA
+                </Button>
+                <Button variant="outline" onClick={handleExportMyVA}>
+                  <Download className="h-4 w-4 mr-2" />
+                  Export Configuration
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => importInputRef.current?.click()}
+                  disabled={importingMyVA}
+                >
+                  {importingMyVA ? 'Importing...' : 'Import Configuration'}
+                </Button>
+                <input
+                  ref={importInputRef}
+                  type="file"
+                  accept="application/json"
+                  className="hidden"
+                  onChange={(e) => handleImportMyVA(e.target.files?.[0])}
+                />
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Danger Zone */}
           <Card className="bg-card border-red-200 dark:border-red-800">
             <CardHeader>
@@ -2050,6 +2227,13 @@ export default function SettingsPage() {
                   className="w-full md:w-auto"
                 >
                   Delete Account
+                </Button>
+                <Button
+                  onClick={handleDeleteMyVAConfiguration}
+                  variant="destructive"
+                  className="w-full md:w-auto"
+                >
+                  Delete MyVA Configuration
                 </Button>
               </div>
             </CardContent>

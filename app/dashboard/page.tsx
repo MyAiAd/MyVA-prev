@@ -16,8 +16,10 @@ function DashboardContent() {
   const searchParams = useSearchParams();
   const [loading, setLoading] = useState(true);
   const [showConfirmationBanner, setShowConfirmationBanner] = useState(false);
+  const [showMyvaReadyBanner, setShowMyvaReadyBanner] = useState(false);
   const [wheels, setWheels] = useState<WheelSummary[]>([]);
   const [showReassessmentBanner, setShowReassessmentBanner] = useState(false);
+  const [showMyvaBanner, setShowMyvaBanner] = useState(false);
   const [daysSinceLastWheel, setDaysSinceLastWheel] = useState(0);
   const [actionStats, setActionStats] = useState<{
     total: number;
@@ -32,6 +34,7 @@ function DashboardContent() {
   // Check for email confirmation success
   useEffect(() => {
     const confirmedParam = searchParams.get('confirmed');
+    const myvaReadyParam = searchParams.get('myvaReady');
     if (confirmedParam === 'true') {
       setShowConfirmationBanner(true);
       const timer = setTimeout(() => {
@@ -42,7 +45,24 @@ function DashboardContent() {
       }, 500);
       return () => clearTimeout(timer);
     }
+    if (myvaReadyParam === 'true') {
+      setShowMyvaReadyBanner(true);
+      const timer = setTimeout(() => setShowMyvaReadyBanner(false), 8000);
+      setTimeout(() => {
+        window.history.replaceState({}, '', '/dashboard');
+      }, 500);
+      return () => clearTimeout(timer);
+    }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (!profile) return;
+    const dismissed = sessionStorage.getItem("myva_onboarding_banner_dismissed") === "true";
+    const myva = profile.settings?.myva;
+    const hasProvider = Array.isArray(myva?.agents?.providers) && myva.agents.providers.length > 0;
+    const onboarded = !!myva?.onboarded_at || !!myva?.quick_start;
+    setShowMyvaBanner(!dismissed && (!onboarded || !hasProvider));
+  }, [profile]);
 
   // Fetch wheels
   useEffect(() => {
@@ -235,6 +255,58 @@ function DashboardContent() {
                   onClick={() => setShowReassessmentBanner(false)}
                   className="flex-shrink-0 text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
                   aria-label="Dismiss banner"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showMyvaReadyBanner && (
+          <div className="mb-4 animate-in slide-in-from-top duration-500">
+            <div className="rounded-xl border-2 border-green-500 bg-green-50 p-4 shadow-lg dark:bg-green-900/30">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-bold text-green-900 dark:text-green-100">MyVA is ready!</h3>
+                  <p className="text-sm text-green-800 dark:text-green-200">
+                    You can customize settings later from the settings page.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowMyvaReadyBanner(false)}
+                  className="text-green-700 hover:text-green-900"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showMyvaBanner && (
+          <div className="mb-4 animate-in slide-in-from-top duration-500">
+            <div className="rounded-xl border-2 border-amber-500 bg-amber-50 p-4 shadow-lg dark:bg-amber-950/30">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h3 className="font-bold text-amber-900 dark:text-amber-100">
+                    Complete MyVA setup to enable autonomous agent features
+                  </h3>
+                  <p className="text-sm text-amber-800 dark:text-amber-200">
+                    Finish onboarding to configure providers, channels, and tools.
+                  </p>
+                  <Button className="mt-3" onClick={() => router.push("/onboarding/myva")}>
+                    Configure Now
+                  </Button>
+                </div>
+                <button
+                  type="button"
+                  className="text-amber-700 hover:text-amber-900"
+                  onClick={() => {
+                    sessionStorage.setItem("myva_onboarding_banner_dismissed", "true");
+                    setShowMyvaBanner(false);
+                  }}
                 >
                   <X className="h-5 w-5" />
                 </button>

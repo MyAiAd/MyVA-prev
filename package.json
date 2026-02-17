@@ -24,6 +24,7 @@
     "start": "next start",
     "lint": "next lint",
     "type-check": "tsc --noEmit",
+    "typecheck": "npm run type-check",
     "db:generate": "supabase gen types typescript --project-id=YOUR_PROJECT_ID > types/supabase.ts",
     "db:reset": "supabase db reset",
     "db:push": "supabase db push",

@@ -140,7 +140,8 @@ export class PicoClawClient {
   async sendMessage(
     sessionKey: string,
     message: string,
-    context?: { projectName?: string; projectDescription?: string; prdContent?: string }
+    context?: { projectName?: string; projectDescription?: string; prdContent?: string },
+    envOverrides?: Record<string, string>
   ): Promise<MessageResponse> {
     // Build the message with optional project context prepended
     let fullMessage = message;
@@ -163,7 +164,7 @@ export class PicoClawClient {
     }
 
     const escapedMessage = this.escapeForShell(fullMessage);
-    const cmd = this.buildCommand(sessionKey, escapedMessage);
+    const cmd = this.buildCommand(sessionKey, escapedMessage, envOverrides);
 
     try {
       const { stdout, stderr } = await execAsync(cmd, {
@@ -342,16 +343,28 @@ export class PicoClawClient {
   // Private Helpers
   // -------------------------------------------------------------------------
 
-  private buildCommand(sessionKey: string, escapedMessage: string): string {
+  private buildCommand(
+    sessionKey: string,
+    escapedMessage: string,
+    envOverrides?: Record<string, string>
+  ): string {
     const safeSession = sessionKey.replace(/[^a-zA-Z0-9_:-]/g, "");
+    const envPrefix = envOverrides
+      ? Object.entries(envOverrides)
+          .filter(([, value]) => typeof value === "string" && value.length > 0)
+          .map(([key, value]) => `${key}=${this.escapeEnvValue(value)}`)
+          .join(" ")
+      : "";
+    const envCommand = envPrefix ? `env ${envPrefix} ` : "";
 
     if (this.mode === "exec") {
       // Exec into the running gateway container
       // The gateway container has the picoclaw binary available
-      return `docker exec ${this.serviceName} picoclaw agent -m ${escapedMessage} --session "${safeSession}"`;
+      return `docker exec ${this.serviceName} ${envCommand}picoclaw agent -m ${escapedMessage} --session "${safeSession}"`;
     }
 
-    // Run an ephemeral agent container
+    // Run an ephemeral agent container. Keep legacy shape for compatibility.
+    // Most production usage is exec mode where env overrides are injected.
     return `docker compose ${this.projectFlag()}run --rm picoclaw-agent -m ${escapedMessage}`;
   }
 
@@ -368,6 +381,10 @@ export class PicoClawClient {
       .replace(/\r/g, "\\r")
       .replace(/\t/g, "\\t");
     return `$'${escaped}'`;
+  }
+
+  private escapeEnvValue(value: string): string {
+    return `'${value.replace(/'/g, "'\\''")}'`;
   }
 
   private parseAgentOutput(stdout: string): string {
@@ -500,6 +517,7 @@ export async function sendAgentMessage(params: {
   userId: string;
   projectId?: string;
   message: string;
+  envOverrides?: Record<string, string>;
   context?: {
     projectName?: string;
     projectDescription?: string;
@@ -509,5 +527,5 @@ export async function sendAgentMessage(params: {
   const client = getPicoClawClient();
   const sessionKey = client.getSessionKey(params.userId, params.projectId);
 
-  return client.sendMessage(sessionKey, params.message, params.context);
+  return client.sendMessage(sessionKey, params.message, params.context, params.envOverrides);
 }
