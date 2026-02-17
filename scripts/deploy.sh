@@ -89,7 +89,11 @@ log_info "Step 1/8: Pulling latest code from git..."
 git fetch origin main
 git reset --hard origin/main
 # Re-checkout key source directories to guard against stale working tree state
-git checkout origin/main -- app components lib scripts services whisper-service docker-compose.yml package.json package-lock.json tsconfig.json next.config.js
+git checkout origin/main -- app components lib scripts whisper-service docker-compose.yml package.json package-lock.json tsconfig.json next.config.js
+
+# Initialize and update git submodules (picoclaw and ralphy)
+log_info "Updating git submodules..."
+git submodule update --init --recursive
 log_info "✓ Git pull complete"
 
 # ─────────────────────────────────────────────
