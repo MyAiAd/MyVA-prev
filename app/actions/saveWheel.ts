@@ -17,6 +17,7 @@ interface SaveWheelInput {
   parentCategoryId?: string;
   projectId?: string;
   templateId?: string;
+  accessToken?: string;
 }
 
 interface SaveWheelResult {
@@ -36,8 +37,17 @@ export async function saveWheel(input: SaveWheelInput): Promise<SaveWheelResult>
 
     // Get authenticated user
     const { data: { user }, error: authError } = await supabase.auth.getUser();
-    
-    if (authError || !user) {
+    let authenticatedUser = user;
+
+    // Fallback: support explicit bearer token when cookie auth is unavailable
+    if ((!authenticatedUser || authError) && input.accessToken) {
+      const { data: { user: tokenUser }, error: tokenAuthError } = await supabase.auth.getUser(input.accessToken);
+      if (!tokenAuthError && tokenUser) {
+        authenticatedUser = tokenUser;
+      }
+    }
+
+    if (!authenticatedUser) {
       return { success: false, error: 'Authentication required' };
     }
 
@@ -65,7 +75,7 @@ export async function saveWheel(input: SaveWheelInput): Promise<SaveWheelResult>
     const { data: wheel, error: wheelError } = await supabase
       .from('wheels')
       .insert({
-        user_id: user.id,
+        user_id: authenticatedUser.id,
         title: input.title.trim(),
         description: input.description?.trim() || null,
         project_id: input.projectId || null,

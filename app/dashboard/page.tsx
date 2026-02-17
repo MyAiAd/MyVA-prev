@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { PullToRefresh } from '@/components/mobile/PullToRefresh';
 import { Plus, CircleDot, Calendar, TrendingUp, X, CheckCircle, Heart } from 'lucide-react';
 import { getMyWheels, WheelSummary } from '@/app/actions/getMyWheels';
+import { createClient } from '@/lib/database';
 
 function DashboardContent() {
   const { profile } = useAuth();
@@ -30,6 +31,13 @@ function DashboardContent() {
     completionPercentage: number;
   } | null>(null);
   const [encouragements, setEncouragements] = useState<any[]>([]);
+
+  const getAuthHeaders = async () => {
+    const supabase = createClient();
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session?.access_token) return {};
+    return { Authorization: `Bearer ${session.access_token}` };
+  };
 
   // Check for email confirmation success
   useEffect(() => {
@@ -103,7 +111,8 @@ function DashboardContent() {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const response = await fetch('/api/action-plans');
+        const authHeaders = await getAuthHeaders();
+        const response = await fetch('/api/action-plans', { headers: authHeaders });
         if (!response.ok) return;
         
         const data = await response.json();
@@ -157,7 +166,8 @@ function DashboardContent() {
   useEffect(() => {
     const fetchEncouragements = async () => {
       try {
-        const response = await fetch('/api/encouragements');
+        const authHeaders = await getAuthHeaders();
+        const response = await fetch('/api/encouragements', { headers: authHeaders });
         if (response.ok) {
           const data = await response.json();
           setEncouragements(data.encouragements || []);

@@ -2,13 +2,18 @@ import { createServerClient } from '@/lib/database-server';
 import { NextRequest, NextResponse } from 'next/server';
 
 // Get encouragements for current user (received from partners)
-export async function GET() {
+export async function GET(request: NextRequest) {
   const supabase = createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  let authenticatedUser = user;
+  const authHeader = request.headers.get('authorization');
+  const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  if (!authenticatedUser && bearerToken) {
+    const { data: { user: tokenUser } } = await supabase.auth.getUser(bearerToken);
+    authenticatedUser = tokenUser;
+  }
 
-  if (!user) {
+  if (!authenticatedUser) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -23,7 +28,7 @@ export async function GET() {
         partner:users!accountability_partners_partner_user_id_fkey(id, email, display_name)
       )
     `)
-    .eq('accountability_partner.owner_user_id', user.id)
+    .eq('accountability_partner.owner_user_id', authenticatedUser.id)
     .order('created_at', { ascending: false })
     .limit(10);
 
@@ -38,11 +43,16 @@ export async function GET() {
 // Send encouragement (partner sends to owner)
 export async function POST(request: NextRequest) {
   const supabase = createServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: { user } } = await supabase.auth.getUser();
+  let authenticatedUser = user;
+  const authHeader = request.headers.get('authorization');
+  const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+  if (!authenticatedUser && bearerToken) {
+    const { data: { user: tokenUser } } = await supabase.auth.getUser(bearerToken);
+    authenticatedUser = tokenUser;
+  }
 
-  if (!user) {
+  if (!authenticatedUser) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
@@ -62,7 +72,7 @@ export async function POST(request: NextRequest) {
     .from('accountability_partners')
     .select('id')
     .eq('owner_user_id', ownerUserId)
-    .eq('partner_user_id', user.id)
+    .eq('partner_user_id', authenticatedUser.id)
     .is('revoked_at', null)
     .single();
 

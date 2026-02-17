@@ -7,6 +7,7 @@ import { WheelVisualization, WheelCategory } from '@/components/life-wheel/Wheel
 import { Button } from '@/components/ui/button';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
 import { saveWheel } from '@/app/actions/saveWheel';
+import { createClient } from '@/lib/database';
 
 interface CategoryWithRating {
   id: string;
@@ -94,11 +95,15 @@ export default function DrillDownRatePage({ params }: PageProps) {
         color: cat.color,
       }));
 
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+
       const result = await saveWheel({
         title: `${categories[0]?.name} Mini-Wheel`,
         categories: categoriesWithRatings,
         parentWheelId: parentWheelId || undefined,
         parentCategoryId: parentCategoryId || undefined,
+        accessToken: session?.access_token,
       });
 
       if (result.success && result.wheelId) {

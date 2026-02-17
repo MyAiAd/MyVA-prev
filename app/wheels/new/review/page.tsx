@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ArrowLeft, Save, Loader2 } from 'lucide-react';
 import { saveWheel } from '@/app/actions/saveWheel';
+import { createClient } from '@/lib/database';
 
 interface CategoryWithRating {
   id: string;
@@ -81,10 +82,14 @@ export default function NewWheelStep3Page() {
         color: cat.color,
       }));
 
+      const supabase = createClient();
+      const { data: { session } } = await supabase.auth.getSession();
+
       const result = await saveWheel({
         title: title.trim() || `My Wheel — ${new Date().toLocaleDateString()}`,
         categories: categoriesWithRatings,
         projectId: projectId || undefined,
+        accessToken: session?.access_token,
       });
 
       if (result.success && result.wheelId) {

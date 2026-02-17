@@ -7,7 +7,14 @@ export async function POST(request: NextRequest) {
     
     // Check auth
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
+    let authenticatedUser = user;
+    const authHeader = request.headers.get('authorization');
+    const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    if (!authenticatedUser && bearerToken) {
+      const { data: { user: tokenUser } } = await supabase.auth.getUser(bearerToken);
+      authenticatedUser = tokenUser;
+    }
+    if (!authenticatedUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -48,7 +55,7 @@ export async function POST(request: NextRequest) {
     const { data: actionPlan, error } = await supabase
       .from('action_plans')
       .insert({
-        user_id: user.id,
+        user_id: authenticatedUser.id,
         category_id: categoryId,
         wheel_id: wheelId,
         goal: action,
@@ -85,7 +92,14 @@ export async function GET(request: NextRequest) {
     
     // Check auth
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
+    let authenticatedUser = user;
+    const authHeader = request.headers.get('authorization');
+    const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    if (!authenticatedUser && bearerToken) {
+      const { data: { user: tokenUser } } = await supabase.auth.getUser(bearerToken);
+      authenticatedUser = tokenUser;
+    }
+    if (!authenticatedUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -104,7 +118,7 @@ export async function GET(request: NextRequest) {
           title
         )
       `)
-      .eq('user_id', user.id)
+      .eq('user_id', authenticatedUser.id)
       .order('deadline', { ascending: true });
 
     if (error) {
@@ -131,7 +145,14 @@ export async function PATCH(request: NextRequest) {
     
     // Check auth
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
+    let authenticatedUser = user;
+    const authHeader = request.headers.get('authorization');
+    const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    if (!authenticatedUser && bearerToken) {
+      const { data: { user: tokenUser } } = await supabase.auth.getUser(bearerToken);
+      authenticatedUser = tokenUser;
+    }
+    if (!authenticatedUser) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -167,7 +188,7 @@ export async function PATCH(request: NextRequest) {
       .from('action_plans')
       .update(updates)
       .eq('id', id)
-      .eq('user_id', user.id)
+      .eq('user_id', authenticatedUser.id)
       .select()
       .single();
 
