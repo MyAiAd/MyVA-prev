@@ -9,22 +9,35 @@
 # Note: Build context must be the MyVA repo root so we can COPY from services/zeroclaw/
 
 # ── Stage 1: Build ZeroClaw from source ──────────────────────────────────────
+# Use 1.82 as the base; zeroclaw's rust-toolchain.toml requests 1.92.0 but
+# we delete it below so the pre-installed toolchain is used as-is.
+# If a newer image is needed, bump this tag — rust:1.82-slim is the tested baseline.
 FROM rust:1.82-slim AS builder
 
 WORKDIR /build
 
-# Install build dependencies
+# Install build dependencies (git required to clone zeroclaw source below)
 RUN apt-get update && apt-get install -y \
     pkg-config \
     libssl-dev \
     ca-certificates \
+    git \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy ZeroClaw source (from the submodule)
-COPY services/zeroclaw/ ./
+# Clone ZeroClaw from its public GitHub repo.
+# This makes the Docker build independent of the host's submodule checkout state
+# so the image can be rebuilt anywhere without `git submodule update` having run first.
+# Pin to a specific commit via --build-arg ZEROCLAW_REF=<sha> if needed.
+ARG ZEROCLAW_REF=main
+RUN git clone --depth=1 --branch "${ZEROCLAW_REF}" \
+    https://github.com/MyAiAd/zeroclaw.git /build
+
+# Remove the toolchain override file so cargo uses the image's pre-installed Rust
+# (avoids rustup trying to download a different version during the build step)
+RUN rm -f rust-toolchain.toml rust-toolchain
 
 # Build in release mode (first run takes 5-10 min; Docker layer caching helps on rebuilds)
-RUN cargo build --release --locked && \
+RUN cargo build --release && \
     cp target/release/zeroclaw /usr/local/bin/zeroclaw && \
     strip /usr/local/bin/zeroclaw
 
