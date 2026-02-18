@@ -124,7 +124,7 @@ services:
     environment:
       # Provider + model (confirmed ZeroClaw env vars)
       - PROVIDER=${ZEROCLAW_PROVIDER:-openrouter}
-      - ZEROCLAW_MODEL=${ZEROCLAW_MODEL:-anthropic/claude-sonnet-4-20250514}
+      - ZEROCLAW_MODEL=${ZEROCLAW_MODEL:-openai/gpt-4o}
       - ZEROCLAW_TEMPERATURE=${ZEROCLAW_TEMPERATURE:-0.7}
       # API key (ZEROCLAW_API_KEY confirmed in apply_env_overrides)
       - ZEROCLAW_API_KEY=${ZEROCLAW_API_KEY:-}

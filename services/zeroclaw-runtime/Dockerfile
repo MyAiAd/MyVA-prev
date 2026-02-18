@@ -9,10 +9,10 @@
 # Note: Build context must be the MyVA repo root so we can COPY from services/zeroclaw/
 
 # ── Stage 1: Build ZeroClaw from source ──────────────────────────────────────
-# Use 1.92 to match zeroclaw's rust-toolchain.toml requirement.
-# Minimum viable version is 1.85 (edition2024 stabilised), but 1.92 is
-# what the codebase targets so use it to avoid any other feature-gate issues.
-FROM rust:1.92-slim AS builder
+# Keep builder + runtime on the same Debian family to avoid GLIBC mismatch
+# at runtime (e.g. GLIBC_2.39 required by binary but unavailable in runtime).
+# Use Rust 1.92 to match zeroclaw's rust-toolchain.toml requirement.
+FROM rust:1.92-bookworm AS builder
 
 WORKDIR /build
 

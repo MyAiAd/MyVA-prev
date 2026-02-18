@@ -13,9 +13,15 @@ import { useWizard } from "../_components/wizard-context";
 const AVAILABLE = ["openrouter", "openai", "anthropic", "custom"] as const;
 
 const MODEL_OPTIONS: Record<string, string[]> = {
-  openrouter: ["anthropic/claude-sonnet-4", "openai/gpt-4o"],
-  openai: ["gpt-4", "gpt-3.5-turbo"],
-  anthropic: ["claude-sonnet-4", "claude-opus-4"],
+  openrouter: [
+    "openai/gpt-4o",
+    "openai/gpt-4.1",
+    "openai/gpt-4.1-mini",
+    "anthropic/claude-3.7-sonnet",
+    "google/gemini-2.0-flash-001",
+  ],
+  openai: ["gpt-4o", "gpt-4.1", "gpt-4.1-mini"],
+  anthropic: ["claude-3-7-sonnet-20250219", "claude-3-5-sonnet-20241022", "claude-3-5-haiku-20241022"],
   custom: ["custom-model"],
 };
 

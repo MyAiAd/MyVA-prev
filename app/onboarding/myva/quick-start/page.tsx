@@ -28,7 +28,7 @@ export default function QuickStartPage() {
       agents: {
         defaults: {
           provider: "openrouter",
-          model: "anthropic/claude-sonnet-4",
+          model: "openai/gpt-4o",
           max_tokens: 4096,
           temperature: 0.7,
           max_tool_iterations: 10,
@@ -38,7 +38,7 @@ export default function QuickStartPage() {
           {
             name: "openrouter",
             primary: true,
-            model: "anthropic/claude-sonnet-4",
+            model: "openai/gpt-4o",
             base_url: null,
             proxy: null,
             api_key: value,

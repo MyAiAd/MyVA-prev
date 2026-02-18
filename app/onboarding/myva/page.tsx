@@ -18,9 +18,9 @@ import { coerceMyVASettings } from "@/lib/myva-onboarding";
 import * as XLSX from "xlsx";
 
 const PROVIDER_MODELS: Record<string, string> = {
-  openrouter: "anthropic/claude-sonnet-4",
-  openai: "gpt-4",
-  anthropic: "claude-sonnet-4",
+  openrouter: "openai/gpt-4o",
+  openai: "gpt-4o",
+  anthropic: "claude-3-7-sonnet-20250219",
   custom: "custom-model",
 };
 
@@ -294,7 +294,7 @@ const TEMPLATE_JSON = JSON.stringify(
           {
             name: "openrouter",
             primary: true,
-            model: "anthropic/claude-sonnet-4",
+            model: "openai/gpt-4o",
             base_url: null,
             proxy: null,
             api_key: "",

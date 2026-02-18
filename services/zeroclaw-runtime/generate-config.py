@@ -31,7 +31,7 @@ def main():
     # Core settings
     api_key       = os.environ.get("ZEROCLAW_API_KEY") or os.environ.get("API_KEY", "")
     provider      = os.environ.get("PROVIDER") or os.environ.get("ZEROCLAW_PROVIDER", "openrouter")
-    model         = os.environ.get("ZEROCLAW_MODEL", "anthropic/claude-sonnet-4-20250514")
+    model         = os.environ.get("ZEROCLAW_MODEL", "openai/gpt-4o")
     temperature   = os.environ.get("ZEROCLAW_TEMPERATURE", "0.7")
     workspace_dir = os.environ.get("ZEROCLAW_WORKSPACE", f"{config_dir.rstrip('/.zeroclaw')}/workspace")
 
@@ -73,7 +73,9 @@ def main():
         'require_pairing = false',
         'allow_public_bind = false',
         'port = 3000',
-        'host = "0.0.0.0"',
+        # Keep gateway loopback-only to avoid daemon bind warnings while
+        # still allowing channel workers (Telegram, etc.) to run normally.
+        'host = "127.0.0.1"',
     ]
 
     # channels_config.cli is a required field (no serde default)

@@ -42,14 +42,14 @@ async function buildZeroClawEnv(
   }
 
   const providerOrder = myva.quick_start
-    ? [{ name: 'openrouter', primary: true, model: 'anthropic/claude-sonnet-4', base_url: null, proxy: null }]
+    ? [{ name: 'openrouter', primary: true, model: 'openai/gpt-4o', base_url: null, proxy: null }]
     : [...providers].sort((a, b) => (a.primary === b.primary ? 0 : a.primary ? -1 : 1));
 
   const primaryProvider = providerOrder[0];
   const provider = primaryProvider?.name ?? 'openrouter';
   const model = myva.quick_start
-    ? 'anthropic/claude-sonnet-4'
-    : myva.agents.defaults.model || primaryProvider?.model || 'anthropic/claude-sonnet-4';
+    ? 'openai/gpt-4o'
+    : myva.agents.defaults.model || primaryProvider?.model || 'openai/gpt-4o';
   const temperature = myva.quick_start ? 0.7 : myva.agents.defaults.temperature ?? 0.7;
 
   // Look up the API key from Supabase Vault for the primary provider
@@ -142,8 +142,8 @@ async function buildPicoClawEnv(supabase: ReturnType<typeof createClient>, userI
       ? 'openrouter'
       : myva.agents.defaults.provider || providers.find((p) => p.primary)?.name || providers[0]?.name || 'openrouter',
     PICOCLAW_AGENTS_DEFAULTS_MODEL: myva.quick_start
-      ? 'anthropic/claude-sonnet-4'
-      : myva.agents.defaults.model || providers.find((p) => p.primary)?.model || 'anthropic/claude-sonnet-4',
+      ? 'openai/gpt-4o'
+      : myva.agents.defaults.model || providers.find((p) => p.primary)?.model || 'openai/gpt-4o',
     PICOCLAW_AGENTS_DEFAULTS_MAX_TOKENS: String(myva.quick_start ? 4096 : myva.agents.defaults.max_tokens),
     PICOCLAW_AGENTS_DEFAULTS_TEMPERATURE: String(myva.quick_start ? 0.7 : myva.agents.defaults.temperature),
     PICOCLAW_AGENTS_DEFAULTS_MAX_TOOL_ITERATIONS: String(myva.agents.defaults.max_tool_iterations || 10),
@@ -151,7 +151,7 @@ async function buildPicoClawEnv(supabase: ReturnType<typeof createClient>, userI
   };
 
   const providerOrder = myva.quick_start
-    ? [{ name: 'openrouter', primary: true, model: 'anthropic/claude-sonnet-4', base_url: null, proxy: null }]
+    ? [{ name: 'openrouter', primary: true, model: 'openai/gpt-4o', base_url: null, proxy: null }]
     : [...providers].sort((a, b) => (a.primary === b.primary ? 0 : a.primary ? -1 : 1));
 
   for (const provider of providerOrder) {
@@ -379,7 +379,7 @@ export async function POST(request: NextRequest) {
 
       const fallbackProviders = providerOrder.length
         ? providerOrder
-        : [{ name: 'openrouter', primary: true, model: 'anthropic/claude-sonnet-4' }];
+        : [{ name: 'openrouter', primary: true, model: 'openai/gpt-4o' }];
 
       for (const prov of fallbackProviders) {
         try {
@@ -429,7 +429,7 @@ export async function POST(request: NextRequest) {
 
       const fallbackProviders = providerOrder.length
         ? providerOrder
-        : [{ name: 'openrouter', primary: true, model: 'anthropic/claude-sonnet-4' }];
+        : [{ name: 'openrouter', primary: true, model: 'openai/gpt-4o' }];
 
       for (const prov of fallbackProviders) {
         try {
@@ -437,7 +437,7 @@ export async function POST(request: NextRequest) {
             ...env,
             PICOCLAW_AGENTS_DEFAULTS_PROVIDER: prov.name,
             PICOCLAW_AGENTS_DEFAULTS_MODEL:
-              prov.model || myva.agents.defaults.model || 'anthropic/claude-sonnet-4',
+              prov.model || myva.agents.defaults.model || 'openai/gpt-4o',
           };
           response = await picoClient.sendMessage(
             sessionKey,
