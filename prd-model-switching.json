@@ -1,0 +1,466 @@
+{
+  "project": "MyVA",
+  "branchName": "ralph/model-switching",
+  "description": "Mid-chat model switching for ZeroClaw — three-layer system (pre-router, native tool, self-realization) enabling users to switch AI models via natural language. Spans TypeScript (Next.js web) and Rust (ZeroClaw agent runtime). Web uses docker exec with PROVIDER/ZEROCLAW_MODEL env overrides. Telegram uses native Rust channel with /model command.",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Create model tier mapping configuration file",
+      "description": "As a developer, I need a central TypeScript config mapping provider names and tier levels to OpenRouter model IDs.",
+      "acceptanceCriteria": [
+        "Create lib/model-tiers.ts exporting MODEL_TIERS constant",
+        "Four tiers: economy, standard, high, max",
+        "Each tier has entries for providers: anthropic, openai, google, deepseek (where applicable)",
+        "Each entry: provider, modelId (OpenRouter format), displayName, costPer1MTokens",
+        "Export getModelForTier(provider, tier) returning ModelEntry or null",
+        "Export getDefaultTier() returning 'standard'",
+        "Export PROVIDER_ALIASES: { claude: 'anthropic', gpt: 'openai', gemini: 'google' }",
+        "Export types: ModelTier, ModelProvider, ModelEntry",
+        "Economy: haiku-4.5 $0.80, o4-mini $1.20, deepseek-v3.2 $0.14. Standard: sonnet-4.5 $3, gpt-4.1 $2, gemini-2.5-flash $0.75. High: opus-4.5 $15, o3 $15, gemini-3-pro $7. Max: opus-4.6 $20, o3-pro $60",
+        "Typecheck passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": "Foundation. All other stories depend on this."
+    },
+    {
+      "id": "US-002",
+      "title": "Add auto_escalation setting to MyVASettings",
+      "description": "As a user, I want an opt-in setting allowing the AI to auto-switch to a more capable model.",
+      "acceptanceCriteria": [
+        "Add auto_escalation: boolean (default false) to MyVAAgentDefaults interface",
+        "Update lib/myva-onboarding.ts with auto_escalation: false in defaults",
+        "Read from profiles.settings.myva.agent_defaults.auto_escalation",
+        "No UI toggle yet (added in US-024)",
+        "Typecheck passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "Small settings change."
+    },
+    {
+      "id": "US-003",
+      "title": "Add model_preference field to session state schema",
+      "description": "As a developer, I need session data schema to store model preference across messages.",
+      "acceptanceCriteria": [
+        "Extend SessionData interface with optional model_preference: { provider, model, tier, set_at, set_by }",
+        "No migration needed — session_data is JSONB",
+        "Create lib/session-model.ts with getSessionModelPreference, setSessionModelPreference, clearSessionModelPreference",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-004",
+      "title": "Define model preference precedence logic",
+      "description": "As a developer, I need a function resolving which model to use by checking message intent, session preference, and user defaults.",
+      "acceptanceCriteria": [
+        "Create resolveModelPreference() in lib/session-model.ts",
+        "Precedence: 1) explicit message intent, 2) session sticky, 3) user default",
+        "Returns ResolvedModel: { provider, model, tier, source }",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": "Depends on US-001 and US-003."
+    },
+    {
+      "id": "US-005",
+      "title": "Create regex-based model switch detection",
+      "description": "As a developer, I need fast regex detection of model-switch requests without an LLM call.",
+      "acceptanceCriteria": [
+        "Create lib/model-router.ts with detectModelSwitchRegex(message) function",
+        "Detect explicit provider: /\\b(?:use|switch\\s+to|try)\\s+(claude|gpt|openai|anthropic|gemini|deepseek)/i",
+        "Detect escalation: /\\b(?:think\\s+harder|smarter\\s+model|more\\s+reasoning|deep(?:er)?\\s+analysis)/i",
+        "Detect de-escalation: /\\b(?:quick(?:er)?\\s+(?:answer|response)|simpler\\s+model|cheaper|faster)/i",
+        "Detect sticky: /\\b(?:from\\s+now\\s+on|for\\s+(?:the\\s+)?rest|going\\s+forward)/i",
+        "Detect one-shot: /\\b(?:just\\s+(?:for\\s+)?this|only\\s+this\\s+(?:one|time))/i",
+        "Return RegexDetectionResult | null with provider, tier, persistence, matchedPattern",
+        "Default persistence to sticky. Map think harder -> high, fastest -> economy, absolute best -> max",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": "Fast path — no LLM needed."
+    },
+    {
+      "id": "US-006",
+      "title": "Create LLM-based ambiguous intent classifier",
+      "description": "As a developer, I need LLM classification for messages where regex misses but intent may exist.",
+      "acceptanceCriteria": [
+        "Add classifyModelIntent(message) in lib/model-router.ts",
+        "Uses economy-tier model for classification",
+        "Prompt returns JSON: { is_model_request, provider, tier, persistence, extracted_question }",
+        "3 second timeout — on timeout assume no switch",
+        "Only called when regex returns null",
+        "Typecheck passes"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-007",
+      "title": "Create message cleaning / question extraction",
+      "description": "As a developer, I need a function stripping model-switch commands from messages.",
+      "acceptanceCriteria": [
+        "Add extractCleanMessage(message, detectionResult) to lib/model-router.ts",
+        "Regex: remove matched portion and trim",
+        "LLM: use extracted_question field",
+        "Empty after strip returns null (switch-only)",
+        "Use Claude to explain X -> explain X",
+        "Switch to GPT -> null",
+        "Typecheck passes"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "Build the main routeMessage orchestrator",
+      "description": "As a developer, I need routeMessage() orchestrating regex, LLM classify, clean, and resolve.",
+      "acceptanceCriteria": [
+        "Add routeMessage() as main export of lib/model-router.ts",
+        "Signature: routeMessage(message, userSettings, sessionPreference?) -> Promise<ModelRouteResult>",
+        "ModelRouteResult: { shouldSwitch, provider?, model?, tier?, persistence, cleanedMessage, notification?, switchOnly? }",
+        "Flow: regex -> (if null) LLM classify -> clean -> resolve from tiers",
+        "If provider unavailable: set notification suggesting alternatives or OpenRouter",
+        "Typecheck passes"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": "Depends on US-005, US-006, US-007, US-004."
+    },
+    {
+      "id": "US-009",
+      "title": "Integrate pre-router into web chat API route",
+      "description": "As a developer, I need model router wired into app/api/agent/chat/route.ts before the docker exec call.",
+      "acceptanceCriteria": [
+        "Before docker exec call: invoke routeMessage()",
+        "If shouldSwitch: override -e PROVIDER and -e ZEROCLAW_MODEL on docker exec command",
+        "If sticky: update agent_sessions.session_data.model_preference via Supabase",
+        "Use cleanedMessage as message to ZeroClaw",
+        "If switchOnly: respond with confirmation, skip docker exec",
+        "Read session preference from session_data at handler start",
+        "Typecheck passes"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": "Main integration. Modifies existing chat route."
+    },
+    {
+      "id": "US-010",
+      "title": "Generate model switch notification in responses",
+      "description": "As a user, I want a brief note when the AI model has been switched.",
+      "acceptanceCriteria": [
+        "Prepend notification when model switched",
+        "User-initiated: *Switched to {displayName} for this response*",
+        "Sticky: *Now using {displayName} for this session*",
+        "One-shot: *Using {displayName} for this response only*",
+        "Italicized markdown separated by blank line",
+        "Typecheck passes"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-011",
+      "title": "Extend API response shape with model metadata",
+      "description": "As a developer, I need chat API response to include model info and switch status.",
+      "acceptanceCriteria": [
+        "Extend MessageResponse with modelUsed: { provider, model, tier }, modelSwitched: boolean, switchReason: string",
+        "Populate on every response including no-switch (modelSwitched: false)",
+        "Typecheck passes"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-012",
+      "title": "Create Rust model tier configuration module",
+      "description": "As a developer, I need Rust equivalent of TypeScript tier mappings for Telegram and native tools.",
+      "acceptanceCriteria": [
+        "Create services/zeroclaw/src/model_tiers.rs",
+        "enum ModelTier { Economy, Standard, High, Max } with Display and FromStr",
+        "enum ModelProvider { Anthropic, OpenAI, Google, DeepSeek } with Display and FromStr",
+        "struct ModelEntry { provider, model_id, display_name, cost_per_1m }",
+        "get_model_for_tier(provider, tier) -> Option<ModelEntry>",
+        "get_default_tier() -> Standard",
+        "PROVIDER_ALIASES hashmap: claude->Anthropic, gpt->OpenAI, gemini->Google",
+        "Same model data as US-001 TypeScript version",
+        "cargo check passes",
+        "cargo test passes"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": "RUST — services/zeroclaw submodule. Read AGENTS.md first. Commit to MyAiAd/zeroclaw, update submodule pointer."
+    },
+    {
+      "id": "US-013",
+      "title": "Create Rust regex-based model switch detector",
+      "description": "As a developer, I need Rust regex detection mirroring the TypeScript patterns.",
+      "acceptanceCriteria": [
+        "Create services/zeroclaw/src/model_router.rs",
+        "struct ModelSwitchIntent { provider, tier, persistence, cleaned_message, switch_only }",
+        "enum Persistence { Sticky, OneShot }",
+        "detect_model_switch(message) -> Option<ModelSwitchIntent>",
+        "Uses regex crate with same patterns as US-005 TypeScript",
+        "Extract cleaned message minus switch command",
+        "switch_only true when cleaned message empty",
+        "Unit tests: same 10 cases as US-005",
+        "cargo check passes",
+        "cargo test passes"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": "RUST — services/zeroclaw submodule. Use lazy_static or once_cell for compiled regexes."
+    },
+    {
+      "id": "US-014",
+      "title": "Store model preference in ZeroClaw SQLite memory",
+      "description": "As a developer, I need model preference persistence in ZeroClaw SQLite for Telegram sessions.",
+      "acceptanceCriteria": [
+        "Add save_model_preference, load_model_preference, clear_model_preference using ZeroClaw memory system",
+        "struct ModelPreference { provider, model_id, tier, set_at, set_by }",
+        "Store under key _system_model_preference in system category",
+        "cargo check passes",
+        "cargo test passes"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": "RUST — services/zeroclaw submodule. Uses existing memory_store/memory_recall pattern."
+    },
+    {
+      "id": "US-015",
+      "title": "Integrate model router into Telegram channel message processing",
+      "description": "As a developer, I need model router wired into Telegram channel before LLM call.",
+      "acceptanceCriteria": [
+        "Modify services/zeroclaw/src/channels/telegram.rs message processing",
+        "Before LLM call: run detect_model_switch() on message",
+        "If switch: resolve model, override agent config, save to SQLite if sticky, use cleaned message",
+        "If no switch: check SQLite for sticky preference and apply",
+        "If switch_only: send confirmation to Telegram, return early",
+        "Prepend *Switched to {display_name}* to response",
+        "cargo check passes",
+        "cargo test passes"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": "RUST — services/zeroclaw submodule. Depends on US-012, US-013, US-014."
+    },
+    {
+      "id": "US-016",
+      "title": "Add /model Telegram command",
+      "description": "As a Telegram user, I want /model to check and change the active model.",
+      "acceptanceCriteria": [
+        "Register /model command in Telegram command handler",
+        "/model alone: respond Currently using: {display_name} ({tier} tier via {provider})",
+        "/model claude -> Anthropic standard",
+        "/model gpt high -> OpenAI high tier",
+        "/model economy -> current provider economy tier",
+        "/model reset -> clear sticky, revert to default",
+        "Invalid input: respond with usage help",
+        "cargo check passes",
+        "cargo test passes"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": "RUST — services/zeroclaw submodule. Depends on US-012, US-014."
+    },
+    {
+      "id": "US-017",
+      "title": "Create set_model_preference tool definition and registration",
+      "description": "As a developer, I need the set_model_preference native tool registered in ZeroClaw's tool system.",
+      "acceptanceCriteria": [
+        "Create services/zeroclaw/src/tools/model_preference.rs",
+        "Implement ZeroClaw tool trait (same pattern as shell, file_read, etc.)",
+        "Tool name: set_model_preference",
+        "Description: Change the AI model for this conversation",
+        "Input: provider (optional enum), tier (required enum), rerun_current (bool default true), reason (optional string)",
+        "Register in services/zeroclaw/src/tools/mod.rs",
+        "Tool appears in agent available tools list",
+        "cargo check passes",
+        "cargo test passes"
+      ],
+      "priority": 17,
+      "passes": false,
+      "notes": "RUST — services/zeroclaw submodule. Follow existing tool trait pattern."
+    },
+    {
+      "id": "US-018",
+      "title": "Implement set_model_preference tool execution",
+      "description": "As a developer, I need the tool handler that resolves and applies model changes.",
+      "acceptanceCriteria": [
+        "Resolve tier+provider to model via model_tiers module",
+        "Validate availability (check config for API key or OpenRouter)",
+        "Save preference to SQLite via US-014 helpers",
+        "Return confirmation: Model preference updated to {displayName} ({tier}). ~${cost}/1M tokens",
+        "If unavailable: return informative error with alternatives and OpenRouter suggestion",
+        "Never panic — always return tool result",
+        "cargo check passes",
+        "cargo test passes"
+      ],
+      "priority": 18,
+      "passes": false,
+      "notes": "RUST — services/zeroclaw submodule. Depends on US-012, US-014, US-017."
+    },
+    {
+      "id": "US-019",
+      "title": "Implement re-run current message on new model",
+      "description": "As a developer, I need rerun_current:true to re-process with the new model and show a thinking indicator.",
+      "acceptanceCriteria": [
+        "When rerun_current true: save pref, update config, clear current turn from history",
+        "Send intermediate indicator: *Thinking with a better model...* (Telegram: message, Web: prefix)",
+        "Re-invoke agent loop with original user message on new model",
+        "Response includes *Switched to {displayName} for this response*",
+        "When rerun_current false: save pref, confirm, new model on NEXT message",
+        "cargo check passes",
+        "cargo test passes"
+      ],
+      "priority": 19,
+      "passes": false,
+      "notes": "RUST — services/zeroclaw submodule. Most complex tool story. Depends on US-017, US-018."
+    },
+    {
+      "id": "US-020",
+      "title": "Add escalation cap to prevent infinite switching loops",
+      "description": "As a developer, I need max 2 model switches per conversation turn.",
+      "acceptanceCriteria": [
+        "Track escalation count per turn (resets each new user message)",
+        "Max 2 switches per turn",
+        "3rd attempt returns: Maximum switches reached, proceeding with {current_model}",
+        "Log warning when cap hit",
+        "cargo check passes",
+        "cargo test passes"
+      ],
+      "priority": 20,
+      "passes": false,
+      "notes": "RUST — services/zeroclaw submodule."
+    },
+    {
+      "id": "US-021",
+      "title": "Add self-escalation system prompt instructions",
+      "description": "As a developer, I need self-escalation instructions appended to system prompt when auto_escalation enabled.",
+      "acceptanceCriteria": [
+        "In system prompt construction: check auto_escalation setting",
+        "When enabled: append block about set_model_preference tool usage — when to escalate, when not to, available tiers, current tier",
+        "Substitute {current_model} and {current_tier} with actual values",
+        "When disabled: omit section entirely",
+        "Typecheck passes"
+      ],
+      "priority": 21,
+      "passes": false,
+      "notes": "TypeScript — MyVA Next.js. System prompt assembled before docker exec."
+    },
+    {
+      "id": "US-022",
+      "title": "Implement cost-awareness in self-escalation tool responses",
+      "description": "As a developer, I need the tool to inform AI about cost and availability during escalation.",
+      "acceptanceCriteria": [
+        "When requested tier exceeds available: include max available, alternatives, OpenRouter suggestion",
+        "When OpenRouter configured: fulfill any tier via OpenRouter",
+        "Include cost: Note: {model} costs ~${cost}/1M tokens",
+        "cargo check passes",
+        "cargo test passes"
+      ],
+      "priority": 22,
+      "passes": false,
+      "notes": "RUST — extends US-018 tool handler."
+    },
+    {
+      "id": "US-023",
+      "title": "Handle unavailable provider gracefully in web UI",
+      "description": "As a user, I want helpful options when I request an unconfigured provider.",
+      "acceptanceCriteria": [
+        "If routeMessage resolves to unconfigured provider: skip docker exec, return friendly message with alternatives",
+        "If OpenRouter configured: auto-fallback with note Using {model} via OpenRouter",
+        "Typecheck passes"
+      ],
+      "priority": 23,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-024",
+      "title": "Add auto-escalation toggle to settings UI",
+      "description": "As a user, I want to enable/disable AI auto-escalation in settings.",
+      "acceptanceCriteria": [
+        "Toggle in MyVA settings agent defaults section: Allow AI to auto-escalate models",
+        "Reads/writes profiles.settings.myva.agent_defaults.auto_escalation",
+        "Default off",
+        "Helper text explaining behavior and cost implications",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 24,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-025",
+      "title": "Display model badge in web chat UI",
+      "description": "As a user, I want to see which model generated each response.",
+      "acceptanceCriteria": [
+        "Each agent message shows small badge with model name",
+        "Uses modelUsed from API response (US-011)",
+        "If modelSwitched true: badge has highlight/icon",
+        "Unobtrusive — small text below message bubble",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 25,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-026",
+      "title": "Handle ambiguous model requests with sensible defaults",
+      "description": "As a user, ambiguous requests like 'use Claude' should default to standard tier.",
+      "acceptanceCriteria": [
+        "Provider detected no tier -> standard",
+        "Tier detected no provider -> user default provider",
+        "Neither clear but LLM says is_model_request -> best guess, default standard",
+        "Log ambiguous resolutions",
+        "Typecheck passes"
+      ],
+      "priority": 26,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-027",
+      "title": "Write integration tests for web pre-router",
+      "description": "As a developer, I need tests for the full TypeScript pre-router pipeline.",
+      "acceptanceCriteria": [
+        "Test file __tests__/model-router.test.ts",
+        "10 cases: Use Claude to explain X (switch+clean), Think harder (high), Switch to GPT for the rest (sticky), Just use Gemini for this one (one-shot), What is the weather (no switch), Your absolute best (max), Switch to Claude only (switchOnly), Use a cheaper model (economy), Faster please (economy), Switch to DeepSeek (deepseek)",
+        "Tests pass",
+        "Typecheck passes"
+      ],
+      "priority": 27,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-028",
+      "title": "Write tests for Rust model router",
+      "description": "As a developer, I need Rust tests ensuring parity with TypeScript detection.",
+      "acceptanceCriteria": [
+        "Test module in services/zeroclaw/src/model_router.rs",
+        "Same 10 cases as US-027 for parity",
+        "Additional tests for ModelTier and ModelProvider enum parsing",
+        "Tests for /model command parsing",
+        "cargo test passes",
+        "cargo check passes"
+      ],
+      "priority": 28,
+      "passes": false,
+      "notes": "RUST — services/zeroclaw submodule."
+    }
+  ]
+}
