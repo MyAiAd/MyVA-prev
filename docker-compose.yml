@@ -97,17 +97,17 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
-      start_period: 60s
+      start_period: 120s
     networks:
       - myva-internal
     deploy:
       resources:
         limits:
-          cpus: '1'
-          memory: 1G
+          cpus: '2'
+          memory: 3G
         reservations:
           cpus: '0.5'
-          memory: 512M
+          memory: 1G
 
   # ─────────────────────────────────────────────
   # ZeroClaw Agent (AI Agent Long-running Daemon)
@@ -234,13 +234,13 @@ networks:
 # Resource Allocation Summary
 # ─────────────────────────────────────────────
 # Total Limits:
-#   CPU: 5.0 cores
-#   Memory: 5.0 GB
+#   CPU: 6.0 cores
+#   Memory: 7.0 GB
 #
 # Breakdown:
 #   Redis:         0.5 CPU,  512 MB  (Ralphy job queue only)
 #   Whisper:       2.0 CPU,  2.0 GB
-#   Kokoro:        1.0 CPU,  1.0 GB
+#   Kokoro:        2.0 CPU,  3.0 GB  (Kokoro-82M model loading requires >1GB)
 #   ZeroClaw:      1.0 CPU,  512 MB  (internal only — docker exec)
 #   Ralphy Worker: 0.5 CPU,  512 MB
 #
