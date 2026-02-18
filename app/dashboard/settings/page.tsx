@@ -10,13 +10,16 @@ import { GDPRService } from '@/services/gdpr/gdpr.service';
 import TwoFactorAuth from '@/components/auth/TwoFactorAuth';
 import AccountabilityPartnersSection from '@/components/settings/AccountabilityPartnersSection';
 import { GitHubConnectionSection } from '@/components/settings/GitHubConnectionSection';
+import { OverviewSection } from '@/components/settings/OverviewSection';
+import { OverviewRow } from '@/components/settings/OverviewRow';
+import { OverviewTiles } from '@/components/settings/OverviewTiles';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Settings, User, Bell, Shield, CreditCard, Globe, Moon, Sun, Check, X, AlertCircle, Eye, Type, Contrast, MousePointer, Download, Trash2, Lock, Cookie, Beaker, Brain } from 'lucide-react';
+import { Settings, User, Bell, Shield, CreditCard, Globe, Moon, Sun, Check, X, AlertCircle, Eye, Type, Contrast, MousePointer, Download, Trash2, Lock, Cookie, Beaker, Brain, KeyRound, Plug } from 'lucide-react';
 import { ThemeDropdown } from '@/components/theme/ThemeDropdown';
 import { ThemePreviewCard } from '@/components/theme/ThemePreviewCard';
 import { themes } from '@/lib/themes';
@@ -147,6 +150,8 @@ export default function SettingsPage() {
   });
   const [importingMyVA, setImportingMyVA] = useState(false);
   const importInputRef = useRef<HTMLInputElement | null>(null);
+  const [showOpenRouterEditor, setShowOpenRouterEditor] = useState(false);
+  const [showGithubConnectionDetails, setShowGithubConnectionDetails] = useState(false);
 
   // TTS (Text-to-Speech) settings - US-062
   const [ttsEnabled, setTtsEnabled] = useState(false);
@@ -827,6 +832,39 @@ export default function SettingsPage() {
     window.location.reload();
   };
 
+  const overviewTiles = [
+    {
+      label: 'Providers',
+      value: myvaStatus.loading ? '-' : myvaStatus.providers,
+      helpText: 'AI providers configured',
+    },
+    {
+      label: 'Tools',
+      value: myvaStatus.loading ? '-' : myvaStatus.tools,
+      helpText: 'Web tools enabled',
+    },
+    {
+      label: 'Channels',
+      value: myvaStatus.loading ? '-' : myvaStatus.channels,
+      helpText: 'Communication channels enabled',
+    },
+    {
+      label: 'MCP Servers',
+      value: myvaStatus.loading ? '-' : myvaStatus.mcpServers,
+      helpText: 'Connected MCP servers',
+    },
+    {
+      label: 'API Keys',
+      value: hasApiKey ? 1 : 0,
+      helpText: 'Keys configured',
+    },
+    {
+      label: 'Overall',
+      value: myvaStatus.loading ? 'Checking' : myvaStatus.configured ? 'Ready' : 'Needs setup',
+      helpText: 'MyVA configuration status',
+    },
+  ];
+
   return (
     <TooltipProvider>
       <div className="min-h-screen bg-background p-4 sm:p-6 lg:p-8">
@@ -848,12 +886,30 @@ export default function SettingsPage() {
             <h2 className="text-base sm:text-lg font-semibold text-foreground mb-4">Settings</h2>
             <nav className="grid grid-cols-2 gap-2 items-start">
               {/* Column 1 */}
-              <a href="#profile" className="flex items-center !justify-start space-x-2 p-2 rounded-lg bg-indigo-50 dark:bg-indigo-900/20 text-indigo-700 dark:text-indigo-300 w-full min-w-[44px] min-h-[44px]">
+              <a href="#overview" className="flex items-center !justify-start space-x-2 p-2 rounded-lg bg-primary/10 text-primary w-full min-w-[44px] min-h-[44px]">
+                <Settings className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
+                <span className="text-xs sm:text-sm text-left">Overview</span>
+              </a>
+
+              {/* Column 2 */}
+              <a href="#agent-config" className="flex items-center !justify-start space-x-2 p-2 rounded-lg text-muted-foreground hover:bg-accent w-full min-w-[44px] min-h-[44px]">
+                <Brain className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
+                <span className="text-xs sm:text-sm text-left">AI Config</span>
+              </a>
+
+              {/* Column 1 */}
+              <a href="#keys-connections" className="flex items-center !justify-start space-x-2 p-2 rounded-lg text-muted-foreground hover:bg-accent w-full min-w-[44px] min-h-[44px]">
+                <KeyRound className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
+                <span className="text-xs sm:text-sm text-left">Keys</span>
+              </a>
+
+              {/* Column 2 */}
+              <a href="#profile" className="flex items-center !justify-start space-x-2 p-2 rounded-lg text-muted-foreground hover:bg-accent w-full min-w-[44px] min-h-[44px]">
                 <User className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
                 <span className="text-xs sm:text-sm text-left">Profile</span>
               </a>
-              
-              {/* Column 2 */}
+
+              {/* Column 1 */}
               <a href="#notifications" className="flex items-center !justify-start space-x-2 p-2 rounded-lg text-muted-foreground hover:bg-accent w-full min-w-[44px] min-h-[44px]">
                 <Bell className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
                 <span className="text-xs sm:text-sm text-left">Notifications</span>
@@ -902,7 +958,261 @@ export default function SettingsPage() {
 
         {/* Settings Content */}
         <div className="lg:col-span-2 space-y-6">
-          
+          <section id="overview" className="scroll-mt-20">
+            <OverviewTiles tiles={overviewTiles} />
+          </section>
+
+          <OverviewSection
+            title="AI / Agent Configuration"
+            description="Monitor and manage your MyVA runtime configuration."
+            className="scroll-mt-20"
+          >
+            <div id="agent-config" className="space-y-3">
+              <OverviewRow
+                title="Configuration status"
+                description={myvaStatus.configured ? 'Your MyVA setup is ready.' : 'Finish setup to unlock full automation.'}
+                statusLabel={myvaStatus.loading ? 'Checking' : myvaStatus.configured ? 'Active' : 'Pending'}
+                statusVariant={myvaStatus.configured ? 'default' : 'outline'}
+                actions={
+                  <Button size="sm" onClick={() => (window.location.href = '/onboarding/myva')}>
+                    Re-configure
+                  </Button>
+                }
+              />
+              <OverviewRow
+                title="Providers"
+                description="Model providers available to your agents."
+                statusLabel={myvaStatus.loading ? 'Checking' : myvaStatus.providers > 0 ? `${myvaStatus.providers} active` : 'None'}
+                statusVariant={myvaStatus.providers > 0 ? 'default' : 'outline'}
+              />
+              <OverviewRow
+                title="Web tools"
+                description="Search and utility tools enabled for automation."
+                statusLabel={myvaStatus.loading ? 'Checking' : myvaStatus.tools > 0 ? `${myvaStatus.tools} active` : 'None'}
+                statusVariant={myvaStatus.tools > 0 ? 'default' : 'outline'}
+              />
+              <OverviewRow
+                title="Communication channels"
+                description="Inbound and outbound delivery channels."
+                statusLabel={myvaStatus.loading ? 'Checking' : myvaStatus.channels > 0 ? `${myvaStatus.channels} active` : 'None'}
+                statusVariant={myvaStatus.channels > 0 ? 'default' : 'outline'}
+              />
+              <OverviewRow
+                title="MCP servers"
+                description="Connected MCP services and integrations."
+                statusLabel={myvaStatus.loading ? 'Checking' : myvaStatus.mcpServers > 0 ? `${myvaStatus.mcpServers} active` : 'None'}
+                statusVariant={myvaStatus.mcpServers > 0 ? 'default' : 'outline'}
+                actions={
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" onClick={handleExportMyVA}>
+                      <Download className="h-4 w-4 mr-2" />
+                      Export
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => importInputRef.current?.click()}
+                      disabled={importingMyVA}
+                    >
+                      {importingMyVA ? 'Importing...' : 'Import'}
+                    </Button>
+                    <input
+                      ref={importInputRef}
+                      type="file"
+                      accept="application/json"
+                      className="hidden"
+                      aria-label="Import MyVA configuration file"
+                      title="Import MyVA configuration file"
+                      onChange={(e) => handleImportMyVA(e.target.files?.[0])}
+                    />
+                  </div>
+                }
+              />
+            </div>
+          </OverviewSection>
+
+          <OverviewSection
+            title="Keys & Connections"
+            description="Manage credentials and account connections used by MyVA."
+            className="scroll-mt-20"
+          >
+            <div id="keys-connections" className="space-y-3">
+              <OverviewRow
+                icon={<KeyRound className="h-4 w-4" />}
+                title="OpenRouter API key"
+                description="Required for voice features, agent conversations, and model access."
+                statusLabel={hasApiKey ? 'Active' : 'Missing'}
+                statusVariant={hasApiKey ? 'default' : 'outline'}
+                actions={
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      variant={hasApiKey ? 'outline' : 'default'}
+                      onClick={() => setShowOpenRouterEditor((prev) => (hasApiKey ? !prev : true))}
+                    >
+                      {hasApiKey ? (showOpenRouterEditor ? 'Hide' : 'Update') : 'Configure'}
+                    </Button>
+                    {hasApiKey ? (
+                      <>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={handleTestConnection}
+                          disabled={isTestingConnection}
+                        >
+                          {isTestingConnection ? 'Testing...' : 'Test'}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={handleRemoveApiKey}
+                          disabled={apiKeyState.loading}
+                        >
+                          {apiKeyState.loading ? 'Removing...' : 'Remove'}
+                        </Button>
+                      </>
+                    ) : null}
+                  </div>
+                }
+              >
+                {(!hasApiKey || showOpenRouterEditor) && (
+                  <div className="space-y-3">
+                    <Label htmlFor="openrouter-key-overview">OpenRouter API Key</Label>
+                    <Input
+                      id="openrouter-key-overview"
+                      type="password"
+                      placeholder="sk-or-v1-..."
+                      value={apiKey}
+                      onChange={(e) => setApiKey(e.target.value)}
+                      className="font-mono text-sm"
+                      aria-label="OpenRouter API Key"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        onClick={handleSaveApiKey}
+                        disabled={!apiKey.trim() || apiKeyState.loading}
+                      >
+                        {apiKeyState.loading ? 'Saving...' : 'Save API Key'}
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={handleTestConnection}
+                        disabled={isTestingConnection}
+                      >
+                        {isTestingConnection ? 'Testing...' : 'Test Connection'}
+                      </Button>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      Get a key from{' '}
+                      <a
+                        href="https://openrouter.ai/keys"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline"
+                      >
+                        openrouter.ai/keys
+                      </a>
+                    </p>
+                  </div>
+                )}
+                {hasApiKey && (
+                  <div className="flex items-center justify-between rounded-md bg-secondary/30 p-3">
+                    <div>
+                      <p className="font-medium text-foreground">Read prompts aloud</p>
+                      <p className="text-sm text-muted-foreground">Enable Kokoro TTS for guided sessions.</p>
+                    </div>
+                    <button
+                      type="button"
+                      id="tts-toggle-overview"
+                      aria-label="Toggle read prompts aloud"
+                      onClick={async () => {
+                        const newValue = !ttsEnabled;
+                        setTtsEnabled(newValue);
+                        try {
+                          const { error } = await supabase
+                            .from('users')
+                            .update({
+                              settings: {
+                                ...profile?.settings,
+                                tts_enabled: newValue
+                              }
+                            })
+                            .eq('id', user?.id);
+                          if (error) {
+                            console.error('Error saving TTS setting:', error);
+                          }
+                        } catch (error) {
+                          console.error('Error updating TTS setting:', error);
+                        }
+                      }}
+                      className={`
+                        relative inline-flex h-6 w-11 items-center rounded-full
+                        transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2
+                        ${ttsEnabled ? 'bg-primary' : 'bg-gray-200 dark:bg-gray-700'}
+                      `}
+                    >
+                      <span
+                        className={`
+                          inline-block h-4 w-4 transform rounded-full bg-white transition-transform
+                          ${ttsEnabled ? 'translate-x-6' : 'translate-x-1'}
+                        `}
+                      />
+                    </button>
+                  </div>
+                )}
+                {apiKeyState.success && (
+                  <div className="flex items-center space-x-2 rounded-md border border-green-200 bg-green-50 p-3 dark:border-green-800 dark:bg-green-900/20">
+                    <Check className="h-5 w-5 text-green-600 dark:text-green-400" />
+                    <span className="text-sm text-green-700 dark:text-green-300">API key saved successfully</span>
+                  </div>
+                )}
+                {apiKeyState.error && (
+                  <div className="flex items-center space-x-2 rounded-md border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-900/20">
+                    <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
+                    <span className="text-sm text-red-700 dark:text-red-300">{apiKeyState.error}</span>
+                  </div>
+                )}
+                {testResult && (
+                  <div
+                    className={`flex items-center space-x-2 rounded-md p-3 ${
+                      testResult.success
+                        ? 'border border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20'
+                        : 'border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20'
+                    }`}
+                  >
+                    {testResult.success ? (
+                      <Check className="h-5 w-5 text-green-600 dark:text-green-400" />
+                    ) : (
+                      <X className="h-5 w-5 text-red-600 dark:text-red-400" />
+                    )}
+                    <span className={`text-sm ${testResult.success ? 'text-green-700 dark:text-green-300' : 'text-red-700 dark:text-red-300'}`}>
+                      {testResult.message}
+                    </span>
+                  </div>
+                )}
+              </OverviewRow>
+
+              <OverviewRow
+                icon={<Plug className="h-4 w-4" />}
+                title="GitHub connection"
+                description="Connect GitHub to enable project repository integrations."
+                statusLabel={showGithubConnectionDetails ? 'Open' : 'Ready'}
+                statusVariant="secondary"
+                actions={
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setShowGithubConnectionDetails((prev) => !prev)}
+                  >
+                    {showGithubConnectionDetails ? 'Hide' : 'Manage'}
+                  </Button>
+                }
+              >
+                {showGithubConnectionDetails ? <GitHubConnectionSection /> : null}
+              </OverviewRow>
+            </div>
+          </OverviewSection>
+
           {/* Profile Settings */}
           <Card id="profile" className="bg-card border-border scroll-mt-20">
             <CardHeader>
@@ -1931,285 +2241,8 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Voice & AI Utilities */}
-          <Card className="bg-card">
-            <CardHeader>
-              <CardTitle className="text-foreground">Voice & AI Utilities</CardTitle>
-              <CardDescription>
-                Configure AI model access for voice features and agent conversations
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="openrouter-key" className="text-foreground">
-                    OpenRouter API Key
-                  </Label>
-                  <p className="text-sm text-muted-foreground">
-                    Your OpenRouter API key enables AI features including voice conversations, 
-                    PRD generation, and PicoClaw agent interactions.{' '}
-                    <a 
-                      href="https://openrouter.ai/keys" 
-                      target="_blank" 
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline"
-                    >
-                      Get your API key →
-                    </a>
-                  </p>
-                  
-                  {hasApiKey ? (
-                    <div className="space-y-3">
-                      <div className="flex items-center space-x-2 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md">
-                        <Check className="h-5 w-5 text-green-600 dark:text-green-400" />
-                        <span className="text-sm text-green-700 dark:text-green-300">
-                          API key is configured
-                        </span>
-                      </div>
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          onClick={() => setHasApiKey(false)}
-                          variant="outline"
-                          size="sm"
-                          className="flex-1 sm:flex-none"
-                        >
-                          Update Key
-                        </Button>
-                        <Button
-                          onClick={handleRemoveApiKey}
-                          variant="destructive"
-                          size="sm"
-                          className="flex-1 sm:flex-none"
-                          disabled={apiKeyState.loading}
-                        >
-                          {apiKeyState.loading ? 'Removing...' : 'Remove Key'}
-                        </Button>
-                        <Button
-                          onClick={handleTestConnection}
-                          variant="secondary"
-                          size="sm"
-                          className="flex-1 sm:flex-none"
-                          disabled={isTestingConnection}
-                        >
-                          {isTestingConnection ? 'Testing...' : 'Test Connection'}
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <Input
-                        id="openrouter-key"
-                        type="password"
-                        placeholder="sk-or-v1-..."
-                        value={apiKey}
-                        onChange={(e) => setApiKey(e.target.value)}
-                        className="font-mono text-sm"
-                        aria-label="OpenRouter API Key"
-                      />
-                      <div className="flex flex-wrap gap-2">
-                        <Button
-                          onClick={handleSaveApiKey}
-                          disabled={!apiKey.trim() || apiKeyState.loading}
-                          className="flex-1 sm:flex-none"
-                        >
-                          {apiKeyState.loading ? 'Saving...' : 'Save API Key'}
-                        </Button>
-                        {apiKey.trim() && (
-                          <Button
-                            onClick={handleTestConnection}
-                            variant="secondary"
-                            disabled={isTestingConnection}
-                            className="flex-1 sm:flex-none"
-                          >
-                            {isTestingConnection ? 'Testing...' : 'Test Connection'}
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Status messages */}
-                  {apiKeyState.success && (
-                    <div 
-                      className="flex items-center space-x-2 p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-md"
-                      role="status"
-                      aria-live="polite"
-                    >
-                      <Check className="h-5 w-5 text-green-600 dark:text-green-400" />
-                      <span className="text-sm text-green-700 dark:text-green-300">
-                        API key saved successfully
-                      </span>
-                    </div>
-                  )}
-                  
-                  {apiKeyState.error && (
-                    <div 
-                      className="flex items-center space-x-2 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-md"
-                      role="alert"
-                      aria-live="assertive"
-                    >
-                      <AlertCircle className="h-5 w-5 text-red-600 dark:text-red-400" />
-                      <span className="text-sm text-red-700 dark:text-red-300">
-                        {apiKeyState.error}
-                      </span>
-                    </div>
-                  )}
-
-                  {testResult && (
-                    <div 
-                      className={`flex items-center space-x-2 p-3 rounded-md ${
-                        testResult.success
-                          ? 'bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800'
-                          : 'bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800'
-                      }`}
-                      role="status"
-                      aria-live="polite"
-                    >
-                      {testResult.success ? (
-                        <Check className="h-5 w-5 text-green-600 dark:text-green-400" />
-                      ) : (
-                        <X className="h-5 w-5 text-red-600 dark:text-red-400" />
-                      )}
-                      <span className={`text-sm ${
-                        testResult.success
-                          ? 'text-green-700 dark:text-green-300'
-                          : 'text-red-700 dark:text-red-300'
-                      }`}>
-                        {testResult.message}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {/* TTS (Text-to-Speech) Settings - US-062 */}
-                {hasApiKey && (
-                  <div className="space-y-2 pt-4 border-t border-border">
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-1">
-                        <Label htmlFor="tts-toggle" className="text-foreground font-medium">
-                          Read Prompts Aloud
-                        </Label>
-                        <p className="text-sm text-muted-foreground">
-                          Use text-to-speech to read prompts and questions aloud via Kokoro TTS
-                        </p>
-                      </div>
-                      <button
-                        id="tts-toggle"
-                        role="switch"
-                        aria-checked={ttsEnabled}
-                        onClick={async () => {
-                          const newValue = !ttsEnabled;
-                          setTtsEnabled(newValue);
-                          
-                          // Save to user settings
-                          try {
-                            const { error } = await supabase
-                              .from('users')
-                              .update({
-                                settings: {
-                                  ...profile?.settings,
-                                  tts_enabled: newValue
-                                }
-                              })
-                              .eq('id', user?.id);
-                            
-                            if (error) {
-                              console.error('Error saving TTS setting:', error);
-                            }
-                          } catch (error) {
-                            console.error('Error updating TTS setting:', error);
-                          }
-                        }}
-                        className={`
-                          relative inline-flex h-6 w-11 items-center rounded-full
-                          transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2
-                          ${ttsEnabled ? 'bg-primary' : 'bg-gray-200 dark:bg-gray-700'}
-                        `}
-                      >
-                        <span
-                          className={`
-                            inline-block h-4 w-4 transform rounded-full bg-white transition-transform
-                            ${ttsEnabled ? 'translate-x-6' : 'translate-x-1'}
-                          `}
-                        />
-                      </button>
-                    </div>
-                    <p className="text-xs text-muted-foreground italic">
-                      Tip: You can tap to skip or stop audio playback at any time
-                    </p>
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* GitHub OAuth Connection - US-082 */}
-          <Card className="bg-card">
-            <CardHeader>
-              <CardTitle className="text-foreground">GitHub Connection</CardTitle>
-              <CardDescription>
-                Connect your GitHub account to enable code repository integration for build artifacts
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <GitHubConnectionSection />
-            </CardContent>
-          </Card>
-
           {/* Accountability Partners */}
           <AccountabilityPartnersSection />
-
-          {/* MyVA Configuration */}
-          <Card className="bg-card">
-            <CardHeader>
-              <CardTitle className="text-foreground">MyVA Configuration</CardTitle>
-              <CardDescription>
-                Manage onboarding configuration, backups, and reset actions.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {myvaStatus.loading ? (
-                <p className="text-sm text-muted-foreground">Loading configuration status...</p>
-              ) : (
-                <div className="rounded-md border p-3 text-sm">
-                  {myvaStatus.configured ? (
-                    <>
-                      <p>{myvaStatus.providers} providers configured</p>
-                      <p>{myvaStatus.tools} web tools enabled</p>
-                      <p>{myvaStatus.channels} channels enabled</p>
-                      <p>{myvaStatus.mcpServers} MCP servers configured</p>
-                    </>
-                  ) : (
-                    <p>Not configured yet.</p>
-                  )}
-                </div>
-              )}
-
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => (window.location.href = '/onboarding/myva')}>
-                  Re-configure MyVA
-                </Button>
-                <Button variant="outline" onClick={handleExportMyVA}>
-                  <Download className="h-4 w-4 mr-2" />
-                  Export Configuration
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => importInputRef.current?.click()}
-                  disabled={importingMyVA}
-                >
-                  {importingMyVA ? 'Importing...' : 'Import Configuration'}
-                </Button>
-                <input
-                  ref={importInputRef}
-                  type="file"
-                  accept="application/json"
-                  className="hidden"
-                  onChange={(e) => handleImportMyVA(e.target.files?.[0])}
-                />
-              </div>
-            </CardContent>
-          </Card>
 
           {/* Danger Zone */}
           <Card className="bg-card border-red-200 dark:border-red-800">
