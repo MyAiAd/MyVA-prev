@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
         if (nonEmpty(provider.api_key)) {
           const keyName = providerKey(provider.name);
           const { error } = await storeSecret(supabase, user.id, keyName, provider.api_key.trim());
-          if (error) throw new Error(`Failed to store provider key for ${provider.name}`);
+          if (error) throw new Error(`Failed to store provider key for ${provider.name}: ${error.message}`);
           storedKeys.push(keyName);
         }
       }
@@ -95,32 +95,32 @@ export async function POST(request: NextRequest) {
       if (nonEmpty(payload.web_tools?.brave_api_key)) {
         const keyName = toolKey("brave");
         const { error } = await storeSecret(supabase, user.id, keyName, payload.web_tools.brave_api_key.trim());
-        if (error) throw new Error("Failed to store Brave API key");
+        if (error) throw new Error(`Failed to store Brave API key: ${error.message}`);
         storedKeys.push(keyName);
       }
 
       if (nonEmpty(payload.channels?.telegram_token)) {
         const keyName = channelKey("telegram");
         const { error } = await storeSecret(supabase, user.id, keyName, payload.channels.telegram_token.trim());
-        if (error) throw new Error("Failed to store Telegram token");
+        if (error) throw new Error(`Failed to store Telegram token: ${error.message}`);
         storedKeys.push(keyName);
       }
       if (nonEmpty(payload.channels?.discord_token)) {
         const keyName = channelKey("discord");
         const { error } = await storeSecret(supabase, user.id, keyName, payload.channels.discord_token.trim());
-        if (error) throw new Error("Failed to store Discord token");
+        if (error) throw new Error(`Failed to store Discord token: ${error.message}`);
         storedKeys.push(keyName);
       }
       if (nonEmpty(payload.channels?.slack_bot_token)) {
         const keyName = channelKey("slack");
         const { error } = await storeSecret(supabase, user.id, keyName, payload.channels.slack_bot_token.trim());
-        if (error) throw new Error("Failed to store Slack token");
+        if (error) throw new Error(`Failed to store Slack token: ${error.message}`);
         storedKeys.push(keyName);
       }
       if (nonEmpty(payload.channels?.email_password)) {
         const keyName = channelKey("email_smtp_password");
         const { error } = await storeSecret(supabase, user.id, keyName, payload.channels.email_password.trim());
-        if (error) throw new Error("Failed to store SMTP password");
+        if (error) throw new Error(`Failed to store SMTP password: ${error.message}`);
         storedKeys.push(keyName);
       }
 
@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
           if (!nonEmpty(envValue)) continue;
           const keyName = mcpEnvKey(server.name, envName);
           const { error } = await storeSecret(supabase, user.id, keyName, envValue.trim());
-          if (error) throw new Error(`Failed to store MCP env var ${envName}`);
+          if (error) throw new Error(`Failed to store MCP env var ${envName}: ${error.message}`);
           storedKeys.push(keyName);
         }
       }
