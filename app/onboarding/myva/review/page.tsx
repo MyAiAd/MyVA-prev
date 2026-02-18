@@ -12,6 +12,7 @@ export default function ReviewPage() {
   const { state, setState, runTestAll, save, estimateProviderMonthly } = useWizard();
   const [testing, setTesting] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [summary, setSummary] = useState<{ total: number; passed: number; failed: number } | null>(null);
 
   const totalCost = useMemo(() => {
@@ -33,9 +34,14 @@ export default function ReviewPage() {
 
   const handleSave = async () => {
     setSaving(true);
+    setSaveError(null);
     const result = await save();
     setSaving(false);
-    if (result.success) router.push("/dashboard?myvaReady=true");
+    if (result.success) {
+      router.push("/dashboard?myvaReady=true");
+    } else {
+      setSaveError(result.message || "Save failed. Please try again.");
+    }
   };
 
   const saveEnabled = hasProvider && (!!summary || state.acknowledgedFailures);
@@ -114,6 +120,12 @@ export default function ReviewPage() {
             ))}
           </div>
         </div>
+
+        {saveError ? (
+          <div className="rounded-md border border-red-500 bg-red-500/10 p-3 text-sm text-red-600">
+            {saveError}
+          </div>
+        ) : null}
 
         <div className="flex flex-wrap justify-between gap-2">
           <Button variant="outline" onClick={() => router.push("/onboarding/myva/mcp")}>Back</Button>

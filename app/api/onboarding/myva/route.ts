@@ -83,7 +83,7 @@ export async function POST(request: NextRequest) {
     const storedKeys: string[] = [];
 
     try {
-      for (const provider of payload.agents.providers || []) {
+      for (const provider of payload.agents?.providers || []) {
         if (nonEmpty(provider.api_key)) {
           const keyName = providerKey(provider.name);
           const { error } = await storeSecret(supabase, user.id, keyName, provider.api_key.trim());
