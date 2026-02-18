@@ -4,6 +4,13 @@ import { ZeroClawClient, ZeroClawError, getZeroClawClient } from '@/lib/zeroclaw
 import type { MessageResponse } from '@/lib/zeroclaw-client';
 import { PicoClawError, getPicoClawClient } from '@/lib/picoclaw-client';
 import { coerceMyVASettings, detectEnvVars, mcpEnvKey, providerKey } from '@/lib/myva-onboarding';
+import { routeMessage } from '@/lib/model-router';
+import {
+  getSessionModelPreference,
+  setSessionModelPreference,
+  createModelPreference,
+  type SessionData,
+} from '@/lib/session-model';
 
 export const runtime = 'nodejs';
 export const maxDuration = 120;
@@ -358,6 +365,9 @@ export async function POST(request: NextRequest) {
     // -----------------------------------------------------------------------
     let response: MessageResponse | null = null;
     let lastError: unknown = null;
+    let modelUsed: { provider: string; model: string; tier: string } | undefined;
+    let modelSwitched = false;
+    let switchReason: string | undefined;
 
     if (AGENT_BACKEND !== 'picoclaw') {
       const zeroEnvResult = await buildZeroClawEnv(supabase, user.id, profile?.settings?.myva);
@@ -368,49 +378,201 @@ export async function POST(request: NextRequest) {
       const { providerOrder, env, apiKey, provider, model, temperature, myva } = zeroEnvResult;
       const zeroClient = getZeroClawClient() as ZeroClawClient;
 
+      // -----------------------------------------------------------------------
+      // Model Router: Detect model-switch intent in message
+      // -----------------------------------------------------------------------
+      const sessionPreference = await getSessionModelPreference(supabase, sessionId);
+
+      const routeResult = await routeMessage(message.trim(), myva, sessionPreference, {
+        apiKey: env.ZEROCLAW_API_KEY,
+        skipLLMClassifier: false,
+      });
+
+      // US-023: Handle unavailable provider gracefully
+      if (routeResult.unavailableProvider && routeResult.unavailableMessage) {
+        // Persist user message
+        await supabase.from('agent_messages').insert({
+          session_id: sessionId,
+          role: 'user',
+          content: message.trim(),
+        });
+
+        // Return friendly message with alternatives - skip docker exec
+        const unavailableContent = routeResult.unavailableMessage;
+        await supabase.from('agent_messages').insert({
+          session_id: sessionId,
+          role: 'agent',
+          content: unavailableContent,
+        });
+
+        return NextResponse.json({
+          content: unavailableContent,
+          sessionId,
+          timestamp: new Date().toISOString(),
+          modelUsed: undefined,
+          modelSwitched: false,
+          switchReason: 'provider_unavailable',
+        });
+      }
+
+      // Handle switch-only commands (e.g., "switch to Claude" with no question)
+      if (routeResult.switchOnly && routeResult.shouldSwitch) {
+        // Update session preference if sticky
+        if (routeResult.persistence === 'sticky' && routeResult.provider && routeResult.tier) {
+          const pref = createModelPreference(
+            {
+              provider: routeResult.provider,
+              model: routeResult.model!,
+              tier: routeResult.tier,
+              source: 'message',
+              displayName: routeResult.displayName!,
+              costPer1MTokens: routeResult.costPer1MTokens!,
+            },
+            'user'
+          );
+          await setSessionModelPreference(supabase, sessionId, pref);
+        }
+
+        // Persist user message
+        await supabase.from('agent_messages').insert({
+          session_id: sessionId,
+          role: 'user',
+          content: message.trim(),
+        });
+
+        // Persist confirmation response
+        const confirmationContent = routeResult.notification || `*Switched to ${routeResult.displayName}*`;
+        await supabase.from('agent_messages').insert({
+          session_id: sessionId,
+          role: 'agent',
+          content: confirmationContent,
+        });
+
+        return NextResponse.json({
+          content: confirmationContent,
+          sessionId,
+          timestamp: new Date().toISOString(),
+          modelUsed: routeResult.provider
+            ? { provider: routeResult.provider, model: routeResult.model!, tier: routeResult.tier! }
+            : undefined,
+          modelSwitched: true,
+          switchReason: 'user_request',
+        });
+      }
+
+      // Determine effective provider/model (use route result if switching)
+      let effectiveProvider = provider;
+      let effectiveModel = model;
+
+      if (routeResult.shouldSwitch && routeResult.provider && routeResult.model) {
+        effectiveProvider = routeResult.provider;
+        effectiveModel = routeResult.model;
+        modelSwitched = true;
+        switchReason = 'user_request';
+
+        // Update session preference if sticky
+        if (routeResult.persistence === 'sticky' && routeResult.tier) {
+          const pref = createModelPreference(
+            {
+              provider: routeResult.provider,
+              model: routeResult.model,
+              tier: routeResult.tier,
+              source: 'message',
+              displayName: routeResult.displayName!,
+              costPer1MTokens: routeResult.costPer1MTokens!,
+            },
+            'user'
+          );
+          await setSessionModelPreference(supabase, sessionId, pref);
+        }
+      }
+
+      // Use cleaned message (model-switch command stripped)
+      const messageToSend = routeResult.cleanedMessage || message.trim();
+
+      // Track model used
+      modelUsed = {
+        provider: effectiveProvider,
+        model: effectiveModel,
+        tier: routeResult.tier || 'standard',
+      };
+
       // Bootstrap per-project HOME dir on first message (idempotent)
       await zeroClient.bootstrapProjectHome(sessionKey, {
         apiKey,
-        provider,
-        model,
+        provider: effectiveProvider,
+        model: effectiveModel,
         temperature,
         restrictToWorkspace: myva.agents.defaults.restrict_to_workspace ?? true,
       });
 
-      const fallbackProviders = providerOrder.length
-        ? providerOrder
-        : [{ name: 'openrouter', primary: true, model: 'openai/gpt-4o' }];
+      // Build env with potentially overridden provider/model
+      const attemptEnv = {
+        ...env,
+        PROVIDER: effectiveProvider,
+        ZEROCLAW_MODEL: effectiveModel,
+      };
 
-      for (const prov of fallbackProviders) {
-        try {
-          const attemptEnv = {
-            ...env,
-            PROVIDER: prov.name,
-            ZEROCLAW_MODEL: prov.model || model,
+      try {
+        response = await zeroClient.sendMessage(
+          sessionKey,
+          messageToSend,
+          {
+            projectName: project.name,
+            projectDescription: project.description ?? undefined,
+            prdContent: project.prd_content ?? undefined,
+          },
+          attemptEnv
+        );
+
+        // Prepend notification if model was switched
+        if (modelSwitched && routeResult.notification && response) {
+          response = {
+            ...response,
+            content: routeResult.notification + response.content,
           };
+        }
+      } catch (err) {
+        lastError = err;
 
-          // Re-bootstrap if provider changed (writes new config.toml)
-          await zeroClient.bootstrapProjectHome(sessionKey, {
-            apiKey,
-            provider: prov.name,
-            model: prov.model || model,
-            temperature,
-            restrictToWorkspace: myva.agents.defaults.restrict_to_workspace ?? true,
-          });
+        // Fallback: try other providers if primary fails
+        const fallbackProviders = providerOrder.filter((p) => p.name !== effectiveProvider);
+        for (const prov of fallbackProviders) {
+          try {
+            const fallbackEnv = {
+              ...env,
+              PROVIDER: prov.name,
+              ZEROCLAW_MODEL: prov.model || model,
+            };
 
-          response = await zeroClient.sendMessage(
-            sessionKey,
-            message.trim(),
-            {
-              projectName: project.name,
-              projectDescription: project.description ?? undefined,
-              prdContent: project.prd_content ?? undefined,
-            },
-            attemptEnv
-          );
-          break;
-        } catch (err) {
-          lastError = err;
+            await zeroClient.bootstrapProjectHome(sessionKey, {
+              apiKey,
+              provider: prov.name,
+              model: prov.model || model,
+              temperature,
+              restrictToWorkspace: myva.agents.defaults.restrict_to_workspace ?? true,
+            });
+
+            response = await zeroClient.sendMessage(
+              sessionKey,
+              messageToSend,
+              {
+                projectName: project.name,
+                projectDescription: project.description ?? undefined,
+                prdContent: project.prd_content ?? undefined,
+              },
+              fallbackEnv
+            );
+
+            modelUsed = {
+              provider: prov.name,
+              model: prov.model || model,
+              tier: 'standard',
+            };
+            break;
+          } catch (fallbackErr) {
+            lastError = fallbackErr;
+          }
         }
       }
     }
@@ -486,6 +648,9 @@ export async function POST(request: NextRequest) {
       sessionId,
       timestamp: response.timestamp,
       toolsUsed: response.toolsUsed,
+      modelUsed,
+      modelSwitched,
+      switchReason,
     });
   } catch (error) {
     console.error('[Agent Chat] Error:', error);

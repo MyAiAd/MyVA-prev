@@ -31,6 +31,14 @@ interface ChatMessage {
   content: string;
   createdAt: string;
   toolsUsed?: string[];
+  /** Model info for agent messages (US-025) */
+  modelUsed?: {
+    provider: string;
+    model: string;
+    tier: string;
+  };
+  /** Whether model was switched for this response (US-025) */
+  modelSwitched?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -213,6 +221,9 @@ export default function AgentChatClient({
           content: data.content,
           createdAt: data.timestamp || new Date().toISOString(),
           toolsUsed: data.toolsUsed,
+          // US-025: Capture model metadata
+          modelUsed: data.modelUsed,
+          modelSwitched: data.modelSwitched,
         };
         setMessages((prev) => [...prev, agentMsg]);
 
@@ -791,6 +802,40 @@ function ChatBubble({ message }: { message: ChatMessage }) {
           </div>
         )}
 
+        {/* Model badge (US-025) — shows for agent messages when model info available */}
+        {!isUser && message.modelUsed && (
+          <div className="mt-2 flex items-center gap-1.5">
+            <span
+              className={`
+                text-[10px] px-1.5 py-0.5 rounded flex items-center gap-1
+                ${
+                  message.modelSwitched
+                    ? 'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300'
+                    : 'bg-gray-100 text-gray-500 dark:bg-gray-700/50 dark:text-gray-400'
+                }
+              `}
+              title={`${message.modelUsed.provider}/${message.modelUsed.model} (${message.modelUsed.tier} tier)`}
+            >
+              {message.modelSwitched && (
+                <svg
+                  className="w-2.5 h-2.5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="M12 2L2 7l10 5 10-5-10-5z" />
+                  <path d="M2 17l10 5 10-5" />
+                  <path d="M2 12l10 5 10-5" />
+                </svg>
+              )}
+              {getModelDisplayName(message.modelUsed)}
+            </span>
+          </div>
+        )}
+
         {/* Timestamp */}
         <p
           className={`text-[10px] mt-1 ${
@@ -844,4 +889,39 @@ function writeString(view: DataView, offset: number, str: string) {
   for (let i = 0; i < str.length; i++) {
     view.setUint8(offset + i, str.charCodeAt(i));
   }
+}
+
+// ---------------------------------------------------------------------------
+// Model Display Name Helper (US-025)
+// ---------------------------------------------------------------------------
+
+function getModelDisplayName(modelUsed: {
+  provider: string;
+  model: string;
+  tier: string;
+}): string {
+  // Extract a short, friendly name from the full model ID
+  const model = modelUsed.model;
+
+  // Common patterns: anthropic/claude-sonnet-4.5 -> Claude Sonnet 4.5
+  if (model.includes('claude')) {
+    if (model.includes('opus')) return 'Claude Opus';
+    if (model.includes('sonnet')) return 'Claude Sonnet';
+    if (model.includes('haiku')) return 'Claude Haiku';
+    return 'Claude';
+  }
+  if (model.includes('gpt-4.1')) return 'GPT-4.1';
+  if (model.includes('gpt-4o') || model.includes('4o')) return 'GPT-4o';
+  if (model.includes('o3-pro')) return 'o3 Pro';
+  if (model.includes('o3')) return 'o3';
+  if (model.includes('o4-mini')) return 'o4 Mini';
+  if (model.includes('gemini-3')) return 'Gemini 3';
+  if (model.includes('gemini-2.5')) return 'Gemini 2.5';
+  if (model.includes('gemini')) return 'Gemini';
+  if (model.includes('deepseek')) return 'DeepSeek';
+
+  // Fallback: use provider name + tier
+  const providerName =
+    modelUsed.provider.charAt(0).toUpperCase() + modelUsed.provider.slice(1);
+  return `${providerName} (${modelUsed.tier})`;
 }

@@ -1,0 +1,228 @@
+# Model Switching Progress
+Branch: ralph/model-switching
+Started: 2026-02-18
+
+---
+
+## US-001: Create model tier mapping configuration file
+Status: ✅ DONE
+Files: lib/model-tiers.ts
+Notes: Created with all 4 tiers (economy, standard, high, max) and provider mappings for anthropic, openai, google, deepseek.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-002: Add auto_escalation setting to MyVASettings
+Status: ✅ DONE
+Files: lib/myva-onboarding.ts, app/onboarding/myva/quick-start/page.tsx
+Notes: Added auto_escalation: boolean (default false) to MyVAAgentDefaults interface.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-003: Add model_preference field to session state schema
+Status: ✅ DONE
+Files: lib/session-model.ts
+Notes: Created SessionData interface with optional model_preference. Added helpers.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-004: Define model preference precedence logic
+Status: ✅ DONE
+Files: lib/session-model.ts
+Notes: Created resolveModelPreference() with precedence: 1) message intent, 2) session sticky, 3) user default.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-005: Create regex-based model switch detection
+Status: ✅ DONE
+Files: lib/model-router.ts
+Notes: Created detectModelSwitchRegex() with patterns for provider, escalation, de-escalation, sticky, one-shot.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-006: Create LLM-based ambiguous intent classifier
+Status: ✅ DONE
+Files: lib/model-router.ts
+Notes: Created classifyModelIntent() using economy-tier model with 3s timeout.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-007: Create message cleaning / question extraction
+Status: ✅ DONE
+Files: lib/model-router.ts
+Notes: Created extractCleanMessage() that strips switch patterns or uses LLM extracted_question.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-008: Build the main routeMessage orchestrator
+Status: ✅ DONE
+Files: lib/model-router.ts
+Notes: Created routeMessage() orchestrating regex->LLM classify->clean->resolve.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-009: Integrate pre-router into web chat API route
+Status: ✅ DONE
+Files: app/api/agent/chat/route.ts
+Notes: Integrated routeMessage() before ZeroClaw call. Handles switchOnly, sticky persistence, provider/model override. Added imports for model-router and session-model.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-010: Generate model switch notification in responses
+Status: ✅ DONE
+Files: app/api/agent/chat/route.ts
+Notes: Prepends notification from routeResult when model switched. Formats: "*Now using {displayName} for this session*" or "*Using {displayName} for this response only*"
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-011: Extend API response shape with model metadata
+Status: ✅ DONE
+Files: app/api/agent/chat/route.ts
+Notes: Added modelUsed: { provider, model, tier }, modelSwitched: boolean, switchReason: string to response.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-012: Create Rust model tier configuration module
+Status: ✅ DONE
+Files: services/zeroclaw/src/model_tiers.rs, services/zeroclaw/src/lib.rs
+Notes: Created ModelTier, ModelProvider enums with Display/FromStr traits. Added MODEL_TIERS static map with LazyLock. Registered in lib.rs.
+Verified: cargo check passes, cargo test model_tiers passes (8 tests)
+
+---
+
+## US-013: Create Rust regex-based model switch detector
+Status: ✅ DONE
+Files: services/zeroclaw/src/model_router.rs, services/zeroclaw/src/lib.rs
+Notes: Created detect_model_switch_regex(), extract_clean_message(), generate_switch_notification(). Added SwitchPersistence enum and RegexDetectionResult struct.
+Verified: cargo check passes, cargo test model_router passes (13 tests)
+
+---
+
+## US-014: Store model preference in ZeroClaw SQLite memory
+Status: ✅ DONE
+Files: services/zeroclaw/src/model_router.rs
+Notes: Added ModelPreference struct with serde. Added get_model_preference(), set_model_preference(), clear_model_preference(), create_model_preference(). Uses memory trait with key pattern "system:model_preference:{session_id}".
+Verified: cargo check passes, cargo test model_router passes (13 tests)
+
+---
+
+## US-015: Integrate model router into Telegram channel
+Status: ✅ DONE
+Files: services/zeroclaw/src/channels/mod.rs, services/zeroclaw/src/main.rs
+Notes: Integrated model switch detection in process_channel_message(). Added local model preference helpers to avoid cross-crate trait issues. Detection happens before LLM call; switch-only commands return early with confirmation; model switch notifications prepended to response. Added model_router and model_tiers re-exports to main.rs.
+Verified: cargo check passes, cargo test passes
+
+---
+
+## US-016: Add /model Telegram command
+Status: ✅ DONE
+Files: services/zeroclaw/src/channels/mod.rs
+Notes: Added handle_model_command() for /model command handling. Commands: /model (status), /model reset, /model <provider> [tier]. Integrated into process_channel_message() to return early when /model command detected.
+Verified: cargo check passes, cargo test passes
+
+---
+
+## US-017: Define and register set_model_preference tool
+Status: ✅ DONE
+Files: services/zeroclaw/src/tools/model_preference.rs, services/zeroclaw/src/tools/mod.rs
+Notes: Created SetModelPreferenceTool implementing Tool trait. Accepts session_id, tier (required), provider (optional), reason (optional). Stores preference via Memory trait (inline to avoid cross-crate issues). Registered in all_tools_with_runtime().
+Verified: cargo check passes, cargo test model_preference passes (14 tests: 7 lib + 7 binary)
+
+---
+
+## US-018: Implement tool execution handler
+Status: ✅ DONE
+Files: services/zeroclaw/src/channels/mod.rs, services/zeroclaw/src/agent/loop_.rs
+Notes: Added set_model_preference tool description to channel and CLI agent tool lists. Tool is now exposed to AI for self-escalation. AI can invoke the tool when it needs more reasoning power.
+Verified: cargo check passes, cargo test passes
+
+---
+
+## US-019: Re-run current message on new model
+Status: ✅ DONE
+Files: services/zeroclaw/src/channels/mod.rs
+Notes: Added process_channel_message_inner() that detects AI-initiated model switches after LLM returns. If AI called set_model_preference with different model, recursively re-runs with new model. Uses Box::pin for recursive async call.
+Verified: cargo check passes, cargo test passes
+
+---
+
+## US-020: Safety cap (max 2 switches per turn)
+Status: ✅ DONE
+Files: services/zeroclaw/src/channels/mod.rs
+Notes: Added MAX_MODEL_SWITCH_RERUNS constant (2) and rerun_count parameter to prevent infinite loops. Re-runs only occur if rerun_count < MAX_MODEL_SWITCH_RERUNS.
+Verified: cargo check passes, cargo test passes
+
+---
+
+## US-021: Self-escalation system prompt instructions
+Status: ✅ DONE
+Files: services/zeroclaw/src/channels/mod.rs
+Notes: Added "Model Self-Escalation" section to build_system_prompt(). Instructs AI when to escalate (complex reasoning, math proofs, large codebase analysis, user asks for best work) and how to use set_model_preference tool. Only added when the tool is available.
+Verified: cargo check passes, cargo test passes
+
+---
+
+## US-022: Implement cost-awareness in self-escalation tool responses
+Status: ✅ DONE
+Files: services/zeroclaw/src/tools/model_preference.rs
+Notes: Enhanced set_model_preference tool to: 1) Include cost info in response (~$X.XX/1M tokens), 2) Fallback to max available tier when requested tier unavailable, 3) Provide helpful alternatives and OpenRouter suggestion when tier/provider not available.
+Verified: cargo check passes, cargo test model_preference passes (8 tests)
+
+---
+
+## US-023: Handle unavailable provider gracefully in web UI
+Status: ✅ DONE
+Files: lib/model-router.ts, app/api/agent/chat/route.ts
+Notes: Added unavailableProvider, requestedProvider, unavailableMessage fields to ModelRouteResult. When user requests unconfigured provider: if OpenRouter available, auto-fallback with "*Using {model} via OpenRouter*" note; if no OpenRouter, skip docker exec and return friendly message with alternatives. route.ts checks unavailableProvider flag before docker exec.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-024: Add auto-escalation toggle to settings UI
+Status: ✅ DONE
+Files: app/dashboard/settings/page.tsx, app/api/onboarding/myva/agent-defaults/route.ts
+Notes: Created PATCH endpoint for updating agent defaults. Added autoEscalation state, loaded from MyVA settings via loadMyVAStatus(). Added toggle in AI/Agent Configuration section with Brain icon, status badge, helper text explaining cost implications.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-025: Display model badge in web chat UI
+Status: ✅ DONE
+Files: app/projects/[id]/agent/AgentChatClient.tsx
+Notes: Extended ChatMessage interface with modelUsed and modelSwitched fields. Updated API response handling to capture model metadata. Added model badge below agent messages showing model name, with amber highlight and stack icon when modelSwitched=true. Added getModelDisplayName() helper for friendly model names.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-026: Handle ambiguous model requests with sensible defaults
+Status: ✅ DONE
+Files: lib/model-router.ts
+Notes: Added ambiguous resolution handling in routeMessage(): 1) Provider detected no tier -> standard, 2) Tier detected no provider -> user default provider, 3) LLM detected intent but unclear -> defaults to user provider + standard tier. Added console.log for all ambiguous resolutions.
+Verified: npx tsc --noEmit passes
+
+---
+
+## US-027: Write integration tests for web pre-router
+Status: ✅ DONE
+Files: __tests__/model-router.test.ts
+Notes: Created test file with 10 parity cases matching Rust US-028 + 4 additional edge cases. Tests cover: provider detection (Claude, GPT, Gemini, DeepSeek), tier detection (high, max, economy), persistence (sticky, one_shot), switch-only commands, message cleaning. Run with: npx tsx __tests__/model-router.test.ts
+Verified: npx tsc --noEmit passes, all 14 tests pass
+
+---
+
+## US-028: Write tests for Rust model router
+Status: ✅ DONE (completed earlier)
+Files: services/zeroclaw/src/model_router.rs
+Notes: Added 10 parity test cases plus enum parsing tests. Total 25 tests.
+Verified: cargo test model_router passes
+

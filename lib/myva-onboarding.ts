@@ -15,6 +15,7 @@ export interface MyVAAgentDefaults {
   temperature: number;
   max_tool_iterations: number;
   restrict_to_workspace: boolean;
+  auto_escalation: boolean;
 }
 
 export interface MyVAWebToolsConfig {
@@ -100,6 +101,7 @@ export const DEFAULT_AGENTS: MyVASettings["agents"] = {
     temperature: 0.7,
     max_tool_iterations: 10,
     restrict_to_workspace: true,
+    auto_escalation: false,
   },
   providers: [
     {

@@ -33,6 +33,7 @@ export default function QuickStartPage() {
           temperature: 0.7,
           max_tool_iterations: 10,
           restrict_to_workspace: true,
+          auto_escalation: false,
         },
         providers: [
           {

@@ -156,6 +156,10 @@ export default function SettingsPage() {
   // TTS (Text-to-Speech) settings - US-062
   const [ttsEnabled, setTtsEnabled] = useState(false);
 
+  // Auto-escalation setting - US-024
+  const [autoEscalation, setAutoEscalation] = useState(false);
+  const [autoEscalationLoading, setAutoEscalationLoading] = useState(false);
+
   // Load TTS setting from profile
   useEffect(() => {
     if (profile?.settings) {
@@ -752,6 +756,8 @@ export default function SettingsPage() {
           channels,
           mcpServers,
         });
+        // Load auto_escalation setting (US-024)
+        setAutoEscalation(settings?.agents?.defaults?.auto_escalation === true);
       } catch (error) {
         console.error('Error loading MyVA status:', error);
         setMyvaStatus(prev => ({ ...prev, loading: false }));
@@ -1028,6 +1034,60 @@ export default function SettingsPage() {
                   </div>
                 }
               />
+              <OverviewRow
+                icon={<Brain className="h-4 w-4" />}
+                title="AI auto-escalation"
+                description="Allow the AI to switch to a more powerful model when it determines the task requires deeper reasoning."
+                statusLabel={autoEscalation ? 'Enabled' : 'Disabled'}
+                statusVariant={autoEscalation ? 'default' : 'outline'}
+                actions={
+                  <button
+                    type="button"
+                    id="auto-escalation-toggle"
+                    aria-label="Toggle AI auto-escalation"
+                    disabled={autoEscalationLoading}
+                    onClick={async () => {
+                      const newValue = !autoEscalation;
+                      setAutoEscalationLoading(true);
+                      try {
+                        const response = await fetch('/api/onboarding/myva/agent-defaults', {
+                          method: 'PATCH',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ auto_escalation: newValue }),
+                        });
+                        if (response.ok) {
+                          setAutoEscalation(newValue);
+                        } else {
+                          console.error('Failed to update auto-escalation setting');
+                        }
+                      } catch (error) {
+                        console.error('Error updating auto-escalation:', error);
+                      } finally {
+                        setAutoEscalationLoading(false);
+                      }
+                    }}
+                    className={`
+                      relative inline-flex h-6 w-11 items-center rounded-full
+                      transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2
+                      ${autoEscalationLoading ? 'opacity-50 cursor-not-allowed' : ''}
+                      ${autoEscalation ? 'bg-primary' : 'bg-gray-200 dark:bg-gray-700'}
+                    `}
+                  >
+                    <span
+                      className={`
+                        inline-block h-4 w-4 transform rounded-full bg-white transition-transform
+                        ${autoEscalation ? 'translate-x-6' : 'translate-x-1'}
+                      `}
+                    />
+                  </button>
+                }
+              >
+                <p className="text-xs text-muted-foreground">
+                  When enabled, the AI can automatically upgrade to a higher-tier model (e.g., Claude Opus, o3) for complex reasoning tasks.
+                  This may increase costs but can improve response quality for difficult problems.
+                  <span className="font-medium text-amber-600 dark:text-amber-400"> Cost impact: Higher-tier models cost 5-20x more per request.</span>
+                </p>
+              </OverviewRow>
             </div>
           </OverviewSection>
 
