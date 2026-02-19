@@ -266,6 +266,10 @@ log_info "✓ Build complete"
 # ─────────────────────────────────────────────
 log_info "Step 5/8: Rebuilding Docker images..."
 if [ "$DOCKER_AVAILABLE" = true ] && [ "$COMPOSE_AVAILABLE" = true ]; then
+    # Pull latest n8n image tag before restart (n8n uses image:, not local build)
+    log_info "Pulling n8n image..."
+    compose_cmd pull n8n || log_warn "Could not pull n8n image (continuing with cached image)"
+
     # Build services that are always available (no private submodule dependency).
     # ralphy-worker is gated behind the "ralphy" profile because it requires the
     # private services/ralphy submodule — it is skipped unless COMPOSE_PROFILES=ralphy
@@ -365,6 +369,22 @@ wait_for_docker_exec() {
 
 # Check Next.js (required — exposed on the host via PM2/port 3000)
 wait_for_http "Next.js app" "http://localhost:3000" 6 5 1
+
+# Check n8n service (required for ZeroClaw MCP + workflow automation)
+if [ "${APP_RUNTIME_MODE:-pm2-docker-hybrid}" = "docker-first" ]; then
+    if [ "$DOCKER_AVAILABLE" = true ]; then
+        wait_for_docker_exec \
+            "n8n service" \
+            "myva-n8n" \
+            "curl -f -s http://localhost:5678/healthz" \
+            12 5 1
+    else
+        log_error "APP_RUNTIME_MODE=docker-first requires Docker, but Docker is unavailable."
+        exit 1
+    fi
+else
+    wait_for_http "n8n service" "${N8N_INTERNAL_URL%/}/healthz" 12 5 1
+fi
 
 # Check Whisper via docker exec — Whisper uses `expose:` not `ports:`, so it is
 # reachable only inside the Docker network, never via host localhost:8000.

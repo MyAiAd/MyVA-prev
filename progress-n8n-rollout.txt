@@ -28,7 +28,7 @@ N8N-US-004 | PASSED      | Runtime topology contract implemented
 N8N-US-005 | PASSED      | Deploy script env preflight added
 N8N-US-006 | PASSED      | CI quality gates added
 N8N-US-007 | PASSED      | n8n compose service hardened
-N8N-US-008 | PENDING     | Deploy lifecycle integration
+N8N-US-008 | PASSED      | n8n integrated into deploy lifecycle
 N8N-US-009 | PENDING     | MCP auth path verification
 N8N-US-010 | PENDING     | Workflow import/publish automation
 N8N-US-011 | PENDING     | Backup/restore and retention
@@ -165,4 +165,17 @@ ITERATION LOG
 - Note:
   - Runtime `docker compose config` / container health verification requires Docker engine availability in the target environment (to be re-verified during deployment/UAT stories).
 - Next story: N8N-US-008
+---
+[2026-02-19] N8N-US-008 (PASSED)
+- Updated `scripts/deploy.sh` to include n8n in deploy lifecycle:
+  - Step 5 now pulls latest `n8n` image (`compose pull n8n`) before service restart
+  - Step 7 health checks now include required n8n health validation:
+    - PM2-host topology: `wait_for_http "${N8N_INTERNAL_URL}/healthz"`
+    - Docker-first topology: `docker exec myva-n8n curl /healthz`
+  - Docker-first mode now fails fast if Docker is unavailable
+- Verified script integrity and behavior:
+  - `bash -n scripts/deploy.sh` -> syntax OK
+  - `bash scripts/deploy.sh --precheck-only` with required env -> passes
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-009
 ---

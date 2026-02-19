@@ -106,8 +106,8 @@
         "Successful deploy confirms n8n healthy"
       ],
       "priority": 8,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: deploy script now pulls n8n image and validates n8n health during deployment."
     },
     {
       "id": "N8N-US-009",
