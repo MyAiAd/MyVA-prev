@@ -2,7 +2,7 @@ name: Deploy to Hetzner via Tailscale
 
 on:
   push:
-    branches: [ "main", "cursor/n8n-readiness-evaluation-8e01" ]
+    branches: [ "main" ]
   workflow_dispatch:
     inputs:
       git_ref:
@@ -62,16 +62,12 @@ jobs:
           "
 
       - name: Run n8n Hetzner drill
-        if: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.run_drill == 'true') || (github.event_name == 'push' && github.ref_name == 'cursor/n8n-readiness-evaluation-8e01') }}
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.run_drill == 'true' }}
         env:
-          WITH_ROLLBACK_INPUT: ${{ github.event.inputs.with_rollback }}
+          WITH_ROLLBACK: ${{ github.event.inputs.with_rollback }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
-          WITH_ROLLBACK="${WITH_ROLLBACK_INPUT}"
-          if [ -z "${WITH_ROLLBACK}" ]; then
-            WITH_ROLLBACK="true"
-          fi
           REMOTE_DRILL_DIR="drills/n8n-uat-gha-${RUN_ID}"
           ROLLBACK_FLAG=""
           if [ "${WITH_ROLLBACK}" = "true" ]; then
@@ -89,7 +85,7 @@ jobs:
           scp -r -o IdentitiesOnly=yes deploy@100.89.244.111:/srv/MyVA/${REMOTE_DRILL_DIR} ./drill-artifacts/
 
       - name: Upload n8n drill artifacts
-        if: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.run_drill == 'true') || (github.event_name == 'push' && github.ref_name == 'cursor/n8n-readiness-evaluation-8e01') }}
+        if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.run_drill == 'true' }}
         uses: actions/upload-artifact@v4
         with:
           name: n8n-hetzner-drill-${{ github.run_id }}
