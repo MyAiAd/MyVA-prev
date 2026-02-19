@@ -34,7 +34,7 @@ N8N-US-010 | PASSED      | Idempotent workflow sync automation
 N8N-US-011 | PASSED      | Backup/restore runbook + tunable retention
 N8N-US-012 | PASSED      | get-credential endpoint hardened
 N8N-US-013 | PASSED      | set-credential endpoint hardened
-N8N-US-014 | PENDING     | Internal access controls/token policy
+N8N-US-014 | PASSED      | Internal network + token auth guard
 N8N-US-015 | PENDING     | Credential audit trail
 N8N-US-016 | PENDING     | Google OAuth + n8n provisioning
 N8N-US-017 | PENDING     | HubSpot OAuth + n8n provisioning
@@ -284,4 +284,21 @@ ITERATION LOG
 - Validation evidence:
   - `npm run typecheck` -> passes
 - Next story: N8N-US-014
+---
+[2026-02-19] N8N-US-014 (PASSED)
+- Added shared internal-request guard: `lib/internal-network-auth.ts`
+  - Timing-safe token validation (`X-Internal-Token`)
+  - Trusted internal IP enforcement using `x-real-ip` / `x-forwarded-for`
+  - Allows loopback/private/Tailscale ranges and blocks public origins when IP headers are present
+- Applied guard to both internal Vault routes:
+  - `app/api/internal/vault/get-credential/route.ts`
+  - `app/api/internal/vault/set-credential/route.ts`
+- Added token rotation runbook:
+  - `docs/N8N_INTERNAL_TOKEN_ROTATION.md`
+- Effect:
+  - Invalid/missing internal token -> `401`
+  - Non-trusted network origin (with forwarded IP) -> `403`
+- Validation evidence:
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-015
 ---

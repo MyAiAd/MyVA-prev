@@ -8,8 +8,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { timingSafeEqual } from 'crypto';
 import { z } from 'zod';
+import { validateInternalServiceRequest } from '@/lib/internal-network-auth';
 
 const VALID_CREDENTIAL_TYPES = [
   'google_refresh',
@@ -37,12 +37,6 @@ const RATE_LIMIT_WINDOW_MS = 60_000;
 const RATE_LIMIT_MAX_REQUESTS = 100;
 const requestBuckets = new Map<string, { count: number; resetAt: number }>();
 
-function isInternalTokenValid(provided: string | null, expected: string | undefined): boolean {
-  if (!provided || !expected) return false;
-  if (provided.length !== expected.length) return false;
-  return timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
-}
-
 function checkRateLimit(bucketKey: string): { allowed: boolean; retryAfterSec?: number } {
   const now = Date.now();
   const current = requestBuckets.get(bucketKey);
@@ -64,12 +58,9 @@ function checkRateLimit(bucketKey: string): { allowed: boolean; retryAfterSec?: 
 }
 
 export async function POST(request: NextRequest) {
-  // Validate internal service token
-  const internalToken = request.headers.get('X-Internal-Token');
-  const expectedToken = process.env.INTERNAL_SERVICE_TOKEN;
-
-  if (!isInternalTokenValid(internalToken, expectedToken)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const internalAuthFailure = validateInternalServiceRequest(request);
+  if (internalAuthFailure) {
+    return internalAuthFailure;
   }
 
   let body: unknown;

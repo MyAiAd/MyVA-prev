@@ -184,8 +184,8 @@
         "Unauthorized calls are rejected consistently"
       ],
       "priority": 14,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: introduced shared token + trusted-network guard and applied it to internal vault routes."
     },
     {
       "id": "N8N-US-015",
