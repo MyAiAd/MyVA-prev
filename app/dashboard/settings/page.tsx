@@ -10,6 +10,7 @@ import { GDPRService } from '@/services/gdpr/gdpr.service';
 import TwoFactorAuth from '@/components/auth/TwoFactorAuth';
 import AccountabilityPartnersSection from '@/components/settings/AccountabilityPartnersSection';
 import { GitHubConnectionSection } from '@/components/settings/GitHubConnectionSection';
+import { ConnectionsSection } from '@/components/settings/ConnectionsSection';
 import { OverviewSection } from '@/components/settings/OverviewSection';
 import { OverviewRow } from '@/components/settings/OverviewRow';
 import { OverviewTiles } from '@/components/settings/OverviewTiles';
@@ -19,7 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Settings, User, Bell, Shield, CreditCard, Globe, Moon, Sun, Check, X, AlertCircle, Eye, Type, Contrast, MousePointer, Download, Trash2, Lock, Cookie, Beaker, Brain, KeyRound, Plug } from 'lucide-react';
+import { Settings, User, Bell, Shield, CreditCard, Globe, Moon, Sun, Check, X, AlertCircle, Eye, Type, Contrast, MousePointer, Download, Trash2, Lock, Cookie, Beaker, Brain, KeyRound, Plug, Link2 } from 'lucide-react';
 import { ThemeDropdown } from '@/components/theme/ThemeDropdown';
 import { ThemePreviewCard } from '@/components/theme/ThemePreviewCard';
 import { themes } from '@/lib/themes';
@@ -909,6 +910,12 @@ export default function SettingsPage() {
                 <span className="text-xs sm:text-sm text-left">Keys</span>
               </a>
 
+              {/* Column 2 — Connections (n8n integrations) */}
+              <a href="#connections" className="flex items-center !justify-start space-x-2 p-2 rounded-lg text-muted-foreground hover:bg-accent w-full min-w-[44px] min-h-[44px]">
+                <Link2 className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
+                <span className="text-xs sm:text-sm text-left">Connections</span>
+              </a>
+
               {/* Column 2 */}
               <a href="#profile" className="flex items-center !justify-start space-x-2 p-2 rounded-lg text-muted-foreground hover:bg-accent w-full min-w-[44px] min-h-[44px]">
                 <User className="h-4 w-4 sm:h-5 sm:w-5 flex-shrink-0" />
@@ -1272,6 +1279,17 @@ export default function SettingsPage() {
               </OverviewRow>
             </div>
           </OverviewSection>
+
+          {/* Connections Section (n8n integrations) — US-020 */}
+          <section id="connections-section" className="bg-card rounded-lg shadow-sm border border-border p-4 sm:p-6 scroll-mt-20">
+            <div className="mb-4">
+              <h2 className="text-base sm:text-lg font-semibold text-foreground">Service Connections</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Connect your accounts so your AI assistant can manage email, calendar, social media, and more.
+              </p>
+            </div>
+            <ConnectionsSection />
+          </section>
 
           {/* Profile Settings */}
           <Card id="profile" className="bg-card border-border scroll-mt-20">

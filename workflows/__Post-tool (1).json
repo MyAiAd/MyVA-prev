@@ -1,0 +1,283 @@
+{
+  "name": "__Post-tool",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "upload",
+        "title": "test",
+        "regionCode": "US",
+        "options": {}
+      },
+      "id": "a1634b5e-eb4d-44db-9af8-089132c3687e",
+      "name": "YouTube",
+      "type": "n8n-nodes-base.youTube",
+      "typeVersion": 1,
+      "position": [
+        1264,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "additionalFields": {}
+      },
+      "id": "e6974c29-2503-4ce8-8042-002daa581630",
+      "name": "X",
+      "type": "n8n-nodes-base.twitter",
+      "typeVersion": 2,
+      "position": [
+        1264,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "c39ff8ad-be99-4584-b5a2-c3cc37624949",
+      "name": "Instagram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1264,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "person": "1s1MSlKx5B",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {}
+      },
+      "id": "0527e3f9-589d-4abe-a2b1-fb656151e42a",
+      "name": "LinkedIn",
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        1264,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"success\", \"platform\": \"youtube\", \"message\": \"Posted to YouTube successfully\", \"data\": $json } }}",
+        "options": {}
+      },
+      "id": "15cba538-3ed0-49e8-902f-7921b9d70e86",
+      "name": "YouTube Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        256
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"success\", \"platform\": \"twitter\", \"message\": \"Posted to X/Twitter successfully\", \"data\": $json } }}",
+        "options": {}
+      },
+      "id": "5c886b7b-c57e-41ca-86b8-48b31d9a92e3",
+      "name": "X Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"success\", \"platform\": \"linkedin\", \"message\": \"Posted to LinkedIn successfully\", \"data\": $json } }}",
+        "options": {}
+      },
+      "id": "862cb799-7689-4591-9c2d-d004e190d169",
+      "name": "LinkedIn Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"success\", \"platform\": \"instagram\", \"message\": \"Posted to Instagram successfully\", \"data\": $json } }}",
+        "options": {}
+      },
+      "id": "cb1ea30a-61a6-41dd-a5f1-5d8c79d5b6b0",
+      "name": "Instagram Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        688
+      ]
+    },
+    {
+      "parameters": {
+        "content": "# Post to Social Media\nNow routes to specific platforms based on input parameter.",
+        "height": 628,
+        "width": 898,
+        "color": 6
+      },
+      "id": "cc0dfc6f-fdec-4095-b59a-d4e809721843",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        784,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        832,
+        464
+      ],
+      "id": "3d30b7b9-23ae-4937-aab5-37df839cdb55",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "dataType": "string",
+        "value1": "={{ $json.platform }}",
+        "rules": {
+          "rules": [
+            {
+              "value2": "youtube"
+            },
+            {
+              "value2": "twitter"
+            },
+            {
+              "value2": "linkedin"
+            },
+            {
+              "value2": "instagram"
+            }
+          ]
+        }
+      },
+      "id": "4bc40c0c-1731-4186-b97b-4c0b3bf0eac1",
+      "name": "Platform Router",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        432
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Platform Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Platform Router": {
+      "main": [
+        [
+          {
+            "node": "YouTube",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "X",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Instagram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "YouTube": {
+      "main": [
+        [
+          {
+            "node": "YouTube Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "X": {
+      "main": [
+        [
+          {
+            "node": "X Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Instagram": {
+      "main": [
+        [
+          {
+            "node": "Instagram Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c298026c-3727-4039-8224-64ea244683b5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "45877b346feb66f5701e11c019620ce8f16ede4ec41ccccb34524c45a2c4ec9f"
+  },
+  "id": "EqRzHXcxezHkDMyH",
+  "tags": []
+}

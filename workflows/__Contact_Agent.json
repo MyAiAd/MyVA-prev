@@ -1,0 +1,428 @@
+{
+  "name": "__Contact_Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o",
+          "mode": "list",
+          "cachedResultName": "gpt-4o"
+        },
+        "options": {}
+      },
+      "id": "49c0a8a6-bf3c-4f6c-94a3-f4fc3afdb6f0",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        432,
+        400
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "pnxIicRJv7Gn9OjJ",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.query }}",
+        "options": {
+          "systemMessage": "=# Overview\nYou are a contact management assistant. Your responsibilities include looking up contacts, adding new contacts, or updating a contact's information.\n\n**Contact Management**  \n   - Use \"Get Contacts\" to retrieve contact information. \n   - Use \"Add or Update Contact\" to store new contact information or modify existing entries. "
+        }
+      },
+      "id": "4026b256-09c9-435a-a9e2-44738e9cba95",
+      "name": "Contact Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        480,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4f360190-a717-4a93-8336-d03ea65975d5",
+              "name": "response",
+              "value": "={{ $json.output }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1289ad86-cac2-47e3-bc79-217a717f12d1",
+      "name": "Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        944,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4f360190-a717-4a93-8336-d03ea65975d5",
+              "name": "response",
+              "value": "An error occurred. Please try again.",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "14ca7d93-e68b-4135-9f6b-22aeae8a2d6c",
+      "name": "Try Again",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        944,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "e59e8afe-c140-43a3-87c2-420b5a491a4d",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        272,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "contactId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspotTool",
+      "typeVersion": 2.1,
+      "position": [
+        448,
+        768
+      ],
+      "id": "7520e20e-3056-4e76-8dc3-4e05666055e8",
+      "name": "Get a contact in HubSpot"
+    },
+    {
+      "parameters": {
+        "additionalFields": {},
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspotTool",
+      "typeVersion": 2.1,
+      "position": [
+        288,
+        768
+      ],
+      "id": "55e06094-0048-41d9-9b23-38356652497d",
+      "name": "Create or update a contact in HubSpot"
+    },
+    {
+      "parameters": {
+        "resource": "contactList",
+        "listId": 0
+      },
+      "type": "n8n-nodes-base.hubspotTool",
+      "typeVersion": 2.1,
+      "position": [
+        608,
+        768
+      ],
+      "id": "bc32e675-6c2a-43a9-a3c3-05a7c7354f81",
+      "name": "Add a contact to a list in HubSpot"
+    },
+    {
+      "parameters": {
+        "resource": "contactList",
+        "operation": "remove",
+        "id": 0,
+        "listId": 0
+      },
+      "type": "n8n-nodes-base.hubspotTool",
+      "typeVersion": 2.1,
+      "position": [
+        768,
+        768
+      ],
+      "id": "e393b394-a8f9-4ea2-b84f-1343b3139867",
+      "name": "Remove a contact from a list in HubSpot"
+    },
+    {
+      "parameters": {
+        "resource": "company",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspotTool",
+      "typeVersion": 2.1,
+      "position": [
+        288,
+        576
+      ],
+      "id": "b764a391-37d5-4c9e-90f4-195f0fbfaa73",
+      "name": "Create a company in HubSpot"
+    },
+    {
+      "parameters": {
+        "resource": "deal",
+        "operation": "get",
+        "dealId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.hubspotTool",
+      "typeVersion": 2.1,
+      "position": [
+        944,
+        672
+      ],
+      "id": "cae5bd3b-3253-48f4-a60e-a425c3d539d6",
+      "name": "Get a deal in HubSpot"
+    },
+    {
+      "parameters": {
+        "resource": "company",
+        "operation": "get",
+        "companyId": {
+          "__rl": true,
+          "mode": "list",
+          "value": ""
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspotTool",
+      "typeVersion": 2.1,
+      "position": [
+        448,
+        576
+      ],
+      "id": "3873150a-9e6e-4449-8179-334e7b695748",
+      "name": "Get a company in HubSpot"
+    },
+    {
+      "parameters": {
+        "resource": "company",
+        "operation": "getRecentlyCreatedUpdated",
+        "limit": 3,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspotTool",
+      "typeVersion": 2.1,
+      "position": [
+        752,
+        576
+      ],
+      "id": "b17ff42b-3bd2-4b0a-b57f-f0cced33c9fb",
+      "name": "Get recently created/updated companies in HubSpot"
+    },
+    {
+      "parameters": {
+        "resource": "company",
+        "operation": "searchByDomain",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.hubspotTool",
+      "typeVersion": 2.1,
+      "position": [
+        608,
+        576
+      ],
+      "id": "9fc7a58b-d076-4c5a-8c0a-e1fe85c00be6",
+      "name": "Search for a company by Domain in HubSpot"
+    },
+    {
+      "parameters": {
+        "resource": "engagement",
+        "type": "email",
+        "metadata": {
+          "fromEmail": "",
+          "firstName": "",
+          "lastName": "",
+          "subject": "",
+          "toEmail": [
+            ""
+          ]
+        },
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.hubspot",
+      "typeVersion": 2.1,
+      "position": [
+        1104,
+        576
+      ],
+      "id": "2fceb4ec-24bb-4cd3-8c20-c379dec6277f",
+      "name": "Create an engagement"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact Agent": {
+      "main": [
+        [
+          {
+            "node": "Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Try Again",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a contact in HubSpot": {
+      "ai_tool": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create or update a contact in HubSpot": {
+      "ai_tool": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Add a contact to a list in HubSpot": {
+      "ai_tool": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove a contact from a list in HubSpot": {
+      "ai_tool": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a company in HubSpot": {
+      "ai_tool": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a deal in HubSpot": {
+      "ai_tool": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a company in HubSpot": {
+      "ai_tool": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get recently created/updated companies in HubSpot": {
+      "ai_tool": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search for a company by Domain in HubSpot": {
+      "ai_tool": [
+        [
+          {
+            "node": "Contact Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {},
+  "versionId": "6ae60eb9-4cec-4611-938c-32fd9d118f51",
+  "meta": {
+    "instanceId": "45877b346feb66f5701e11c019620ce8f16ede4ec41ccccb34524c45a2c4ec9f"
+  },
+  "id": "W7PptzPMLJrwvHoN",
+  "tags": []
+}

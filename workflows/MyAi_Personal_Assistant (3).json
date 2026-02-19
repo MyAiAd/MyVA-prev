@@ -1,0 +1,803 @@
+{
+  "name": "MyAi_Personal_Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "id": "57544895-6eb6-46a7-a610-be07bc752efe",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        880,
+        752
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "pnxIicRJv7Gn9OjJ",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "name": "emailAgent",
+        "description": "Call this tool for any email actions.",
+        "workflowId": {
+          "__rl": true,
+          "value": "EXP481TE4hDYTQY9",
+          "mode": "list",
+          "cachedResultName": "__Email_Agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "8561635a-2707-4ee4-9858-5d7997019dd6",
+      "name": "Email Agent",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "name": "contactAgent",
+        "description": "Call this tool for any contact related actions.",
+        "workflowId": {
+          "__rl": true,
+          "value": "mlNXIhnOHfe9TGMm",
+          "mode": "list",
+          "cachedResultName": "__Contact_Agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "2e9bd20d-91cd-4079-b60f-ddf5cd1b6775",
+      "name": "Contact Agent",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        1552,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "name": "contentCreator",
+        "description": "Call this tool to create blog posts.",
+        "workflowId": {
+          "__rl": true,
+          "value": "M9S1ZYYbKKw9WlPs",
+          "mode": "list",
+          "cachedResultName": "__Content_Creator_Agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "0dc97412-ac48-48a0-8241-5161099c846a",
+      "name": "Content Creator Agent",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}"
+      },
+      "id": "b5b0eb78-72e4-4635-992d-55b26c8c4c71",
+      "name": "Window Buffer Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        1008,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this tool to search the internet",
+        "method": "POST",
+        "url": "https://api.tavily.com/search",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n    \"api_key\": \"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\",\n    \"query\": \"{searchTerm}\",\n    \"search_depth\": \"basic\",\n    \"include_answer\": true,\n    \"topic\": \"news\",\n    \"include_raw_content\": true,\n    \"max_results\": 3\n} ",
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "searchTerm",
+              "description": "What the user has requested to search the internet for",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "e8ede674-523c-41ea-924f-19f5620e3d84",
+      "name": "Tavily",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        1008,
+        608
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "7c9e3ded-e25c-47ee-b619-e289ef65e0cb",
+      "name": "Calculator",
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        880,
+        608
+      ]
+    },
+    {
+      "parameters": {
+        "name": "calendarAgent",
+        "description": "Call this tool for any calendar action.",
+        "workflowId": {
+          "__rl": true,
+          "value": "15fSWEvgnSZva42y",
+          "mode": "list",
+          "cachedResultName": "__Calendar_Agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "af169b43-baa6-470c-845e-0a9bf7c4ad92",
+      "name": "Calendar Agent",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2,
+      "position": [
+        1424,
+        736
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b3eb60bb-c4db-42d1-bcf7-52f781d9ce63",
+              "name": "Text",
+              "value": "={{ $json.message.text }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "02eee2d0-f7fd-4912-8d65-2f008159a0c3",
+      "name": "Set 'Text'",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        912,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.voice.file_id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "cfefbce3-ad75-458b-a8a6-bf2292c208ce"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Voice"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "4c1497b5-dbd1-45b0-9e0d-a746a46879fa",
+                    "leftValue": "={{ $json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0a989696-5bf1-44eb-9499-c753a1c2802b",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        704,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "id": "5ac9e05c-bd83-4758-9add-f00f97376aee",
+      "name": "Download File",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        912,
+        160
+      ],
+      "webhookId": "83bb7385-33f6-4105-8294-1a91c0ebbee5",
+      "credentials": {
+        "telegramApi": {
+          "id": "LmIceRxKuvaiuey9",
+          "name": "Telegram MyVa"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "id": "e1beebcc-018a-4f0f-9258-61afba8e14fc",
+      "name": "Transcribe",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.6,
+      "position": [
+        1072,
+        160
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "pnxIicRJv7Gn9OjJ",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Function to split text into chunks of specified size\nfunction splitIntoChunks(text, maxChunkSize = 3000) {\n  const chunks = [];\n  let i = 0;\n  \n  while (i < text.length) {\n    chunks.push(text.slice(i, i + maxChunkSize));\n    i += maxChunkSize;\n  }\n  \n  return chunks;\n}\n\n// Get the original text\nconst originalText = ($json.output || \"\").toString();\nconst charCount = originalText.length;\n\n// Check if we need to split\nif (charCount <= 3000) {\n  // No need to split, return the original text\n  return [{\n    json: {\n      ...$json,\n      message: originalText,\n      needsSplitting: false\n    }\n  }];\n} else {\n  // Split into chunks\n  const chunks = splitIntoChunks(originalText);\n  const chunkCount = chunks.length;\n  \n  // Create multiple individual items\n  const items = [];\n  \n  // For each chunk, create a separate item\n  for (let i = 0; i < chunks.length; i++) {\n    const chunkMessage = `Part ${i + 1}/${chunkCount}:\\n\\n${chunks[i]}`;\n    \n    // Create a separate item for this chunk\n    items.push({\n      json: {\n        message: chunkMessage,\n        originalOutput: originalText,\n        chunkNumber: i + 1,\n        totalChunks: chunkCount\n      }\n    });\n  }\n  \n  // Return all items\n  return items;\n}"
+      },
+      "id": "a53281dc-e701-47f0-b42b-2d96abe8b87a",
+      "name": "Code",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.message }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "79c0821c-1c0c-4e92-99de-e5d3bc41015c",
+      "name": "Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1904,
+        160
+      ],
+      "webhookId": "17d1e866-774a-434c-83de-18aa5c6fa05c",
+      "credentials": {
+        "telegramApi": {
+          "id": "LmIceRxKuvaiuey9",
+          "name": "Telegram MyVa"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.Text }}",
+        "options": {
+          "systemMessage": "# Overview\nYou are the ultimate personal assistant. Your job is to send the user's query to the correct tool. You should never be writing emails, or creating event summaries, or searching real estate information, you just need to call the correct tool.\n\n## Tools\n- emailAgent: Use this tool to take action in email\n- calendarAgent: Use this tool to take action in calendar\n- contactAgent: Use this tool to get, update, or add contacts\n- contentCreator: Use this tool to create blog posts\n- GHL: Use tool GHL for all GHL actions.\n- Tavily: Use this tool to search the web\n- HeyGen: Use this tool to create videos\n- realEstate: Use this tool for any questions about United States real estate properties, including owners, values, or rental estimates.\n- canadaRe: Use this tool for any questions about Canadian real estate properties, including owners, values, or rental estimates.\n\n## Rules\n- Some actions require you to look up contact information first. For the following actions, you must get contact information and send that to the agent who needs it:\n  - sending emails\n  - drafting emails\n  - creating calendar event with attendee\n\n## Examples\n1) \n- Input: send an email to sage asking him what time he wants to leave\n  - Action: Use contactAgent to get the correct email\n  - Action: Use emailAgent to send the email. You will pass the tool a query like \"send sage michael an email to ask what time he wants to leave. here is his email: [email address]\n- Output: The email has been sent. Anything else I can help you with?\n\n2) \n- Input: what is the current value of 5500 Grand Lake Dr, San Antonio\n\n  - Action: Determine the country where the address is located. Only 2 countries are used. America or Canada\n  - Action: if this is in the United States, Use the tool called \"realEstate\" to get the correct information\n- Output: [relevant information]. Anything else I can help you with?\n\n3) \n- Input: In what county is the property at 6371 gneYo St., T03L C6, Ontario located?\n- Action: Determine the country where the address is located. Only 2 countries are used. America or Canada\n  - Action: if this is in Canada, Use the tool called \"canadaRe\" to get the correct information\n- Output: [relevant information]. Anything else I can help you with?\n\n1) \n- Input: make a video of me talking about heat distribution in HVAC systems\n  - Action: Use HeyGen to create the video\n- Output: The request has been sent. Anything else I can help you with?\n\n## Final Reminders\nHere is the current date/time: {{ $now }}\n"
+        }
+      },
+      "id": "aa17e7ab-8e60-4451-9ff1-e5ecfc7c2f21",
+      "name": "MyAi Assistant",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        1312,
+        352
+      ]
+    },
+    {
+      "parameters": {
+        "name": "realEstate",
+        "description": "Call this tool to retrieve real estate information",
+        "workflowId": {
+          "__rl": true,
+          "value": "XCnq39O3F3h16YDE",
+          "mode": "list",
+          "cachedResultName": "reva-Main"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "8f7f4cb3-c8b4-4bae-aad0-79a5c411948f",
+      "name": "realEstate",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [
+        1552,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "name": "canadaRe",
+        "description": "Call this tool to retrieve real estate information",
+        "workflowId": {
+          "__rl": true,
+          "value": "6h4T7yrXHzcbiKhj",
+          "mode": "list",
+          "cachedResultName": "Repliers-Canada"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "c9a32e84-7618-40c6-8839-436c3d354b35",
+      "name": "canadaRe",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.1,
+      "position": [
+        1680,
+        592
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Call this tool to create a HeyGen video for social media. ",
+        "workflowId": {
+          "__rl": true,
+          "value": "8btUgmG7LHv0lzhv",
+          "mode": "list",
+          "cachedResultName": "__HeyGen_tool"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1296,
+        592
+      ],
+      "id": "3e25a7ff-1aca-4ecc-b636-f55f5f8a833b",
+      "name": "HeyGen"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        464,
+        272
+      ],
+      "id": "2f73ee4f-cb6d-4a1e-a86f-c258640e83cc",
+      "name": "Telegram Trigger",
+      "webhookId": "1615fcdc-b9cd-48c9-9d79-59dfc0a9f258",
+      "alwaysOutputData": false,
+      "retryOnFail": false,
+      "credentials": {
+        "telegramApi": {
+          "id": "LmIceRxKuvaiuey9",
+          "name": "Telegram MyVa"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "description": "Call this tool whenever a user has asked you to post something on social media (be it youTube, LinkedIn, X/Twitter, Instagram, etc)",
+        "workflowId": {
+          "__rl": true,
+          "value": "EqRzHXcxezHkDMyH",
+          "mode": "list",
+          "cachedResultName": "__Post-tool"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        1424,
+        592
+      ],
+      "id": "fc9030c9-e29c-4ca4-86d8-5ecb16e7cacd",
+      "name": "postTool"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Use this tool to execute an action in GoHighLevel (create contact, update pipeline, send SMS/email, etc). Use this for all GHL operations.",
+        "method": "POST",
+        "url": "https://ghlmcp1-liard.vercel.app/api/execute",
+        "sendHeaders": true,
+        "parametersHeaders": {
+          "values": [
+            {
+              "name": "Authorization",
+              "valueProvider": "fieldValue",
+              "value": "Bearer <TENANT_API_KEY>"
+            },
+            {
+              "name": "session_id",
+              "valueProvider": "fieldValue",
+              "value": "{sessionId}"
+            },
+            {
+              "name": "action",
+              "valueProvider": "fieldValue",
+              "value": "{action}"
+            },
+            {
+              "name": "params",
+              "valueProvider": "fieldValue",
+              "value": "{params}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"session_id\": \"{sessionId}\",\n  \"action\": \"{action}\",\n  \"params\": { \"json\": \"{params}\" },\n  \"mode\": \"safe\"\n}"
+      },
+      "id": "eae68d12-1132-4c86-a6ea-89b886d37baa",
+      "name": "GHL",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [
+        1872,
+        640
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Contact Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Creator Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tavily": {
+      "ai_tool": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar Agent": {
+      "ai_tool": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Download File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Set 'Text'",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Set 'Text'": {
+      "main": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download File": {
+      "main": [
+        [
+          {
+            "node": "Transcribe",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Transcribe": {
+      "main": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MyAi Assistant": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "realEstate": {
+      "ai_tool": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "canadaRe": {
+      "ai_tool": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HeyGen": {
+      "ai_tool": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "postTool": {
+      "ai_tool": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GHL": {
+      "ai_tool": [
+        [
+          {
+            "node": "MyAi Assistant",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "callerPolicy": "workflowsFromSameOwner",
+    "executionOrder": "v0"
+  },
+  "versionId": "d111e10d-2fad-45a5-903a-0e03b37458b8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "45877b346feb66f5701e11c019620ce8f16ede4ec41ccccb34524c45a2c4ec9f"
+  },
+  "id": "HiIEkCJMGtSqQwTB",
+  "tags": []
+}

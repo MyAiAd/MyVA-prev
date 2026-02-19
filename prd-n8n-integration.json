@@ -1,0 +1,530 @@
+{
+  "project": "MyVA",
+  "branchName": "ralph/n8n-integration",
+  "description": "n8n Integration — Agent automation backbone for MyVA. Deploys n8n as Docker service, exposes 13 workflows as MCP tools for ZeroClaw, multi-tenant via n8n Credential API (Path B), Google Push Notifications for proactive triggers, customer-provided API keys throughout.",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Add n8n service to docker-compose.yml",
+      "description": "As a developer, I need n8n running as a Docker service alongside ZeroClaw on Hetzner.",
+      "acceptanceCriteria": [
+        "docker-compose.yml includes n8n service: image n8nio/n8n:latest, persistent volume for /home/node/.n8n",
+        "n8n uses PostgreSQL as execution database (env: DB_TYPE=postgresdb, point to Supabase or dedicated PG)",
+        "N8N_ENCRYPTION_KEY set from .env file",
+        "n8n on internal Docker network only — no published ports to host",
+        "Environment variables: N8N_HOST=0.0.0.0, N8N_PORT=5678, N8N_PROTOCOL=http, WEBHOOK_URL=http://n8n:5678/",
+        "Container health check: curl -f http://localhost:5678/healthz",
+        "docker compose up starts n8n alongside existing services without conflict",
+        "n8n UI accessible via docker exec or Tailscale tunnel for admin only",
+        "Typecheck passes (docker-compose changes only)"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": "Foundation. Everything depends on this. RAM budget: ~400MB for n8n."
+    },
+    {
+      "id": "US-002",
+      "title": "Enable n8n MCP Server with Bearer auth",
+      "description": "As a developer, I need n8n's MCP Server enabled so workflows can be exposed as tools.",
+      "acceptanceCriteria": [
+        "n8n environment variable N8N_MCP_ENABLED=true (or enable via admin UI Settings > MCP)",
+        "MCP authentication set to Bearer token",
+        "Bearer token stored as N8N_MCP_TOKEN in .env and loaded by n8n",
+        "MCP SSE endpoint responds at http://n8n:5678/mcp/<path> from within Docker network",
+        "Test with curl: POST to MCP endpoint with Bearer header returns tool list (empty is fine at this stage)",
+        "Document MCP URL and token in project README"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "n8n v2.x+ has native MCP. Verify version in Dockerfile."
+    },
+    {
+      "id": "US-003",
+      "title": "Create internal Vault credential retrieval API endpoint",
+      "description": "As a developer, I need an internal API that n8n workflows can call to get per-tenant credentials from Supabase Vault.",
+      "acceptanceCriteria": [
+        "Next.js API route: POST /api/internal/vault/get-credential",
+        "Accepts JSON body: { user_id: string, credential_type: string }",
+        "credential_type is one of: google_refresh, google_access, hubspot_token, openai_key, heygen_key, twitter_token, linkedin_token, instagram_token, youtube_token, openrouter_key",
+        "Returns: { value: string } with the decrypted credential from Supabase Vault using existing getApiKey() pattern",
+        "Auth: validates X-Internal-Token header against INTERNAL_SERVICE_TOKEN env var",
+        "Rejects requests not from Docker internal network (check X-Forwarded-For or require header)",
+        "Returns 404 if credential not found (user hasn't connected that service)",
+        "Credentials never logged to console or application logs",
+        "Typecheck passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": "Used by n8n workflows to retrieve customer tokens at runtime."
+    },
+    {
+      "id": "US-004",
+      "title": "Create internal Vault credential storage API endpoint",
+      "description": "As a developer, I need an internal API that n8n can call to write back refreshed tokens to Vault.",
+      "acceptanceCriteria": [
+        "Next.js API route: POST /api/internal/vault/set-credential",
+        "Accepts JSON body: { user_id: string, credential_type: string, value: string }",
+        "Stores encrypted value in Supabase Vault using existing storeApiKey() pattern with key name: {credential_type}_{user_id}",
+        "Auth: validates X-Internal-Token header",
+        "Returns: { success: true }",
+        "Typecheck passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": "For token refresh write-back from n8n."
+    },
+    {
+      "id": "US-005",
+      "title": "Create n8n credential provisioning API helper",
+      "description": "As a developer, I need a server-side function that creates n8n credentials via n8n's REST API when a user connects a service.",
+      "acceptanceCriteria": [
+        "Create lib/n8n-credentials.ts with functions: createN8nCredential(userId, type, data), deleteN8nCredential(userId, type), getN8nCredential(userId, type)",
+        "Uses n8n REST API: POST /api/v1/credentials with n8n API key auth",
+        "Credential naming convention: {type}_{userId_first8chars} (e.g., gmailOAuth2_abc12345)",
+        "Supports credential types: gmailOAuth2, googleCalendarOAuth2Api, googleDriveOAuth2Api, googleSheetsOAuth2Api, hubspotApi, openAiApi",
+        "n8n API key stored in .env as N8N_API_KEY",
+        "Function returns the n8n credential ID for reference",
+        "Typecheck passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": "Path B: credentials live in n8n's store, provisioned programmatically. This preserves native Google/HubSpot nodes in workflows."
+    },
+    {
+      "id": "US-006",
+      "title": "Wire ZeroClaw MCP config to n8n in bootstrapProjectHome",
+      "description": "As a developer, I need ZeroClaw to discover n8n MCP tools when processing user messages.",
+      "acceptanceCriteria": [
+        "In ZeroClawClient.bootstrapProjectHome(), add ZEROCLAW_MCP_SERVERS to the docker exec env vars",
+        "MCP server JSON: {\"servers\":{\"n8n\":{\"transport\":\"sse\",\"url\":\"http://n8n:5678/mcp/<path>\",\"enabled\":true}}}",
+        "MCP auth token included in the config (from N8N_MCP_TOKEN env var)",
+        "Only inject MCP config if user has at least one connected service (check user_connections table)",
+        "Test: zeroclaw agent -m 'list your tools' shows n8n tools alongside built-in tools",
+        "Typecheck passes"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "This is the bridge. Once this works, ZeroClaw can call any n8n workflow exposed via MCP."
+    },
+    {
+      "id": "US-007",
+      "title": "Import and adapt __Email_Agent workflow for MCP exposure",
+      "description": "As a developer, I need the Email Agent workflow imported into the n8n instance and exposed via MCP.",
+      "acceptanceCriteria": [
+        "Import __Email_Agent.json into n8n via API or admin UI",
+        "Workflow trigger changed from executeWorkflowTrigger to a trigger type compatible with MCP (webhook or MCP Server Trigger)",
+        "Workflow accepts user_id as input parameter alongside query",
+        "Add pre-step: HTTP Request node calls /api/internal/vault/get-credential to get Google tokens, then uses n8n credential API to ensure user's Gmail credential exists in n8n",
+        "All 7 Gmail operations functional: send, read, search, reply, draft, label, mark unread",
+        "System prompt updated: remove hardcoded 'Sage' sign-off, use user_id to look up user name",
+        "Workflow published and MCP access enabled with clear description: 'Email management: send, read, search, reply, draft, label, mark unread emails via Gmail'",
+        "Test: MCP client can discover and call the email tool"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": "First real workflow adaptation. Pattern established here applies to all subsequent workflows."
+    },
+    {
+      "id": "US-008",
+      "title": "Import and adapt __Calendar_Agent workflow for MCP exposure",
+      "description": "As a developer, I need the Calendar Agent workflow multi-tenant and MCP-exposed.",
+      "acceptanceCriteria": [
+        "Import __Calendar_Agent.json into n8n",
+        "Trigger adapted for MCP compatibility",
+        "Accepts user_id parameter, retrieves Google Calendar credentials from Vault → n8n credential store",
+        "Calendar ID dynamically resolved from user's primary calendar (not hardcoded sage@myai.ad)",
+        "All 5 operations: create event, create with attendee, get events, update, delete",
+        "Published with MCP access enabled, description: 'Calendar management: create, view, update, delete Google Calendar events'",
+        "Test: ZeroClaw can create and list events for a test user"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-009",
+      "title": "Import and adapt __Contact_Agent workflow for MCP exposure",
+      "description": "As a developer, I need the Contact/CRM Agent workflow multi-tenant and MCP-exposed.",
+      "acceptanceCriteria": [
+        "Import __Contact_Agent.json into n8n",
+        "Trigger adapted for MCP compatibility",
+        "Accepts user_id, retrieves HubSpot API token from Vault → n8n credential store",
+        "All HubSpot operations: get/create/update contacts, companies, deals, lists",
+        "Published with MCP access, description: 'CRM management: manage contacts, companies, deals in HubSpot'",
+        "Test: ZeroClaw can look up a contact"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": "HubSpot MCP connector already exists in user's Claude — may want to compare approaches."
+    },
+    {
+      "id": "US-010",
+      "title": "Import and adapt __Content_Creator_Agent for MCP exposure",
+      "description": "As a developer, I need content creation workflow multi-tenant and MCP-exposed.",
+      "acceptanceCriteria": [
+        "Import __Content_Creator_Agent.json into n8n",
+        "Trigger adapted for MCP compatibility",
+        "Accepts user_id, retrieves user's OpenRouter/Anthropic key from Vault for LLM calls",
+        "Tavily API key: retrieved from user's Vault (customer-provided key)",
+        "Content generation works end-to-end: research → write → return HTML content",
+        "Published with MCP access, description: 'Content creation: write researched blog posts and articles with web research'",
+        "Test: ZeroClaw can request a blog post about a topic"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": "Customer must provide their own Tavily key in Settings."
+    },
+    {
+      "id": "US-011",
+      "title": "Import and adapt __create-Image workflow for MCP exposure",
+      "description": "As a developer, I need image generation workflow multi-tenant and MCP-exposed.",
+      "acceptanceCriteria": [
+        "Import __create-Image.json into n8n",
+        "Trigger adapted for MCP",
+        "Accepts user_id + imageTitle + imagePrompt",
+        "Retrieves user's OpenAI key from Vault for GPT Image generation",
+        "Retrieves user's Google Drive token for upload",
+        "Image saved to user's Drive (not Sage's folder)",
+        "Google Sheets logging: uses user's sheet or skip if not configured",
+        "Telegram send node removed — workflow returns image URL/Drive link to caller",
+        "Published with MCP access, description: 'Image generation: create AI images from text prompts, saved to Google Drive'",
+        "Test: ZeroClaw can request image creation and receive Drive link"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": "Telegram delivery handled by ZeroClaw, not n8n."
+    },
+    {
+      "id": "US-012",
+      "title": "Import and adapt __edit-Image workflow for MCP exposure",
+      "description": "As a developer, I need image editing workflow multi-tenant and MCP-exposed.",
+      "acceptanceCriteria": [
+        "Import __edit-Image.json into n8n",
+        "Accepts user_id + image reference + edit request",
+        "Retrieves OpenAI key and Google Drive token from Vault",
+        "Edited image saved to user's Drive",
+        "Telegram send removed — returns Drive link",
+        "Published with MCP access, description: 'Image editing: modify existing images using AI, saved to Google Drive'",
+        "Test: ZeroClaw can request image edit"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-013",
+      "title": "Import and adapt __Post-tool workflow for MCP exposure",
+      "description": "As a developer, I need social media posting multi-tenant and MCP-exposed.",
+      "acceptanceCriteria": [
+        "Import __Post-tool.json into n8n",
+        "Accepts user_id + platform + content parameters",
+        "Retrieves platform-specific OAuth tokens from Vault (YouTube, X, LinkedIn, Instagram)",
+        "Platform router works for all 4 platforms with per-tenant credentials",
+        "Returns post URL/ID on success, clear error if platform not connected",
+        "Published with MCP access, description: 'Social media posting: publish to YouTube, X/Twitter, LinkedIn, Instagram'",
+        "Test: ZeroClaw can post to at least one platform with test credentials"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-014",
+      "title": "Import and adapt __blog-Post and __linkedIn-Post workflows for MCP exposure",
+      "description": "As a developer, I need full blog and LinkedIn post pipelines multi-tenant and MCP-exposed.",
+      "acceptanceCriteria": [
+        "Import both workflow JSONs into n8n",
+        "Both accept user_id parameter",
+        "Credential retrieval for: OpenRouter (content LLM), OpenAI (images), Google Drive, Google Sheets",
+        "Telegram delivery nodes removed — return content + image URL to caller",
+        "Both published with MCP access",
+        "Blog description: 'Blog post pipeline: research, write, generate header image, save to Drive'",
+        "LinkedIn description: 'LinkedIn post pipeline: research, write, generate image, format for LinkedIn'",
+        "Test: ZeroClaw can create a blog post end-to-end"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-015",
+      "title": "Import and adapt __HeyGen_tool workflow for MCP exposure",
+      "description": "As a developer, I need HeyGen video creation multi-tenant and MCP-exposed.",
+      "acceptanceCriteria": [
+        "Import __HeyGen_tool.json into n8n",
+        "Accepts user_id + video topic",
+        "Retrieves user's HeyGen API key and Anthropic/OpenRouter key from Vault",
+        "Tavily key from user's Vault (customer-provided)",
+        "Script writing + video generation + status polling all functional",
+        "Returns video URL on completion",
+        "Published with MCP access, description: 'AI avatar video: write script and generate HeyGen talking-head video'",
+        "Test: ZeroClaw can request video creation"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": "Long-running workflow (3+ minutes). Agent should tell user 'working on it' and deliver when ready."
+    },
+    {
+      "id": "US-016",
+      "title": "Import and adapt __faceless-Video workflow for MCP exposure",
+      "description": "As a developer, I need faceless video creation multi-tenant and MCP-exposed.",
+      "acceptanceCriteria": [
+        "Import __faceless-Video.json into n8n",
+        "Accepts user_id + video topic",
+        "Retrieves user's OpenAI key (images), OpenRouter key (script), Google Drive token",
+        "All pipeline stages: script → images → audio → render → upload to Drive",
+        "Telegram send removed — returns Drive video link",
+        "Published with MCP access, description: 'Faceless video: create narrated video with AI images from topic'",
+        "Test: ZeroClaw can request faceless video creation"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": "Longest workflow (24 nodes, multiple waits). May need async execution pattern."
+    },
+    {
+      "id": "US-017",
+      "title": "Import and adapt __Create-doc workflow for MCP exposure",
+      "description": "As a developer, I need document creation multi-tenant and MCP-exposed.",
+      "acceptanceCriteria": [
+        "Import __Create-doc.json into n8n",
+        "Accepts user_id + document content",
+        "Retrieves Google Drive and Sheets tokens from Vault",
+        "Document created in user's Drive",
+        "Published with MCP access, description: 'Document creation: create formatted Google Docs from content'",
+        "Test: ZeroClaw can create a document"
+      ],
+      "priority": 17,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-018",
+      "title": "Disable MyAi_Personal_Assistant orchestrator — ZeroClaw replaces it",
+      "description": "As a developer, I need to retire the n8n orchestrator since ZeroClaw is now the brain.",
+      "acceptanceCriteria": [
+        "MyAi_Personal_Assistant workflow set to inactive in n8n (NOT deleted — keep for reference)",
+        "MCP access disabled for this workflow",
+        "All sub-agent workflows callable directly via MCP without going through orchestrator",
+        "Verify: ZeroClaw can chain tools itself (e.g., look up contact → send email) without n8n orchestrator",
+        "Document: list of all 13 MCP tools available and their descriptions"
+      ],
+      "priority": 18,
+      "passes": false,
+      "notes": "Critical architectural decision. ZeroClaw is the brain, n8n is the hands."
+    },
+    {
+      "id": "US-019",
+      "title": "Update ZeroClaw system prompt with n8n tool routing instructions",
+      "description": "As a developer, I need ZeroClaw's system prompt to understand all n8n tools and chaining rules.",
+      "acceptanceCriteria": [
+        "System prompt template in lib/zeroclaw-client.ts includes tool routing section",
+        "Routing rules: 'For sending emails, first use CRM/contact tool to look up email address, then use email tool to send'",
+        "Routing rules: 'For blog posts with images, use content creator first, then image generation, then optionally social posting'",
+        "Routing rules: 'For calendar events with attendees, look up contact email first'",
+        "Current date/time injected into prompt",
+        "User's connected services listed in prompt (so agent doesn't try to use disconnected services)",
+        "System prompt stored in user settings for per-tenant customization",
+        "Typecheck passes"
+      ],
+      "priority": 19,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-020",
+      "title": "Settings page: Connections tab with service cards",
+      "description": "As a user, I want to see all available service connections and their status in Settings.",
+      "acceptanceCriteria": [
+        "Settings > Connections tab shows grid of service cards",
+        "Services shown: Google Workspace, HubSpot, OpenAI, HeyGen, Tavily, YouTube, X/Twitter, LinkedIn, Instagram",
+        "Each card: service icon/logo, name, status badge (Connected green / Not Connected gray), connected account info",
+        "Connected cards show Disconnect button",
+        "Disconnected cards show Connect button",
+        "Cards grouped by category: Productivity, AI Tools, Social Media",
+        "Responsive: 3 columns desktop, 2 tablet, 1 mobile",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 20,
+      "passes": false,
+      "notes": "UI shell. Actual OAuth flows in subsequent stories."
+    },
+    {
+      "id": "US-021",
+      "title": "Google Workspace OAuth connection flow",
+      "description": "As a user, I want to connect my Google account so the agent can manage email, calendar, and drive.",
+      "acceptanceCriteria": [
+        "Connect Google button initiates OAuth 2.0 authorization code flow",
+        "GCP project OAuth consent screen configured with scopes: gmail.send, gmail.readonly, gmail.modify, calendar.events, calendar.readonly, drive.file, drive.readonly, docs, sheets",
+        "OAuth callback route: /api/auth/callback/google",
+        "On success: refresh token stored in Supabase Vault as google_refresh_{user_id}",
+        "On success: call lib/n8n-credentials.ts to create gmailOAuth2, googleCalendarOAuth2Api, googleDriveOAuth2Api credentials in n8n for this user",
+        "User's Google email stored in user_connections table",
+        "Connection card updates to show Connected status with email",
+        "Disconnect: revokes Google token, removes from Vault, deletes n8n credentials",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 21,
+      "passes": false,
+      "notes": "This is the most important onboarding step. Google covers email + calendar + drive + docs + sheets."
+    },
+    {
+      "id": "US-022",
+      "title": "HubSpot OAuth connection flow",
+      "description": "As a user, I want to connect my HubSpot account for CRM management.",
+      "acceptanceCriteria": [
+        "Connect HubSpot button initiates HubSpot OAuth flow",
+        "Scopes: crm.objects.contacts.read, crm.objects.contacts.write, crm.objects.companies.read, crm.objects.deals.read",
+        "Token stored in Vault as hubspot_token_{user_id}",
+        "n8n credential created via API: hubspotApi type",
+        "user_connections row created",
+        "Card updates to Connected",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 22,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-023",
+      "title": "API key input connections: OpenAI, HeyGen, Tavily",
+      "description": "As a user, I want to enter my API keys for AI services.",
+      "acceptanceCriteria": [
+        "OpenAI card: password-masked input, stored in Vault as openai_key_{user_id}, test connection calls OpenAI /v1/models, n8n credential created: openAiApi type",
+        "HeyGen card: password-masked input, stored as heygen_key_{user_id}, test connection calls HeyGen API",
+        "Tavily card: password-masked input, stored as tavily_key_{user_id}, test connection calls Tavily search",
+        "Each shows link to where to get the key (OpenAI platform, HeyGen dashboard, Tavily dashboard)",
+        "If key exists: show masked placeholder with Update/Remove buttons",
+        "Keys never in localStorage or client-side state after save",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 23,
+      "passes": false,
+      "notes": "Follows same pattern as existing OpenRouter key input (US-025 from original PRD). Customer-provided keys only."
+    },
+    {
+      "id": "US-024",
+      "title": "Social media OAuth connections: YouTube, X, LinkedIn, Instagram",
+      "description": "As a user, I want to connect my social media accounts for automated posting.",
+      "acceptanceCriteria": [
+        "YouTube: shares Google OAuth flow (same token), just needs youtube.upload scope added to Google consent screen",
+        "X/Twitter: OAuth 2.0 with tweet.write scope, token stored as twitter_token_{user_id}",
+        "LinkedIn: OAuth 2.0 with w_member_social scope, token stored as linkedin_token_{user_id}",
+        "Instagram: Facebook Graph API OAuth with instagram_basic + instagram_content_publish, token stored as instagram_token_{user_id}",
+        "Each platform: n8n credential created on connect, deleted on disconnect",
+        "Cards update to show connected username/handle",
+        "Typecheck passes",
+        "Verify in browser using dev-browser skill"
+      ],
+      "priority": 24,
+      "passes": false,
+      "notes": "YouTube piggybacks on Google OAuth. X/LinkedIn/Instagram each need their own developer apps."
+    },
+    {
+      "id": "US-025",
+      "title": "Gmail Push Notifications via Google Pub/Sub",
+      "description": "As a developer, I need real-time email notifications without polling using Gmail Push.",
+      "acceptanceCriteria": [
+        "GCP Pub/Sub topic created: projects/{project}/topics/gmail-push",
+        "Pub/Sub push subscription configured to POST to n8n webhook URL",
+        "When user connects Google: call gmail.users.watch() with Pub/Sub topic and label filters",
+        "Watch renewal: cron job or n8n workflow renews watch() every 6 days (expires at 7)",
+        "n8n webhook workflow receives push notification, extracts historyId, fetches new messages",
+        "Webhook sends event to MyVA: POST /api/agent/event with { user_id, event: 'new_email', sender, subject, snippet }",
+        "Deduplication: track last historyId per user to avoid duplicate notifications",
+        "Typecheck passes"
+      ],
+      "priority": 25,
+      "passes": false,
+      "notes": "Zero polling. Google pushes to us in real-time. Requires GCP project with Pub/Sub API enabled."
+    },
+    {
+      "id": "US-026",
+      "title": "Google Calendar Push Notifications via webhook channels",
+      "description": "As a developer, I need real-time calendar change notifications without polling.",
+      "acceptanceCriteria": [
+        "When user connects Google: call calendar.events.watch() pointing to n8n webhook URL",
+        "Channel renewal: renew every 6 days (expires at 7)",
+        "n8n webhook receives calendar sync notification, fetches changed events",
+        "For events starting within 30 minutes: send to MyVA /api/agent/event with { user_id, event: 'calendar_reminder', title, start_time, attendees }",
+        "For new/changed events: send notification event so agent can inform user",
+        "Deduplication: track syncToken per user",
+        "Typecheck passes"
+      ],
+      "priority": 26,
+      "passes": false,
+      "notes": "Zero polling. Google Calendar push via webhook channels."
+    },
+    {
+      "id": "US-027",
+      "title": "MyVA API endpoint for agent events from n8n",
+      "description": "As a developer, I need an API endpoint that n8n triggers can call to feed events into ZeroClaw.",
+      "acceptanceCriteria": [
+        "Next.js API route: POST /api/agent/event",
+        "Accepts: { user_id, event_type, data } where event_type is: new_email, calendar_reminder, calendar_change",
+        "Auth: validates X-Internal-Token header",
+        "Routes event to user's ZeroClaw session via docker exec with event context in message",
+        "ZeroClaw processes event and delivers response to user's last active channel (Telegram or web)",
+        "If user has no active session: queue event or send Telegram notification directly",
+        "Rate limited: max 10 events per user per minute",
+        "Typecheck passes"
+      ],
+      "priority": 27,
+      "passes": false,
+      "notes": "This enables proactive agent behavior. Agent decides whether to notify, auto-respond, or ignore."
+    },
+    {
+      "id": "US-028",
+      "title": "Supabase table: n8n_usage_log for per-tenant tracking",
+      "description": "As a developer, I need to track n8n workflow usage per tenant for rate limiting and billing.",
+      "acceptanceCriteria": [
+        "Create n8n_usage_log table: id (uuid PK), user_id (uuid FK users), workflow_name (text), started_at (timestamptz), completed_at (timestamptz nullable), duration_ms (integer nullable), status (text: success/error), error_message (text nullable)",
+        "RLS: users can SELECT their own logs, admin can SELECT all",
+        "Create helper function: logN8nExecution(userId, workflowName, status, durationMs, error?)",
+        "Create rate limit check function: checkN8nRateLimit(userId, workflowName) returns { allowed: boolean, remaining: number, resetAt: datetime }",
+        "Default limits: 100 email ops/day, 50 calendar ops/day, 20 image gens/day, 5 video creates/day",
+        "Run migration successfully",
+        "Typecheck passes"
+      ],
+      "priority": 28,
+      "passes": false,
+      "notes": "Rate limits are soft — agent informs user, doesn't crash."
+    },
+    {
+      "id": "US-029",
+      "title": "n8n error handling: structured errors for all workflows",
+      "description": "As a developer, I need all n8n workflows to return structured errors that the agent can handle gracefully.",
+      "acceptanceCriteria": [
+        "All 13 n8n workflows have error handler paths that catch exceptions",
+        "Error format: { error: true, code: string, message: string, user_action: string }",
+        "Code values: not_connected (service not connected), rate_limited, auth_expired, api_error, invalid_input",
+        "user_action field provides human-readable fix: 'Please connect your Google account in Settings > Connections'",
+        "Auth expired errors trigger: attempt token refresh, retry once, then return auth_expired",
+        "Error responses never include raw API responses, stack traces, or credentials",
+        "Test: calling email tool without Google connected returns proper not_connected error"
+      ],
+      "priority": 29,
+      "passes": false,
+      "notes": "Agent uses user_action field to tell the customer what to do."
+    },
+    {
+      "id": "US-030",
+      "title": "n8n health monitoring and alerting",
+      "description": "As a developer, I need n8n health integrated into platform monitoring.",
+      "acceptanceCriteria": [
+        "Health check script: checks n8n /healthz, checks MCP endpoint responds, checks at least one workflow is MCP-enabled",
+        "Integrated into existing platform health check (or new /api/health endpoint)",
+        "Alert via Telegram to Sage if n8n container goes down (reuse existing alerting pattern)",
+        "n8n execution history retention: 7 days (set via N8N_EXECUTIONS_DATA_MAX_AGE=168)",
+        "Docker log rotation configured for n8n container: max-size 50m, max-file 3",
+        "Typecheck passes"
+      ],
+      "priority": 30,
+      "passes": false,
+      "notes": "Last story. System is fully operational after this."
+    }
+  ]
+}

@@ -1,0 +1,225 @@
+/**
+ * US-005: n8n Credential Provisioning Helper
+ *
+ * When a user connects a service (Google, HubSpot, etc.), MyVA:
+ * 1. Stores the OAuth token in Supabase Vault
+ * 2. Calls n8n REST API to create a matching credential in n8n's store
+ *
+ * This is "Path B" — credentials live in n8n's credential store,
+ * provisioned programmatically. This preserves native Google/HubSpot nodes.
+ *
+ * Naming convention: {type}_{userId_first8chars} (e.g., gmailOAuth2_abc12345)
+ */
+
+const N8N_API_URL = process.env.N8N_INTERNAL_URL ?? 'http://n8n:5678';
+const N8N_API_KEY = process.env.N8N_API_KEY ?? '';
+
+type N8nCredentialType =
+  | 'gmailOAuth2'
+  | 'googleCalendarOAuth2Api'
+  | 'googleDriveOAuth2Api'
+  | 'googleSheetsOAuth2Api'
+  | 'googleDocsOAuth2Api'
+  | 'hubspotApi'
+  | 'openAiApi'
+  | 'youTubeOAuth2Api';
+
+interface N8nCredentialData {
+  [key: string]: string | boolean | number;
+}
+
+interface N8nCredential {
+  id: string;
+  name: string;
+  type: string;
+}
+
+// ─────────────────────────────────────────────
+// Build credential data per type
+// ─────────────────────────────────────────────
+
+function buildCredentialData(
+  type: N8nCredentialType,
+  params: Record<string, string>
+): N8nCredentialData {
+  switch (type) {
+    case 'gmailOAuth2':
+    case 'googleCalendarOAuth2Api':
+    case 'googleDriveOAuth2Api':
+    case 'googleSheetsOAuth2Api':
+    case 'googleDocsOAuth2Api':
+    case 'youTubeOAuth2Api':
+      return {
+        clientId: process.env.GOOGLE_CLIENT_ID ?? '',
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET ?? '',
+        accessToken: params.accessToken ?? '',
+        refreshToken: params.refreshToken ?? '',
+        oauthTokenData: JSON.stringify({
+          access_token: params.accessToken ?? '',
+          refresh_token: params.refreshToken ?? '',
+          token_type: 'Bearer',
+          scope: params.scope ?? '',
+        }),
+      };
+
+    case 'hubspotApi':
+      return {
+        accessToken: params.accessToken ?? '',
+      };
+
+    case 'openAiApi':
+      return {
+        apiKey: params.apiKey ?? '',
+      };
+
+    default: {
+      const exhaustive: never = type;
+      throw new Error(`Unsupported credential type: ${exhaustive}`);
+    }
+  }
+}
+
+// ─────────────────────────────────────────────
+// n8n REST API helpers
+// ─────────────────────────────────────────────
+
+async function n8nRequest<T>(
+  method: string,
+  path: string,
+  body?: unknown
+): Promise<T> {
+  if (!N8N_API_KEY) {
+    throw new Error('N8N_API_KEY is not configured');
+  }
+
+  const response = await fetch(`${N8N_API_URL}/api/v1${path}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-N8N-API-KEY': N8N_API_KEY,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+
+  if (!response.ok) {
+    const text = await response.text().catch(() => 'unknown');
+    throw new Error(`n8n API ${method} ${path} failed: ${response.status} ${text}`);
+  }
+
+  return response.json() as Promise<T>;
+}
+
+// ─────────────────────────────────────────────
+// Public API
+// ─────────────────────────────────────────────
+
+/**
+ * Create (or replace) an n8n credential for a user.
+ * Returns the n8n credential ID.
+ */
+export async function createN8nCredential(
+  userId: string,
+  type: N8nCredentialType,
+  params: Record<string, string>
+): Promise<string> {
+  const userPrefix = userId.slice(0, 8);
+  const credentialName = `${type}_${userPrefix}`;
+
+  // Delete existing credential with same name if present (idempotent upsert)
+  await deleteN8nCredential(userId, type).catch(() => {
+    // Ignore "not found" errors on delete
+  });
+
+  const data = buildCredentialData(type, params);
+
+  const created = await n8nRequest<N8nCredential>('POST', '/credentials', {
+    name: credentialName,
+    type,
+    data,
+  });
+
+  return created.id;
+}
+
+/**
+ * Delete an n8n credential for a user by type.
+ * Finds the credential by its naming convention and deletes it.
+ */
+export async function deleteN8nCredential(
+  userId: string,
+  type: N8nCredentialType
+): Promise<boolean> {
+  const userPrefix = userId.slice(0, 8);
+  const credentialName = `${type}_${userPrefix}`;
+
+  // List credentials and find by name
+  const response = await n8nRequest<{ data: N8nCredential[] }>('GET', '/credentials');
+  const existing = response.data?.find(
+    (c) => c.name === credentialName && c.type === type
+  );
+
+  if (!existing) {
+    return false;
+  }
+
+  await n8nRequest('DELETE', `/credentials/${existing.id}`);
+  return true;
+}
+
+/**
+ * Get an n8n credential ID for a user by type.
+ * Returns null if not found.
+ */
+export async function getN8nCredential(
+  userId: string,
+  type: N8nCredentialType
+): Promise<N8nCredential | null> {
+  const userPrefix = userId.slice(0, 8);
+  const credentialName = `${type}_${userPrefix}`;
+
+  const response = await n8nRequest<{ data: N8nCredential[] }>('GET', '/credentials');
+  const found = response.data?.find(
+    (c) => c.name === credentialName && c.type === type
+  );
+
+  return found ?? null;
+}
+
+/**
+ * Provision all Google credentials for a user in n8n.
+ * Called when user successfully connects Google in Settings.
+ */
+export async function provisionGoogleCredentials(
+  userId: string,
+  accessToken: string,
+  refreshToken: string,
+  scope: string
+): Promise<{ gmail: string; calendar: string; drive: string; sheets: string; docs: string; youtube: string }> {
+  const params = { accessToken, refreshToken, scope };
+
+  const [gmail, calendar, drive, sheets, docs, youtube] = await Promise.all([
+    createN8nCredential(userId, 'gmailOAuth2', params),
+    createN8nCredential(userId, 'googleCalendarOAuth2Api', params),
+    createN8nCredential(userId, 'googleDriveOAuth2Api', params),
+    createN8nCredential(userId, 'googleSheetsOAuth2Api', params),
+    createN8nCredential(userId, 'googleDocsOAuth2Api', params),
+    createN8nCredential(userId, 'youTubeOAuth2Api', params),
+  ]);
+
+  return { gmail, calendar, drive, sheets, docs, youtube };
+}
+
+/**
+ * Remove all Google credentials for a user from n8n.
+ * Called when user disconnects Google in Settings.
+ */
+export async function revokeGoogleCredentials(userId: string): Promise<void> {
+  await Promise.allSettled([
+    deleteN8nCredential(userId, 'gmailOAuth2'),
+    deleteN8nCredential(userId, 'googleCalendarOAuth2Api'),
+    deleteN8nCredential(userId, 'googleDriveOAuth2Api'),
+    deleteN8nCredential(userId, 'googleSheetsOAuth2Api'),
+    deleteN8nCredential(userId, 'googleDocsOAuth2Api'),
+    deleteN8nCredential(userId, 'youTubeOAuth2Api'),
+  ]);
+}

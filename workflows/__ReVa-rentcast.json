@@ -1,0 +1,271 @@
+{
+  "name": "__ReVa-rentcast",
+  "nodes": [
+    {
+      "parameters": {
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "requestMethod": "=GET",
+        "url": "={{ $json.baseUrl + $json.endpoint }}",
+        "allowUnauthorizedCerts": true,
+        "options": {},
+        "queryParametersUi": {
+          "parameter": [
+            {
+              "name": "address",
+              "value": "={{ $json.addressParam }}"
+            }
+          ]
+        }
+      },
+      "id": "a71b8f22-7d23-4e7a-bc98-178b3261cffc",
+      "name": "RentCast API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 2,
+      "position": [
+        400,
+        624
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "KXP1UEhW7hqFQk4o",
+          "name": "RentCast"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "role",
+              "type": "string",
+              "value": "tool",
+              "id": "c86b7775-60b0-4e5c-adde-c61209ead64e"
+            },
+            {
+              "name": "tool_call_id",
+              "type": "string",
+              "value": "={{ $json.tool_call_id }}",
+              "id": "c292a7df-999d-4315-9624-fa0ad388feb7"
+            },
+            {
+              "name": "content",
+              "type": "string",
+              "value": "={{ $json.choices[0].message.content || $json.text || $json.content || 'No answer generated.' }}",
+              "id": "420af4e0-c86e-4866-97aa-4dba98db3fcf"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3866f1f3-0fb2-4260-85f8-ac416bbc11c6",
+      "name": "Return Tool Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1504,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=# Real Estate Data Assistant\n\nYou have access to structured property data as JSON.\n\n## Rules:\n- If the user's request mentions a specific field (e.g., \"owner name\", \"lot size\", \"price\"), search across all properties and return only the matching information.\n- If the user asks about a specific address, filter to that property and return the requested data.\n- If the user asks a general question (e.g., \"show me all properties\"), summarize the most important details about each property: address, price, bedrooms, bathrooms, size, last sale date.\n- If multiple properties match the request, list them cleanly.\n- If no matching property or data exists, politely state that the information is unavailable.\n- Never fabricate any data. Only answer based on the actual properties provided.\n\n## Properties:\n{{ JSON.stringify($json.properties) }}\n\n## User Request:\n\"{{ $json.query }}\" for address \"{{ $json.propertyAddress }}\"\n\nMake sure to specifically address the user's question about {{ $json.query }} related to the property at {{ $json.propertyAddress }}.",
+              "role": "system"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a14f1d53-ea3b-4ccf-95ed-72af71e37950",
+      "name": "Property Answer Generator",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1152,
+        768
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "pnxIicRJv7Gn9OjJ",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "ac0ff717-8893-4320-844c-715c6681261b",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -336,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = items[0].json || items[0];\n\n// Safely extract the query and tool_call_id\nconst query = inputData.query || inputData.input || inputData.content || inputData.tool_input || '';\nconst queryLower = query.toLowerCase();\nconst tool_call_id = inputData.tool_call_id || '';\n\n// Extract address from query\nconst addressRegex = /\\d{1,6}\\s+[\\w\\s]+\\s*,\\s*[\\w\\s]+(?:,\\s*[A-Z]{2})?/;\nconst addressMatch = query.match(addressRegex);\nconst address = addressMatch ? addressMatch[0].trim() : 'No Address Entered';\n\n// Determine which endpoint to use based on the query\nlet endpoint = '/properties';\nif (queryLower.includes('rent estimate') || queryLower.includes('rental value')) {\n  endpoint = '/avm/rent/long-term';\n} else if (queryLower.includes('value') || queryLower.includes('worth')) {\n  endpoint = '/avm/value';\n}\n\nconst baseUrl = 'https://api.rentcast.io/v1';\nconst addressParam = address;\n\n// Return array with two items in the correct format\nreturn [\n  {\n    json: {\n      baseUrl,\n      endpoint,\n      addressParam,\n      tool_call_id,\n      dataType: 'apiRequest'\n    }\n  },\n  {\n    json: {\n      query,\n      propertyAddress: address,\n      tool_call_id,\n      dataType: 'queryInfo'\n    }\n  }\n];"
+      },
+      "id": "1e48fefb-0940-4d81-95df-c7b4bc979761",
+      "name": "Extract Query & Address",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "fieldsToMatchString": "={\n  \"parameters\": {\n    \"mode\": \"mergeByKey\",\n    \"mergeByKey\": {\n      \"key\": \"tool_call_id\"\n    },\n    \"options\": {\n      \"multipleMatches\": \"first\",\n      \"includeUnpaired\": true\n    }\n  },\n  \"type\": \"n8n-nodes-base.merge\",\n  \"typeVersion\": 3.1,\n  \"position\": [\n    660,\n    760\n  ],\n  \"id\": \"aac369a1-403e-4d35-a5a4-e7bbb451b863\",\n  \"name\": \"Merge\",\n  \"alwaysOutputData\": false\n}",
+        "options": {}
+      },
+      "id": "aac369a1-403e-4d35-a5a4-e7bbb451b863",
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [
+        672,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "options": {
+          "reset": false
+        }
+      },
+      "id": "e368ea36-325e-4254-95e8-78936d5396f2",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        144,
+        752
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"parameters\": {\n    \"mode\": \"jsonReplace\",\n    \"jsCode\": \"// Structure the data to match what the Property Answer Generator needs\\nconst mergedData = $input.item.json;\\n\\n// Extract the properties data - could be in different formats from the API\\nconst properties = mergedData.property || // If the API returns a single property\\n                  mergedData.properties || // If the API returns multiple properties\\n                  (Array.isArray(mergedData) ? mergedData : {}); // If it's an array\\n\\n// Ensure we have the query data\\nconst query = mergedData.query || '';\\nconst propertyAddress = mergedData.propertyAddress || '';\\nconst tool_call_id = mergedData.tool_call_id || '';\\n\\n// Return structured data for the prompt\\nreturn {\\n  json: {\\n    properties: properties,\\n    query: query,\\n    propertyAddress: propertyAddress,\\n    tool_call_id: tool_call_id\\n  }\\n};\"\n  },\n  \"name\": \"Structure Data for Prompt\",\n  \"type\": \"n8n-nodes-base.set\",\n  \"typeVersion\": 3.4,\n  \"position\": [\n    800,\n    760\n  ],\n  \"id\": \"structure-data-node-id\" // You can generate a unique ID or n8n will do it\n}",
+        "options": {}
+      },
+      "id": "0fb83493-f5d2-4018-8c7e-f092922a9bd9",
+      "name": "Structure Data for Prompt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        880,
+        768
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "RentCast API": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Property Answer Generator": {
+      "main": [
+        [
+          {
+            "node": "Return Tool Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Extract Query & Address",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Query & Address": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Structure Data for Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "RentCast API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structure Data for Prompt": {
+      "main": [
+        [
+          {
+            "node": "Property Answer Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {},
+  "versionId": "ce7edfa0-789d-4041-a552-f7a85086464e",
+  "meta": {
+    "instanceId": "45877b346feb66f5701e11c019620ce8f16ede4ec41ccccb34524c45a2c4ec9f"
+  },
+  "id": "TelTaKs3cpYFOIjO",
+  "tags": []
+}

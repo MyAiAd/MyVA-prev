@@ -1,0 +1,191 @@
+/**
+ * US-027: Agent Event API Endpoint
+ * n8n trigger workflows call this to feed events (new email, calendar reminder) into ZeroClaw.
+ *
+ * Auth: X-Internal-Token header must match INTERNAL_SERVICE_TOKEN.
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+import { getZeroClawClient } from '@/lib/zeroclaw-client';
+
+type EventType = 'new_email' | 'calendar_reminder' | 'calendar_change';
+
+interface AgentEvent {
+  user_id: string;
+  event_type: EventType;
+  data: Record<string, unknown>;
+}
+
+// Simple in-memory rate limiter: max 10 events per user per minute
+const eventCounts = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(userId: string): boolean {
+  const now = Date.now();
+  const key = userId;
+  const entry = eventCounts.get(key);
+
+  if (!entry || entry.resetAt < now) {
+    eventCounts.set(key, { count: 1, resetAt: now + 60_000 });
+    return true;
+  }
+
+  if (entry.count >= 10) {
+    return false;
+  }
+
+  entry.count++;
+  return true;
+}
+
+function buildEventMessage(event: AgentEvent): string {
+  switch (event.event_type) {
+    case 'new_email': {
+      const { sender, subject, snippet } = event.data as {
+        sender?: string;
+        subject?: string;
+        snippet?: string;
+      };
+      return [
+        `[SYSTEM EVENT: new_email]`,
+        `You have received a new email.`,
+        sender ? `From: ${sender}` : '',
+        subject ? `Subject: ${subject}` : '',
+        snippet ? `Preview: ${snippet}` : '',
+        `Please assess this email and decide: should I notify the user, suggest a reply, or handle it automatically? Report your decision and any action taken.`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+    }
+
+    case 'calendar_reminder': {
+      const { title, start_time, attendees } = event.data as {
+        title?: string;
+        start_time?: string;
+        attendees?: string[];
+      };
+      return [
+        `[SYSTEM EVENT: calendar_reminder]`,
+        `Upcoming calendar event in 30 minutes or less.`,
+        title ? `Event: ${title}` : '',
+        start_time ? `Starts at: ${start_time}` : '',
+        attendees?.length ? `Attendees: ${attendees.join(', ')}` : '',
+        `Please notify the user about this upcoming event.`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+    }
+
+    case 'calendar_change': {
+      const { title, change_type } = event.data as {
+        title?: string;
+        change_type?: string;
+      };
+      return [
+        `[SYSTEM EVENT: calendar_change]`,
+        `A calendar event was ${change_type ?? 'modified'}.`,
+        title ? `Event: ${title}` : '',
+        `Please inform the user about this calendar change if relevant.`,
+      ]
+        .filter(Boolean)
+        .join('\n');
+    }
+
+    default:
+      return `[SYSTEM EVENT: ${event.event_type}]\n${JSON.stringify(event.data)}`;
+  }
+}
+
+export async function POST(request: NextRequest) {
+  // Validate internal service token
+  const internalToken = request.headers.get('X-Internal-Token');
+  const expectedToken = process.env.INTERNAL_SERVICE_TOKEN;
+
+  if (!expectedToken || !internalToken || internalToken !== expectedToken) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  let body: AgentEvent;
+  try {
+    body = await request.json() as AgentEvent;
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+
+  const { user_id, event_type, data } = body;
+
+  if (!user_id || !event_type || !data) {
+    return NextResponse.json({ error: 'user_id, event_type, and data are required' }, { status: 400 });
+  }
+
+  const validEventTypes: EventType[] = ['new_email', 'calendar_reminder', 'calendar_change'];
+  if (!validEventTypes.includes(event_type)) {
+    return NextResponse.json({ error: `event_type must be one of: ${validEventTypes.join(', ')}` }, { status: 400 });
+  }
+
+  // Rate limit: 10 events per user per minute
+  if (!checkRateLimit(user_id)) {
+    return NextResponse.json(
+      { error: 'Rate limited', message: 'Too many events for this user. Try again in 1 minute.' },
+      { status: 429 }
+    );
+  }
+
+  // Verify the user exists
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false } }
+  );
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, settings')
+    .eq('id', user_id)
+    .single();
+
+  if (!profile) {
+    return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  }
+
+  // Route event to user's ZeroClaw session
+  const eventMessage = buildEventMessage({ user_id, event_type, data });
+
+  try {
+    const zeroClient = getZeroClawClient();
+    const sessionKey = zeroClient.getSessionKey(user_id);
+
+    // Fetch connected services for this user
+    const { data: connections } = await supabase
+      .from('user_connections')
+      .select('provider')
+      .eq('user_id', user_id)
+      .is('revoked_at', null);
+    const connectedServices = (connections ?? []).map((c: { provider: string }) => c.provider);
+
+    // Build n8n MCP config
+    const mcpConfig = zeroClient.buildN8nMcpConfig(connectedServices);
+
+    const envOverrides: Record<string, string> = {};
+    if (mcpConfig) {
+      envOverrides.ZEROCLAW_MCP_SERVERS = mcpConfig;
+    }
+
+    // Fire and don't await — we don't want to block the n8n trigger
+    // The response from ZeroClaw will go to the user via Telegram (if configured)
+    zeroClient
+      .sendMessage(sessionKey, eventMessage, undefined, envOverrides)
+      .then((response) => {
+        // Log success
+        console.log(`[AgentEvent] ${event_type} processed for user ${user_id.slice(0, 8)}: ${response.content.slice(0, 100)}`);
+      })
+      .catch((err) => {
+        console.error(`[AgentEvent] Failed to process ${event_type} for user ${user_id.slice(0, 8)}:`, err);
+      });
+
+    return NextResponse.json({ success: true, message: 'Event queued for processing' });
+  } catch (err) {
+    console.error('[AgentEvent] Error routing event:', err);
+    return NextResponse.json({ error: 'Failed to route event' }, { status: 500 });
+  }
+}

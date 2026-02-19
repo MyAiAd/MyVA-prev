@@ -1,0 +1,169 @@
+{
+  "name": "__Apex27-estate",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "role",
+              "type": "string",
+              "value": "tool",
+              "id": "c86b7775-60b0-4e5c-adde-c61209ead64e"
+            },
+            {
+              "name": "tool_call_id",
+              "type": "string",
+              "value": "={{ $json.tool_call_id }}",
+              "id": "c292a7df-999d-4315-9624-fa0ad388feb7"
+            },
+            {
+              "name": "content",
+              "type": "string",
+              "value": "={{ $json.choices[0].message.content || $json.text || $json.content || 'No answer generated.' }}",
+              "id": "420af4e0-c86e-4866-97aa-4dba98db3fcf"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "0d682723-997d-405c-bdbf-eac12fce253a",
+      "name": "Return Tool Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1504,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=# UK Property Data Assistant\n\nYou have access to structured UK property data from Apex27, a comprehensive property management system.\n\n## Rules:\n- If the user's request mentions a specific field (e.g., \"price\", \"bedrooms\", \"agent contact\", \"EPC rating\"), search across all properties and return only the matching information.\n- If the user asks about a specific address or postal code, filter to that property and return the requested data.\n- If the user asks a general question (e.g., \"show me all properties\"), summarize the most important details about each property: address, price, bedrooms, bathrooms, property type, status, and agent contact.\n- If multiple properties match the request, list them cleanly with clear property separation.\n- If no matching property or data exists, politely state that the information is unavailable in the Apex27 database.\n- Never fabricate any data. Only answer based on the actual properties provided.\n- Include relevant contact information (agent/branch details) when appropriate.\n- For price queries, always include the currency (typically GBP) and mention if it's for sale or letting.\n- Reference property features, EPC ratings, and other specific details when relevant to the query.\n\n## Available Property Data:\n{{ JSON.stringify($json.properties) }}\n\n## User Request:\n\"{{ $json.query }}\" for address \"{{ $json.propertyAddress }}\"\n\nMake sure to specifically address the user's question about {{ $json.query }} related to the property search. Provide helpful, accurate information based on the Apex27 property database results.",
+              "role": "system"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e6a1da26-2ba7-470c-aaa3-4560b97a2a15",
+      "name": "Property Answer Generator",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        1152,
+        768
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "pnxIicRJv7Gn9OjJ",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "3d9d0329-47df-428c-b24c-af7e66088ce6",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        448,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "=// Structure the data to match what the Property Answer Generator needs\nconst inputData = $input.item.json;\n\n// Extract the properties data - could be in different formats from the API\nconst properties = inputData.properties || \n                  inputData.offers || \n                  inputData.property || \n                  [];\n\n// Ensure we have the query data\nconst query = inputData.query || '';\nconst propertyAddress = inputData.propertyAddress || inputData.extractedAddress || '';\nconst tool_call_id = inputData.tool_call_id || '';\n\n// Return structured data for the prompt\nreturn {\n  json: {\n    properties: properties,\n    query: query,\n    propertyAddress: propertyAddress,\n    tool_call_id: tool_call_id\n  }\n};",
+        "options": {}
+      },
+      "id": "eaae491a-238e-4b48-b94f-22509249447e",
+      "name": "Structure Data for Prompt",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        944,
+        768
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = items[0].json || items[0];\n\n// Safely extract the query and tool_call_id\nconst query = inputData.query || inputData.input || inputData.content || inputData.tool_input || '';\nconst queryLower = query.toLowerCase();\nconst tool_call_id = inputData.tool_call_id || '';\n\n// Extract address/location from query\nconst addressRegex = /\\d{1,6}\\s+[\\w\\s]+\\s*,\\s*[\\w\\s]+(?:,\\s*[A-Z]{2})?/;\nconst addressMatch = query.match(addressRegex);\nconst address = addressMatch ? addressMatch[0].trim() : 'No Address Entered';\n\n// Build query parameters based on the query content\nconst queryParams = {};\n\n// Transaction type filtering - extract from query\nif (queryLower.includes('rent') || queryLower.includes('letting') || queryLower.includes('rental')) {\n    queryParams['transactionType'] = 'lettings';\n} else if (queryLower.includes('sale') || queryLower.includes('buy') || queryLower.includes('purchase')) {\n    queryParams['transactionType'] = 'sale';\n} else {\n    // Default to sale if not specified\n    queryParams['transactionType'] = 'sale';\n}\n\n// Property type filtering\nif (queryLower.includes('apartment') || queryLower.includes('flat')) {\n    queryParams['propertyType'] = 'apartment';\n} else if (queryLower.includes('house')) {\n    queryParams['propertyType'] = 'house';\n} else if (queryLower.includes('bungalow')) {\n    queryParams['propertyType'] = 'bungalow';\n} else if (queryLower.includes('commercial') || queryLower.includes('office')) {\n    queryParams['propertyType'] = 'commercial';\n}\n\n// Extract city from query if mentioned\nconst cityMatch = query.match(/in\\s+([A-Za-z\\s]+?)(?:\\s|,|$)/i);\nif (cityMatch) {\n    queryParams['city'] = cityMatch[1].trim();\n} else if (address.includes(',')) {\n    // Try to extract city from address\n    const addressParts = address.split(',');\n    if (addressParts.length > 1) {\n        queryParams['city'] = addressParts[addressParts.length - 1].trim();\n    }\n}\n\n// Price range filtering\nconst minPriceMatch = query.match(/(?:min|minimum|from|above)\\s*£?(\\d+(?:,\\d+)*)/i);\nconst maxPriceMatch = query.match(/(?:max|maximum|to|under|below)\\s*£?(\\d+(?:,\\d+)*)/i);\n\nif (minPriceMatch) {\n    queryParams['minPrice'] = parseInt(minPriceMatch[1].replace(/,/g, ''));\n}\nif (maxPriceMatch) {\n    queryParams['maxPrice'] = parseInt(maxPriceMatch[1].replace(/,/g, ''));\n}\n\n// Bedroom filtering\nconst bedroomMatch = query.match(/(\\d+)\\s*(?:bed|bedroom)/i);\nif (bedroomMatch) {\n    queryParams['minBeds'] = parseInt(bedroomMatch[1]);\n}\n\n// Bathroom filtering  \nconst bathroomMatch = query.match(/(\\d+)\\s*(?:bath|bathroom)/i);\nif (bathroomMatch) {\n    queryParams['minBaths'] = parseInt(bathroomMatch[1]);\n}\n\n// Date filtering - check for date-related terms in query\nconst dateFromMatch = query.match(/(?:from|since|after)\\s+(\\d{4}-\\d{2}-\\d{2})/i);\nif (dateFromMatch) {\n    queryParams['minDtsCreatedUpdated'] = dateFromMatch[1] + ' 00:00:00';\n}\n\n// Include additional data based on query\nif (queryLower.includes('contact') || queryLower.includes('agent')) {\n    queryParams['includeContacts'] = 1;\n}\nif (queryLower.includes('image') || queryLower.includes('photo')) {\n    queryParams['includeImages'] = 1;\n    queryParams['includeGallery'] = 1;\n}\nif (queryLower.includes('offer') || queryLower.includes('bid')) {\n    queryParams['includeOffers'] = 1;\n}\nif (queryLower.includes('room') || queryLower.includes('layout')) {\n    queryParams['includeRooms'] = 1;\n}\nif (queryLower.includes('valuation') || queryLower.includes('value')) {\n    queryParams['includeValuations'] = 1;\n}\n\n// Set defaults for commonly needed includes\nqueryParams['includeContacts'] = queryParams['includeContacts'] || 1;\nqueryParams['includeImages'] = queryParams['includeImages'] || 1;\n\n// Archive filtering - default to non-archived unless specified\nif (queryLower.includes('archived') || queryLower.includes('historic')) {\n    queryParams['archived'] = 1;\n} else {\n    queryParams['archived'] = 0;\n}\n\n// API configuration\nconst apiConfig = {\n    method: 'GET',\n    url: 'https://api.apex27.co.uk/listings',\n    headers: {\n        'Authorization': 'Bearer ' + $credentials.apex27.token, // Use n8n credentials\n        'Accept': 'application/json',\n        'Content-Type': 'application/json'\n    },\n    qs: queryParams\n};\n\ntry {\n    // Make the API request\n    const response = await this.helpers.request(apiConfig);\n    \n    // Process the response - Apex27 returns an array directly\n    const listings = Array.isArray(response) ? response : [response];\n    \n    // Transform the data for easier use in n8n workflows\n    const processedListings = listings.map(listing => {\n        // Build a comprehensive address string\n        const fullAddress = [\n            listing.address1,\n            listing.address2,\n            listing.address3,\n            listing.address4,\n            listing.city,\n            listing.county,\n            listing.postalCode\n        ].filter(Boolean).join(', ');\n        \n        return {\n            // Core listing data\n            id: listing.id,\n            reference: listing.reference,\n            fullReference: listing.fullReference,\n            \n            // Address information\n            address: fullAddress,\n            displayAddress: listing.displayAddress,\n            city: listing.city,\n            county: listing.county,\n            postalCode: listing.postalCode,\n            country: listing.country,\n            \n            // Property details\n            propertyType: listing.propertyType,\n            displayPropertyType: listing.displayPropertyType,\n            bedrooms: listing.bedrooms,\n            bathrooms: listing.bathrooms,\n            receptions: listing.receptions,\n            \n            // Financial information\n            price: listing.price,\n            priceCurrency: listing.priceCurrency,\n            pricePrefix: listing.pricePrefix,\n            transactionType: listing.transactionType,\n            tenure: listing.tenure,\n            \n            // Property status\n            status: listing.status,\n            websiteStatus: listing.websiteStatus,\n            saleProgression: listing.saleProgression,\n            \n            // Descriptions\n            summary: listing.summary,\n            description: listing.description,\n            bullets: listing.bullets,\n            \n            // Property features\n            condition: listing.condition,\n            furnished: listing.furnished,\n            yearBuilt: listing.yearBuilt,\n            floors: listing.floors,\n            \n            // Area measurements\n            internalArea: listing.internalArea,\n            internalAreaUnit: listing.internalAreaUnit,\n            externalArea: listing.externalArea,\n            externalAreaUnit: listing.externalAreaUnit,\n            \n            // Location data\n            latitude: listing.latitude,\n            longitude: listing.longitude,\n            \n            // Energy performance\n            epcEeCurrent: listing.epcEeCurrent,\n            epcEePotential: listing.epcEePotential,\n            epcReference: listing.epcReference,\n            \n            // Costs\n            councilTaxAmount: listing.councilTaxAmount,\n            councilTaxBand: listing.councilTaxBand,\n            serviceChargeAmount: listing.serviceChargeAmount,\n            groundRentAmount: listing.groundRentAmount,\n            \n            // Dates\n            dateOfInstruction: listing.dateOfInstruction,\n            dtsCreated: listing.dtsCreated,\n            dtsUpdated: listing.dtsUpdated,\n            \n            // Related data\n            branch: listing.branch || null,\n            user: listing.user || null,\n            contacts: listing.contacts || [],\n            images: listing.images || [],\n            offers: listing.offers || [],\n            \n            // Features arrays\n            accessibilityFeatures: listing.accessibilityFeatures || [],\n            heatingFeatures: listing.heatingFeatures || [],\n            parkingFeatures: listing.parkingFeatures || [],\n            outsideSpaceFeatures: listing.outsideSpaceFeatures || [],\n            \n            // Flags and settings\n            exportable: listing.exportable,\n            matchable: listing.matchable,\n            featured: listing.featured,\n            showPrice: listing.showPrice,\n            \n            // Original query context\n            originalQuery: query,\n            extractedAddress: address,\n            tool_call_id: tool_call_id\n        };\n    });\n    \n    // Return results in the format expected by the rest of your workflow\n    return [\n        {\n            json: {\n                // Data for the Property Answer Generator\n                properties: processedListings,\n                listings: processedListings, // Alternative key\n                query: query,\n                propertyAddress: address,\n                tool_call_id: tool_call_id,\n                \n                // Metadata\n                success: true,\n                totalListings: processedListings.length,\n                source: 'Apex27',\n                dataType: 'propertyListings'\n            }\n        }\n    ];\n    \n} catch (error) {\n    // Error handling\n    let errorMessage = 'Failed to retrieve property listings from Apex27';\n    let errorDetails = error.message;\n    \n    if (error.response) {\n        const statusCode = error.response.status;\n        const responseData = error.response.data;\n        \n        switch (statusCode) {\n            case 400:\n                errorMessage = 'Bad request - invalid parameters';\n                break;\n            case 401:\n                errorMessage = 'Unauthorized - check your Apex27 API token';\n                break;\n            case 403:\n                errorMessage = 'Forbidden - insufficient permissions';\n                break;\n            case 404:\n                errorMessage = 'No listings found matching your criteria';\n                break;\n            case 429:\n                errorMessage = 'Rate limit exceeded - please wait before retrying';\n                break;\n            case 500:\n                errorMessage = 'Server error - please try again later';\n                break;\n        }\n        \n        if (responseData && responseData.error) {\n            errorDetails = JSON.stringify(responseData.error);\n        }\n    }\n    \n    // Return error in a format that won't break the workflow\n    return [\n        {\n            json: {\n                success: false,\n                error: errorMessage,\n                details: errorDetails,\n                query: query,\n                propertyAddress: address,\n                tool_call_id: tool_call_id,\n                properties: [], // Empty array so the prompt doesn't break\n                source: 'Apex27',\n                dataType: 'error'\n            }\n        }\n    ];\n}"
+      },
+      "id": "a7415f23-baa5-407f-b381-781980b88be3",
+      "name": "Complete Processor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        736,
+        768
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Property Answer Generator": {
+      "main": [
+        [
+          {
+            "node": "Return Tool Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Complete Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structure Data for Prompt": {
+      "main": [
+        [
+          {
+            "node": "Property Answer Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complete Processor": {
+      "main": [
+        [
+          {
+            "node": "Structure Data for Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {},
+  "versionId": "38c41780-8cf0-45f6-9e22-418b8f60e52b",
+  "meta": {
+    "instanceId": "45877b346feb66f5701e11c019620ce8f16ede4ec41ccccb34524c45a2c4ec9f"
+  },
+  "id": "ZtJCeAvWenDDJZkn",
+  "tags": []
+}

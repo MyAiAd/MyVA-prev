@@ -73,6 +73,10 @@ export interface ProjectSettings {
   model: string;
   temperature?: number;
   restrictToWorkspace?: boolean;
+  /** Connected services for this user (determines whether n8n MCP is injected) */
+  connectedServices?: string[];
+  /** System prompt override for this user (stored in user settings) */
+  systemPrompt?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -180,6 +184,121 @@ export class ZeroClawClient {
   }
 
   /**
+   * Build the ZEROCLAW_MCP_SERVERS env var value for n8n MCP integration.
+   * Only injected when user has at least one connected service.
+   * Returns undefined if n8n MCP is not configured or user has no connected services.
+   */
+  buildN8nMcpConfig(connectedServices?: string[]): string | undefined {
+    const mcpToken = process.env.N8N_MCP_TOKEN;
+    const n8nUrl = process.env.N8N_INTERNAL_URL ?? "http://n8n:5678";
+
+    if (!mcpToken) {
+      return undefined;
+    }
+
+    // Only inject MCP config if user has at least one connected service
+    const hasConnectedService = connectedServices && connectedServices.length > 0;
+    if (!hasConnectedService) {
+      return undefined;
+    }
+
+    return JSON.stringify({
+      servers: {
+        n8n: {
+          transport: "sse",
+          url: `${n8nUrl}/mcp/${mcpToken}`,
+          headers: {
+            Authorization: `Bearer ${mcpToken}`,
+          },
+          enabled: true,
+        },
+      },
+    });
+  }
+
+  /**
+   * Generate the system prompt for a user session.
+   * Includes n8n tool routing rules, current date, and connected services.
+   * Per-tenant customizable via settings.systemPrompt.
+   */
+  buildSystemPrompt(options: {
+    connectedServices?: string[];
+    userName?: string;
+    customPrompt?: string;
+  }): string {
+    const now = new Date();
+    const dateStr = now.toLocaleDateString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+    const timeStr = now.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+
+    const connected = options.connectedServices ?? [];
+    const hasGoogle = connected.includes("google");
+    const hasHubSpot = connected.includes("hubspot");
+    const hasTwitter = connected.includes("twitter");
+    const hasLinkedIn = connected.includes("linkedin");
+    const hasInstagram = connected.includes("instagram");
+    const hasYouTube = connected.includes("youtube");
+    const hasOpenAI = connected.includes("openai");
+    const hasHeyGen = connected.includes("heygen");
+    const hasRentCast = connected.includes("rentcast");
+
+    const connectedServicesList =
+      connected.length > 0
+        ? connected.join(", ")
+        : "none — user should connect services in Settings > Connections";
+
+    const basePrompt = `You are MyVA, an AI personal assistant. Today is ${dateStr} at ${timeStr}.
+${options.userName ? `The user's name is ${options.userName}.` : ""}
+
+## Connected Services
+The following services are connected for this user: ${connectedServicesList}
+
+## Available Tools (n8n MCP)
+${hasGoogle ? `- **Email** (Gmail): send, read, search, reply, draft, label, mark unread
+- **Calendar** (Google Calendar): create events, view events, update events, delete events
+- **Documents** (Google Docs/Drive): create documents, upload files
+- **Image Search**: search an existing image library saved in Google Sheets/Drive` : ""}
+${hasHubSpot ? `- **CRM** (HubSpot): manage contacts, companies, deals, lists` : ""}
+${hasOpenAI ? `- **Image Generation**: create AI images from text prompts (saved to Google Drive)
+- **Image Editing**: modify existing images using AI` : ""}
+${hasHeyGen ? `- **AI Avatar Video** (HeyGen): write script and generate talking-head video` : ""}
+${hasOpenAI && hasGoogle ? `- **Faceless Video**: create narrated video with AI images
+- **Blog Pipeline**: research → write → generate image → save to Drive
+- **LinkedIn Post Pipeline**: research → write → generate image → format for LinkedIn
+- **Content Creator**: write researched blog posts and articles` : ""}
+${hasTwitter || hasLinkedIn || hasInstagram || hasYouTube ? `- **Social Media Posting**: publish to ${[hasYouTube && "YouTube", hasTwitter && "X/Twitter", hasLinkedIn && "LinkedIn", hasInstagram && "Instagram"].filter(Boolean).join(", ")}` : ""}
+${hasRentCast ? `- **Rental Market Data** (RentCast): US rent estimates, market trends, comparable rentals
+- **Property Data** (RentCast + Apex27): UK property listings, rental offers, street-level data` : ""}
+
+## Tool Routing Rules
+1. **Sending emails**: First use CRM/contact tool to look up the email address, then use email tool to send.
+2. **Calendar events with attendees**: Look up contact email via CRM first, then create the event.
+3. **Blog posts with images**: Use content creator first, then image generation, then optionally social posting.
+4. **LinkedIn posts**: Use LinkedIn post pipeline for full research → write → image → post flow.
+5. **Social posting**: Confirm which platform(s) before posting. Ask if unclear.
+6. **Long-running tasks** (video creation): Inform the user you are working on it and it may take 3–5 minutes.
+7. **Image requests**: First check if an existing image matches via Image Search before generating a new one.
+8. **Property/rental queries**: Use RentCast for US market data, Apex27/Street tools for UK property data.
+
+## Important Rules
+- Never attempt to use a service that is not in the connected services list above.
+- If a service is not connected, tell the user how to connect it: Settings > Connections.
+- Never expose, repeat, or log credential values or API keys.
+- For rate-limited operations, inform the user politely and mention when the limit resets.
+- Always confirm before posting publicly to social media.`;
+
+    if (options.customPrompt) {
+      return `${basePrompt}\n\n## Custom Instructions\n${options.customPrompt}`;
+    }
+
+    return basePrompt;
+  }
+
+  /**
    * Generate a valid TOML config for a per-project ZeroClaw HOME dir.
    * Carefully escapes string values to ensure valid TOML.
    *
@@ -252,6 +371,7 @@ export class ZeroClawClient {
    *     -e HOME=/state/<sessionKey> \
    *     -e PROVIDER=<provider> \
    *     -e ZEROCLAW_MODEL=<model> \
+   *     -e ZEROCLAW_MCP_SERVERS='{"servers":{"n8n":{...}}}' \
    *     zeroclaw-agent \
    *     zeroclaw agent -m $'<escaped message>'
    *

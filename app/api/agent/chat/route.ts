@@ -29,7 +29,8 @@ const AGENT_BACKEND = process.env.AGENT_BACKEND ?? 'zeroclaw';
 async function buildZeroClawEnv(
   supabase: ReturnType<typeof createClient>,
   userId: string,
-  rawSettings: unknown
+  rawSettings: unknown,
+  connectedServices?: string[]
 ): Promise<
   | { error: string }
   | {
@@ -111,6 +112,13 @@ async function buildZeroClawEnv(
       url: server.url || '',
       enabled: true,
     };
+  }
+
+  // Inject n8n MCP config if user has connected services (US-006)
+  const n8nMcpConfig = getZeroClawClient().buildN8nMcpConfig(connectedServices);
+  if (n8nMcpConfig) {
+    const parsedN8n = JSON.parse(n8nMcpConfig) as { servers: Record<string, unknown> };
+    Object.assign(resolvedMcpServers, parsedN8n.servers);
   }
 
   if (Object.keys(resolvedMcpServers).length > 0) {
@@ -301,6 +309,14 @@ export async function POST(request: NextRequest) {
       .eq('id', user.id)
       .single();
 
+    // Fetch user's connected services for n8n MCP injection (US-006)
+    const { data: connections } = await supabase
+      .from('user_connections')
+      .select('provider')
+      .eq('user_id', user.id)
+      .is('revoked_at', null);
+    const connectedServices = (connections ?? []).map((c: { provider: string }) => c.provider);
+
     // -----------------------------------------------------------------------
     // Session management (same for both backends)
     // -----------------------------------------------------------------------
@@ -370,7 +386,7 @@ export async function POST(request: NextRequest) {
     let switchReason: string | undefined;
 
     if (AGENT_BACKEND !== 'picoclaw') {
-      const zeroEnvResult = await buildZeroClawEnv(supabase, user.id, profile?.settings?.myva);
+      const zeroEnvResult = await buildZeroClawEnv(supabase, user.id, profile?.settings?.myva, connectedServices);
       if ('error' in zeroEnvResult) {
         return NextResponse.json({ error: zeroEnvResult.error }, { status: 400 });
       }
@@ -504,6 +520,7 @@ export async function POST(request: NextRequest) {
         model: effectiveModel,
         temperature,
         restrictToWorkspace: myva.agents.defaults.restrict_to_workspace ?? true,
+        connectedServices,
       });
 
       // Build env with potentially overridden provider/model

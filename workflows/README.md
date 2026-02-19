@@ -1,0 +1,84 @@
+# n8n Workflow Integration — Import Guide
+
+## US-007 through US-017: Workflow Adaptation
+
+The 13 n8n workflows in this directory are adapted for multi-tenant use in MyVA.
+Each workflow has been modified from the original single-tenant versions to:
+
+1. Accept `user_id` as an input parameter
+2. Retrieve credentials at runtime from `POST /api/internal/vault/get-credential`
+3. Remove Telegram delivery (ZeroClaw handles delivery to the user)
+4. Enable MCP access with descriptive tool descriptions
+
+## Import All Workflows
+
+```bash
+# Set your n8n API key (from n8n Settings > API)
+export N8N_API_KEY=your_api_key_here
+export N8N_URL=http://localhost:5678  # or http://n8n:5678 from inside Docker
+
+# Import all workflows
+./scripts/import-workflows.sh
+```
+
+## Workflow Descriptions (MCP Tool Names)
+
+| Workflow | MCP Tool Description | Required Connection |
+|---|---|---|
+| `__Email_Agent.json` | Email management: send, read, search, reply, draft, label, mark unread emails via Gmail | Google |
+| `__Calendar_Agent.json` | Calendar management: create, view, update, delete Google Calendar events | Google |
+| `__Contact_Agent.json` | CRM management: manage contacts, companies, deals in HubSpot | HubSpot |
+| `__Content_Creator_Agent.json` | Content creation: write researched blog posts and articles with web research | OpenAI + Tavily |
+| `__create-Image.json` | Image generation: create AI images from text prompts, saved to Google Drive | OpenAI + Google |
+| `__edit-Image.json` | Image editing: modify existing images using AI, saved to Google Drive | OpenAI + Google |
+| `__search-Images.json` | Image search: find existing images from the Drive image library by description | Google (Sheets + Drive) + OpenRouter |
+| `__Post-tool (1).json` | Social media posting: publish to YouTube, X/Twitter, LinkedIn, Instagram | Google + Twitter/LinkedIn/Instagram |
+| `__blog-Post.json` | Blog post pipeline: research, write, generate header image, save to Drive | OpenAI + Google + Tavily |
+| `__linkedIn-Post.json` | LinkedIn post pipeline: research, write, generate image, format for LinkedIn | OpenAI + LinkedIn + Google |
+| `__HeyGen_tool.json` | AI avatar video: write script and generate HeyGen talking-head video | HeyGen + Tavily |
+| `__faceless-Video.json` | Faceless video: create narrated video with AI images from topic | OpenAI + Google |
+| `__Create-doc.json` | Document creation: create formatted Google Docs from content | Google |
+| `__ReVa-rentcast.json` | Rental market data: US rent estimates, comparable rentals, and market trends via RentCast | RentCast + OpenAI |
+| `__Apex27-estate.json` | UK property data: answer questions about Apex27 property listings and details | OpenAI |
+| `__Street-estate.json` | UK lettings data: answer questions about Street.co.uk rental offers and listings | OpenAI |
+| `MyAi_Personal_Assistant (3).json` | INACTIVE — retired. ZeroClaw is now the orchestrator. | — |
+
+> **Note:** `__Street-estate (5).json` and `__Street-estate (6).json` are identical exports of the same workflow (same n8n ID). Import only one — use `__Street-estate (5).json`.
+
+## Multi-Tenant Credential Pattern
+
+Each workflow follows this pattern at the start:
+
+```
+[MCP Trigger / Webhook Trigger]
+    ↓
+[HTTP Request: Get Google refresh token]
+  POST http://myva-app:3000/api/internal/vault/get-credential
+  Headers: X-Internal-Token: ${INTERNAL_SERVICE_TOKEN}
+  Body: { user_id: "{{ $json.user_id }}", credential_type: "google_refresh" }
+    ↓
+[Use credential in Gmail/Calendar/Drive nodes]
+```
+
+## After Import: Enable MCP Access
+
+For each workflow (except MyAi_Personal_Assistant), after import:
+
+1. Open workflow in n8n admin UI
+2. Click "..." → Settings
+3. Enable "Available in MCP"
+4. Set description from the table above
+5. Save and Publish
+
+Or use the API script: `./scripts/enable-mcp.sh`
+
+## US-018: Disable Orchestrator
+
+After all workflows are imported and MCP-enabled:
+
+```bash
+./scripts/disable-orchestrator.sh
+```
+
+This sets `MyAi_Personal_Assistant` to inactive and removes MCP access.
+ZeroClaw becomes the sole orchestrator — it chains tools natively.

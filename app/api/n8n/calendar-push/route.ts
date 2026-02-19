@@ -1,0 +1,155 @@
+/**
+ * US-026: Google Calendar Push Notification Webhook Handler
+ * n8n receives calendar change notifications from Google and calls this endpoint
+ * to feed events into the agent.
+ *
+ * Auth: X-Internal-Token
+ */
+
+import { NextRequest, NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
+
+interface CalendarPushPayload {
+  user_id: string;
+  event_type: 'calendar_reminder' | 'calendar_change';
+  title: string;
+  start_time?: string;
+  end_time?: string;
+  attendees?: string[];
+  change_type?: 'created' | 'updated' | 'deleted';
+  sync_token?: string;
+}
+
+// Track last syncToken per user to prevent duplicates
+const lastSyncTokens = new Map<string, string>();
+
+export async function POST(request: NextRequest) {
+  const internalToken = request.headers.get('X-Internal-Token');
+  const expectedToken = process.env.INTERNAL_SERVICE_TOKEN;
+
+  if (!expectedToken || !internalToken || internalToken !== expectedToken) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  let payload: CalendarPushPayload;
+  try {
+    payload = await request.json() as CalendarPushPayload;
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+  }
+
+  const { user_id, event_type, title, start_time, attendees, change_type, sync_token } = payload;
+
+  if (!user_id || !event_type || !title) {
+    return NextResponse.json({ error: 'user_id, event_type, and title are required' }, { status: 400 });
+  }
+
+  // Deduplication via sync_token
+  if (sync_token) {
+    const lastToken = lastSyncTokens.get(user_id);
+    if (lastToken === sync_token) {
+      return NextResponse.json({ success: true, duplicate: true });
+    }
+    lastSyncTokens.set(user_id, sync_token);
+  }
+
+  // Forward to agent event endpoint
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+  await fetch(`${baseUrl}/api/agent/event`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Internal-Token': process.env.INTERNAL_SERVICE_TOKEN!,
+    },
+    body: JSON.stringify({
+      user_id,
+      event_type,
+      data: { title, start_time, attendees, change_type },
+    }),
+  });
+
+  return NextResponse.json({ success: true });
+}
+
+/**
+ * GET /api/n8n/calendar-push/setup?user_id=<uuid>
+ * Sets up Google Calendar push notifications for a user via webhook channels.
+ */
+export async function GET(request: NextRequest) {
+  const internalToken = request.headers.get('X-Internal-Token');
+  const expectedToken = process.env.INTERNAL_SERVICE_TOKEN;
+
+  if (!expectedToken || !internalToken || internalToken !== expectedToken) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const url = new URL(request.url);
+  const userId = url.searchParams.get('user_id');
+
+  if (!userId) {
+    return NextResponse.json({ error: 'user_id is required' }, { status: 400 });
+  }
+
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false } }
+  );
+
+  const { data: accessToken } = await supabase.rpc('get_api_key_service', {
+    p_user_id: userId,
+    p_key_name: 'google_access',
+  });
+
+  if (!accessToken) {
+    return NextResponse.json({ error: 'User has no Google access token' }, { status: 404 });
+  }
+
+  const n8nWebhookUrl = process.env.N8N_WEBHOOK_URL;
+  if (!n8nWebhookUrl) {
+    return NextResponse.json({ error: 'N8N_WEBHOOK_URL not configured' }, { status: 500 });
+  }
+
+  const channelId = `calendar-${userId.slice(0, 8)}-${Date.now()}`;
+  const expirationMs = Date.now() + 6 * 24 * 60 * 60 * 1000; // 6 days
+
+  try {
+    const watchResponse = await fetch(
+      'https://www.googleapis.com/calendar/v3/calendars/primary/events/watch',
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          id: channelId,
+          type: 'web_hook',
+          address: `${n8nWebhookUrl}webhook/calendar-sync`,
+          expiration: expirationMs.toString(),
+          params: { user_id: userId },
+        }),
+      }
+    );
+
+    const watchData = await watchResponse.json() as {
+      id?: string;
+      expiration?: string;
+      error?: { message?: string };
+    };
+
+    if (watchData.error) {
+      return NextResponse.json({ error: `Calendar watch failed: ${watchData.error.message}` }, { status: 500 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      channel_id: watchData.id,
+      expiration: watchData.expiration,
+      message: 'Calendar push notifications enabled. Renew every 6 days.',
+    });
+  } catch (err) {
+    console.error('Calendar watch setup error:', err);
+    return NextResponse.json({ error: 'Failed to setup calendar watch' }, { status: 500 });
+  }
+}
