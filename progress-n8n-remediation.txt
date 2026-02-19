@@ -49,4 +49,24 @@ ITERATION LOG
   - Duplicate workflow exports create hidden drift risk in idempotent sync tools.
   - Sync scripts should avoid brittle filename-based workaround logic whenever possible.
 ---
+[2026-02-19] N8N-REM-US-003 (PASSED)
+- Added per-user provider support for Apex27 and Street:
+  - new migration: `supabase/migrations/083_add_apex27_street_providers.sql`
+  - new connection APIs:
+    - `app/api/connections/apex27/route.ts`
+    - `app/api/connections/street/route.ts`
+  - extended n8n credential helper coverage in `lib/n8n-credentials.ts` for:
+    - `httpHeaderAuth_apex27_<userPrefix>`
+    - `httpHeaderAuth_street_<userPrefix>`
+- Both connection APIs now implement:
+  - GET status
+  - POST key validation + Vault storage + per-user n8n credential provisioning + `user_connections` upsert
+  - DELETE revocation across Vault + n8n + `user_connections`
+- Evidence:
+  - Story 3 static checks script -> passed
+  - `npm run typecheck` -> passed
+- Learnings:
+  - Property providers can follow the same hardened API-key lifecycle used by RentCast/Tavily/HeyGen.
+  - Provider constraint migrations must be kept in sync with frontend/API provider additions to avoid runtime DB errors.
+---
 

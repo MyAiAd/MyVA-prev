@@ -42,8 +42,8 @@
         "Per-user Vault storage and n8n credential provisioning/revocation implemented"
       ],
       "priority": 3,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: added apex27/street provider constraint migration, connection routes, and n8n credential helper coverage."
     },
     {
       "id": "N8N-REM-US-004",

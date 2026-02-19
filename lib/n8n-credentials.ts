@@ -40,6 +40,8 @@ const API_KEY_HEADER_CONFIG = {
   heygen: { headerName: 'X-Api-Key' },
   tavily: { headerName: 'X-Api-Key' },
   rentcast: { headerName: 'X-Api-Key' },
+  apex27: { headerName: 'Authorization', valuePrefix: 'Bearer ' },
+  street: { headerName: 'Authorization', valuePrefix: 'Bearer ' },
   twitter: { headerName: 'Authorization', valuePrefix: 'Bearer ' },
   linkedin: { headerName: 'Authorization', valuePrefix: 'Bearer ' },
   instagram: { headerName: 'Authorization', valuePrefix: 'Bearer ' },
