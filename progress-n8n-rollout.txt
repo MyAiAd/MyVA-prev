@@ -1,0 +1,78 @@
+===========================================
+N8N MULTI-TENANT ROLLOUT - PROGRESS TRACKER
+===========================================
+Project: MyVA n8n Multi-Tenant Rollout
+Branch: cursor/n8n-readiness-evaluation-8e01
+Started: 2026-02-19
+
+Frozen checklist (DO NOT EDIT):
+- docs/N8N_MULTI_TENANT_ROLLOUT_CHECKLIST.md
+
+Companion PRD:
+- docs/PRD_N8N_MULTI_TENANT_ROLLOUT.md
+
+Status legend:
+- PENDING
+- IN_PROGRESS
+- PASSED
+- FAILED
+- BLOCKED
+
+===========================================
+STORY STATUS BOARD
+===========================================
+N8N-US-001 | PASSED      | Checklist/PRD/tracker created
+N8N-US-002 | PENDING     | Environment contract
+N8N-US-003 | PENDING     | Quality gate tooling
+N8N-US-004 | PENDING     | Runtime topology lock
+N8N-US-005 | PENDING     | Deploy preflight checks
+N8N-US-006 | PENDING     | CI gate for n8n
+N8N-US-007 | PENDING     | n8n compose hardening
+N8N-US-008 | PENDING     | Deploy lifecycle integration
+N8N-US-009 | PENDING     | MCP auth path verification
+N8N-US-010 | PENDING     | Workflow import/publish automation
+N8N-US-011 | PENDING     | Backup/restore and retention
+N8N-US-012 | PENDING     | Harden vault get-credential
+N8N-US-013 | PENDING     | Harden vault set-credential
+N8N-US-014 | PENDING     | Internal access controls/token policy
+N8N-US-015 | PENDING     | Credential audit trail
+N8N-US-016 | PENDING     | Google OAuth + n8n provisioning
+N8N-US-017 | PENDING     | HubSpot OAuth + n8n provisioning
+N8N-US-018 | PENDING     | OpenAI key + n8n provisioning
+N8N-US-019 | PENDING     | HeyGen/Tavily/RentCast key flows
+N8N-US-020 | PENDING     | Social OAuth hardening
+N8N-US-021 | PENDING     | Connections UI reliability pass
+N8N-US-022 | PENDING     | Expand n8n credential helper coverage
+N8N-US-023 | PENDING     | Refactor Email workflow
+N8N-US-024 | PENDING     | Refactor Calendar workflow
+N8N-US-025 | PENDING     | Refactor Contact workflow
+N8N-US-026 | PENDING     | Refactor Content Creator workflow
+N8N-US-027 | PENDING     | Refactor Image workflows
+N8N-US-028 | PENDING     | Refactor Blog/LinkedIn workflows
+N8N-US-029 | PENDING     | Refactor Post/Video/Doc workflows
+N8N-US-030 | PENDING     | Publish MCP set + retire orchestrator
+N8N-US-031 | PENDING     | Activate live ZeroClaw routing prompt
+N8N-US-032 | PENDING     | MCP resilience and fallback
+N8N-US-033 | PENDING     | Proactive event chain completion
+N8N-US-034 | PENDING     | Usage logging + rate limiting integration
+N8N-US-035 | PENDING     | Structured error contract end-to-end
+N8N-US-036 | PENDING     | Production rollout + rollback drill
+
+===========================================
+CODEBASE PATTERNS (N8N ROLLOUT)
+===========================================
+1) ZeroClaw MCP injection currently happens in app/api/agent/chat/route.ts.
+2) Internal Vault routes already exist under app/api/internal/vault/* and use INTERNAL_SERVICE_TOKEN.
+3) Workflow JSON assets under /workflows currently contain hardcoded personal credentials in multiple files.
+4) Several workflow files still include Telegram nodes and personal account references.
+5) progress.txt in this repository is very large; n8n rollout status is tracked separately in this file.
+
+===========================================
+ITERATION LOG
+===========================================
+[2026-02-19] N8N-US-001 (PASSED)
+- Created immutable checklist at docs/N8N_MULTI_TENANT_ROLLOUT_CHECKLIST.md
+- Created companion PRD at docs/PRD_N8N_MULTI_TENANT_ROLLOUT.md
+- Created this dedicated progress tracker for mutable status updates
+- Next story: N8N-US-002 after open-question resolution from stakeholder
+---

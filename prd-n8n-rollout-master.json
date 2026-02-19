@@ -1,0 +1,477 @@
+{
+  "project": "MyVA n8n Multi-Tenant Rollout",
+  "branchName": "cursor/n8n-readiness-evaluation-8e01",
+  "description": "Production rollout of n8n as the multi-tenant automation layer for ZeroClaw on Hetzner, with strict credential isolation, MCP integration, proactive triggers, and operational hardening.",
+  "checklistFile": "docs/N8N_MULTI_TENANT_ROLLOUT_CHECKLIST.md",
+  "progressFile": "progress-n8n-rollout.txt",
+  "userStories": [
+    {
+      "id": "N8N-US-001",
+      "title": "Freeze rollout artifacts and tracking model",
+      "description": "Create immutable checklist and mutable tracker with PRD linkage.",
+      "acceptanceCriteria": [
+        "Checklist exists and is marked immutable",
+        "Progress tracker exists and references checklist",
+        "PRD exists and references checklist/tracker"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": "Completed 2026-02-19"
+    },
+    {
+      "id": "N8N-US-002",
+      "title": "Define environment contract",
+      "description": "Provide a complete env template and required/optional variable contract for n8n rollout.",
+      "acceptanceCriteria": [
+        "Env template file added/updated with n8n+ZeroClaw vars",
+        "Required vs optional vars documented",
+        "Missing required vars are detectable pre-runtime"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-003",
+      "title": "Restore quality gate tooling",
+      "description": "Ensure local/CI typecheck tooling is present and working.",
+      "acceptanceCriteria": [
+        "TypeScript tooling available in repo",
+        "npm run typecheck executes successfully",
+        "Typecheck is part of standard gate"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-004",
+      "title": "Lock runtime topology",
+      "description": "Finalize and implement runtime network topology for Next.js <-> n8n communication.",
+      "acceptanceCriteria": [
+        "Topology documented and implemented",
+        "N8N_INTERNAL_URL contract is unambiguous",
+        "Health probe from Next.js runtime reaches n8n"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-005",
+      "title": "Deployment preflight checks",
+      "description": "Fail-fast deploy validation for required env and service assumptions.",
+      "acceptanceCriteria": [
+        "deploy.sh validates required env vars",
+        "Clear failure messaging for missing prerequisites",
+        "Preflight can be run independently"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-006",
+      "title": "CI gate for n8n changes",
+      "description": "Add CI checks ensuring n8n integration changes cannot regress silently.",
+      "acceptanceCriteria": [
+        "Typecheck required in CI",
+        "n8n-related lint/tests wired in CI path",
+        "Intentional regression fails CI"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-007",
+      "title": "Harden n8n compose service",
+      "description": "Finalize n8n service config for production-safe operation.",
+      "acceptanceCriteria": [
+        "Postgres backend + persistent storage configured",
+        "Internal-only exposure and healthcheck in place",
+        "Resource limits and retention settings validated"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-008",
+      "title": "Integrate n8n into deploy lifecycle",
+      "description": "Ensure n8n is built/restarted/checked in deploy flow.",
+      "acceptanceCriteria": [
+        "deploy.sh handles n8n build/restart",
+        "Deploy health checks include n8n",
+        "Successful deploy confirms n8n healthy"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-009",
+      "title": "Enable MCP auth path",
+      "description": "Validate and secure MCP connection between ZeroClaw and n8n.",
+      "acceptanceCriteria": [
+        "MCP token flow configured end-to-end",
+        "Authenticated MCP endpoint responds",
+        "ZeroClaw can discover n8n MCP server"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-010",
+      "title": "Automate workflow import/publish/MCP toggles",
+      "description": "Script workflow lifecycle actions to avoid manual drift.",
+      "acceptanceCriteria": [
+        "Workflow import script is idempotent",
+        "Publish/MCP enable script applies descriptions",
+        "Re-runs do not create broken duplicates"
+      ],
+      "priority": 10,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-011",
+      "title": "Backup/restore and retention controls",
+      "description": "Define and test recoverability for n8n state/workflows.",
+      "acceptanceCriteria": [
+        "Backup and restore procedure documented",
+        "Retention policy configured",
+        "Restore drill succeeds for known workflow"
+      ],
+      "priority": 11,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-012",
+      "title": "Harden get-credential endpoint",
+      "description": "Strengthen internal credential retrieval endpoint for safety and abuse resistance.",
+      "acceptanceCriteria": [
+        "Strict validation and enum checks implemented",
+        "Rate limiting added",
+        "No secret value leakage in logs/errors"
+      ],
+      "priority": 12,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-013",
+      "title": "Harden set-credential endpoint",
+      "description": "Strengthen internal credential write endpoint for safety and abuse resistance.",
+      "acceptanceCriteria": [
+        "Strict validation and bounded payload size",
+        "Rate limiting added",
+        "No secret value leakage in logs/errors"
+      ],
+      "priority": 13,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-014",
+      "title": "Internal access controls and token policy",
+      "description": "Improve access policy for internal endpoints and define rotation operations.",
+      "acceptanceCriteria": [
+        "Internal route access is restricted beyond best-effort token check",
+        "Rotation policy and runbook documented",
+        "Unauthorized calls are rejected consistently"
+      ],
+      "priority": 14,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-015",
+      "title": "Credential operation audit trail",
+      "description": "Record secure metadata for secret reads/writes with traceability.",
+      "acceptanceCriteria": [
+        "Audit entries created for read/write operations",
+        "Correlation IDs included",
+        "No plaintext secret values recorded"
+      ],
+      "priority": 15,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-016",
+      "title": "Google OAuth + n8n provisioning",
+      "description": "Complete Google connect/disconnect with Vault and n8n credential synchronization.",
+      "acceptanceCriteria": [
+        "Connect creates Vault + n8n Google credentials",
+        "Disconnect revokes and removes credentials",
+        "Connection state reflected in UI and DB"
+      ],
+      "priority": 16,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-017",
+      "title": "HubSpot OAuth + n8n provisioning",
+      "description": "Complete HubSpot connect/disconnect with Vault and n8n credential synchronization.",
+      "acceptanceCriteria": [
+        "Connect creates Vault + n8n HubSpot credential",
+        "Disconnect removes credential cleanly",
+        "UI status reflects real connection state"
+      ],
+      "priority": 17,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-018",
+      "title": "OpenAI key flow + n8n provisioning",
+      "description": "Validate/store/remove OpenAI key and provision n8n credential.",
+      "acceptanceCriteria": [
+        "OpenAI key validation endpoint passes",
+        "Vault and n8n credential upsert/delete implemented",
+        "UI connect/disconnect behavior verified"
+      ],
+      "priority": 18,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-019",
+      "title": "HeyGen/Tavily/RentCast key flows",
+      "description": "Normalize key-based provider flows and credential strategy for all required services.",
+      "acceptanceCriteria": [
+        "All three services support connect/disconnect",
+        "Provider schema supports all service IDs",
+        "n8n credential/header auth strategy documented and applied"
+      ],
+      "priority": 19,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-020",
+      "title": "Social OAuth hardening",
+      "description": "Harden social OAuth callbacks and protocol correctness.",
+      "acceptanceCriteria": [
+        "Twitter PKCE properly implemented",
+        "State validation enforced in all callbacks",
+        "Invalid callback state is rejected"
+      ],
+      "priority": 20,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-021",
+      "title": "Connections UI reliability pass",
+      "description": "Ensure the settings connections UX correctly reflects backend state transitions.",
+      "acceptanceCriteria": [
+        "Each card maps to functioning API endpoints",
+        "Status refresh is accurate after connect/disconnect",
+        "Browser verification documented"
+      ],
+      "priority": 21,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-022",
+      "title": "Expand credential helper coverage",
+      "description": "Support all credential types required by active workflows.",
+      "acceptanceCriteria": [
+        "Helper supports every active workflow credential type",
+        "Upsert/delete/list behavior is consistent",
+        "Error handling and retries are deterministic"
+      ],
+      "priority": 22,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-023",
+      "title": "Refactor __Email_Agent for multi-tenancy",
+      "description": "Remove hardcoded assumptions and make workflow tenant-scoped.",
+      "acceptanceCriteria": [
+        "No personal signoff/hardcoded credential dependence",
+        "Tenant-scoped execution via user context",
+        "All key email actions pass in tenant test"
+      ],
+      "priority": 23,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-024",
+      "title": "Refactor __Calendar_Agent for multi-tenancy",
+      "description": "Remove hardcoded calendar references and use tenant-scoped credentials.",
+      "acceptanceCriteria": [
+        "Hardcoded personal calendar identifiers removed",
+        "CRUD operations work for connected tenant",
+        "Not-connected path returns structured error"
+      ],
+      "priority": 24,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-025",
+      "title": "Refactor __Contact_Agent for multi-tenancy",
+      "description": "Ensure HubSpot operations are tenant-scoped and deterministic.",
+      "acceptanceCriteria": [
+        "HubSpot operations use tenant credential context",
+        "Successful contact retrieval for connected tenant",
+        "Structured error for unconnected tenant"
+      ],
+      "priority": 25,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-026",
+      "title": "Refactor __Content_Creator_Agent for multi-tenancy",
+      "description": "Ensure content generation uses tenant-provided keys and no personal credentials.",
+      "acceptanceCriteria": [
+        "LLM/search key usage is tenant-scoped",
+        "Workflow returns expected content payload",
+        "No hardcoded personal credentials remain"
+      ],
+      "priority": 26,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-027",
+      "title": "Refactor image workflows for multi-tenancy",
+      "description": "Make image create/edit/search workflows tenant-safe and channel-agnostic.",
+      "acceptanceCriteria": [
+        "Telegram node dependencies removed from active flow",
+        "Tenant credentials used for image and storage operations",
+        "Workflow returns result payload to caller"
+      ],
+      "priority": 27,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-028",
+      "title": "Refactor blog/LinkedIn pipeline workflows",
+      "description": "Make long-form social pipelines tenant-safe with return-to-agent behavior.",
+      "acceptanceCriteria": [
+        "No personal Telegram delivery dependency in active path",
+        "Tenant keys/tokens used for all external calls",
+        "Pipeline returns structured content+asset payload"
+      ],
+      "priority": 28,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-029",
+      "title": "Refactor post/video/doc workflows",
+      "description": "Complete multi-tenant conversion of remaining active workflows.",
+      "acceptanceCriteria": [
+        "No hardcoded personal account IDs or credentials remain",
+        "Tenant-scoped platform routing and auth works",
+        "At least one positive path test per workflow passes"
+      ],
+      "priority": 29,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-030",
+      "title": "Publish MCP toolset and retire orchestrator",
+      "description": "Disable legacy orchestrator and expose curated toolset to ZeroClaw.",
+      "acceptanceCriteria": [
+        "MyAi_Personal_Assistant is inactive and not MCP-published",
+        "Target workflows are published and MCP-enabled",
+        "Tool descriptions are accurate and discoverable"
+      ],
+      "priority": 30,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-031",
+      "title": "Activate live ZeroClaw routing prompt",
+      "description": "Ensure n8n routing prompt is applied in runtime chat execution path.",
+      "acceptanceCriteria": [
+        "Runtime path injects n8n-aware routing prompt",
+        "Connected services inform tool gating behavior",
+        "Tool-routing chain behavior verified in conversation tests"
+      ],
+      "priority": 31,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-032",
+      "title": "MCP resilience and fallback behavior",
+      "description": "Validate ZeroClaw behavior through n8n restarts and MCP interruptions.",
+      "acceptanceCriteria": [
+        "Reconnection behavior validated after n8n restart",
+        "Graceful user-facing fallback when MCP unavailable",
+        "No stale/broken MCP config persistence issues"
+      ],
+      "priority": 32,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-033",
+      "title": "Complete proactive event chain",
+      "description": "Finish and harden proactive Gmail/Calendar event flow into agent behavior.",
+      "acceptanceCriteria": [
+        "Push setup invoked and stored on service connect",
+        "Event dedupe uses durable storage",
+        "End-to-end event -> agent action test passes"
+      ],
+      "priority": 33,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-034",
+      "title": "Usage logging + rate limiting integration",
+      "description": "Integrate runtime logging and enforcement for per-tenant usage controls.",
+      "acceptanceCriteria": [
+        "n8n usage events are written with tenant/workflow/status",
+        "Per-category limits are enforced in execution flow",
+        "Rate-limit responses include reset context"
+      ],
+      "priority": 34,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-035",
+      "title": "Structured error contract end-to-end",
+      "description": "Standardize error payloads and agent-side remediation messaging.",
+      "acceptanceCriteria": [
+        "Workflow/API errors use common contract schema",
+        "Sensitive internals are not leaked",
+        "Agent maps errors to actionable guidance"
+      ],
+      "priority": 35,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-US-036",
+      "title": "Production rollout + rollback drill",
+      "description": "Execute final Hetzner launch validation and rollback rehearsal.",
+      "acceptanceCriteria": [
+        "UAT checklist passes on Hetzner environment",
+        "Rollback runbook tested with timing evidence",
+        "Go-live evidence package captured"
+      ],
+      "priority": 36,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}
