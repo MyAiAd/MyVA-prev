@@ -43,7 +43,7 @@ N8N-US-019 | PASSED      | HeyGen/Tavily/RentCast key flows hardened
 N8N-US-020 | PASSED      | Social OAuth state and callback hardening
 N8N-US-021 | PASSED      | Connections UI reliability and feedback hardened
 N8N-US-022 | PASSED      | Credential helper coverage expanded
-N8N-US-023 | PENDING     | Refactor Email workflow
+N8N-US-023 | PASSED      | Email workflow multi-tenant refactor (phase 1)
 N8N-US-024 | PENDING     | Refactor Calendar workflow
 N8N-US-025 | PENDING     | Refactor Contact workflow
 N8N-US-026 | PENDING     | Refactor Content Creator workflow
@@ -449,4 +449,19 @@ ITERATION LOG
 - Validation evidence:
   - `npm run typecheck` -> passes
 - Next story: N8N-US-023
+---
+[2026-02-19] N8N-US-023 (PASSED)
+- Refactored `workflows/__Email_Agent.json` to remove personal/static assumptions:
+  - Removed personal signature directive ("Sage") from system prompt
+  - Updated system prompt for explicit multi-tenant behavior and not_connected handling
+  - Replaced hardcoded Gmail credential name (`Gmail account`) with tenant-scoped expression:
+    - `gmailOAuth2_${user_id_prefix}` (or explicit `gmail_credential_name` override)
+  - Replaced hardcoded OpenAI credential (`OpenAi account`) with tenant-scoped expression:
+    - `openAiApi_${user_id_prefix}` (or explicit `openai_credential_name` override)
+  - Updated failure response payload to structured not_connected message
+- Validation evidence:
+  - `python3 -m json.tool workflows/__Email_Agent.json` -> valid JSON
+  - `rg` confirms hardcoded personal credential labels removed
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-024
 ---

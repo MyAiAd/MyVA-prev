@@ -16,8 +16,7 @@
       ],
       "credentials": {
         "openAiApi": {
-          "id": "pnxIicRJv7Gn9OjJ",
-          "name": "OpenAi account"
+          "name": "={{ $json.openai_credential_name || (\"openAiApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -28,7 +27,7 @@
             {
               "id": "7ab380a2-a8d3-421c-ab4e-748ea8fb7904",
               "name": "response",
-              "value": "Unable to perform task. Please try again.",
+              "value": "{\"error\":\"not_connected\",\"message\":\"Email service is not connected for this user. Connect Google Workspace in Settings and retry.\"}",
               "type": "string"
             }
           ]
@@ -72,7 +71,7 @@
         "promptType": "define",
         "text": "={{ $json.query }}",
         "options": {
-          "systemMessage": "=# Overview\nYou are an email management assistant. All emails must be formatted professionally in HTML and signed off as \"Sage.\" \n\n**Email Management Tools**   \n   - Use \"Send Email\" to send emails.  \n   - Use \"Create Draft\" if the user asks for a draft.  \n   - Use \"Get Emails\" to retrieve emails when requested.\n   - Use \"Get Labels\" to retrieve labels.\n   - Use \"Mark Unread\" to mark an email as unread. You must use \"Get Emails\" first so you have the message ID of the email to flag.\n   - Use \"Label Email\" to flag an email. You must use \"Get Emails\" first so you have the message ID of the email to flag. Then you must use \"Get Labels\" so you have the label ID.\n   - Use \"Email Reply\" to reply to an email. You must use \"Get Emails\" first so you have the message ID of the email to reply to.\n\n## Final Notes\n- Here is the current date/time: {{ $now }}"
+          "systemMessage": "=# Overview\nYou are a multi-tenant email management assistant for MyVA users.\n\n## Tenant Safety Rules\n- Execute requests only for the tenant identified by user_id in workflow input.\n- Use tenant-scoped Gmail credentials.\n- If credentials are missing/disconnected, return a clear not_connected error message.\n\n## Email Management Tools\n- Use \"Send Email\" to send emails.\n- Use \"Create Draft\" if the user asks for a draft.\n- Use \"Get Emails\" to retrieve emails when requested.\n- Use \"Get Labels\" to retrieve labels.\n- Use \"Mark Unread\" to mark an email as unread (requires message ID).\n- Use \"Label Email\" to flag an email (requires message ID and label ID).\n- Use \"Email Reply\" to reply to an email (requires message ID).\n\n## Final Notes\n- Format user-facing emails professionally in HTML.\n- Current date/time: {{ $now }}"
         }
       },
       "id": "2aefe4f0-d174-4873-af14-52a4d7525203",
@@ -104,8 +103,7 @@
       "webhookId": "86c8c4b1-13bb-4ebe-acb9-30e1d7082d55",
       "credentials": {
         "gmailOAuth2": {
-          "id": "MFxMT0zJiU8FTxja",
-          "name": "Gmail account"
+          "name": "={{ $json.gmail_credential_name || (\"gmailOAuth2_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -130,8 +128,7 @@
       "webhookId": "af4b3298-9037-44b0-aa12-2acbfbb5e66f",
       "credentials": {
         "gmailOAuth2": {
-          "id": "MFxMT0zJiU8FTxja",
-          "name": "Gmail account"
+          "name": "={{ $json.gmail_credential_name || (\"gmailOAuth2_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -156,8 +153,7 @@
       "webhookId": "17016bce-d7d7-428a-a56c-f6ea122db8be",
       "credentials": {
         "gmailOAuth2": {
-          "id": "MFxMT0zJiU8FTxja",
-          "name": "Gmail account"
+          "name": "={{ $json.gmail_credential_name || (\"gmailOAuth2_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -181,8 +177,7 @@
       "webhookId": "114785e6-a859-432b-81b4-c490c1c35b1c",
       "credentials": {
         "gmailOAuth2": {
-          "id": "MFxMT0zJiU8FTxja",
-          "name": "Gmail account"
+          "name": "={{ $json.gmail_credential_name || (\"gmailOAuth2_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -202,8 +197,7 @@
       "webhookId": "9e08b59e-792d-4566-83f1-9263c9ad86ae",
       "credentials": {
         "gmailOAuth2": {
-          "id": "MFxMT0zJiU8FTxja",
-          "name": "Gmail account"
+          "name": "={{ $json.gmail_credential_name || (\"gmailOAuth2_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -224,8 +218,7 @@
       "webhookId": "0e951529-2e6d-40bf-ac40-fc0947e242e2",
       "credentials": {
         "gmailOAuth2": {
-          "id": "MFxMT0zJiU8FTxja",
-          "name": "Gmail account"
+          "name": "={{ $json.gmail_credential_name || (\"gmailOAuth2_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -245,8 +238,7 @@
       "webhookId": "a35af9d8-f67d-4ff9-803f-59ec6356e795",
       "credentials": {
         "gmailOAuth2": {
-          "id": "MFxMT0zJiU8FTxja",
-          "name": "Gmail account"
+          "name": "={{ $json.gmail_credential_name || (\"gmailOAuth2_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },

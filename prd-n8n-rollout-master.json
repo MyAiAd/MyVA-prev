@@ -301,8 +301,8 @@
         "All key email actions pass in tenant test"
       ],
       "priority": 23,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: removed personal assumptions and switched email workflow credentials to tenant-scoped expressions."
     },
     {
       "id": "N8N-US-024",
