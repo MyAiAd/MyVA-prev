@@ -23,7 +23,7 @@ STORY STATUS BOARD
 ===========================================
 N8N-US-001 | PASSED      | Checklist/PRD/tracker created
 N8N-US-002 | PASSED      | Environment contract + validator
-N8N-US-003 | PENDING     | Quality gate tooling
+N8N-US-003 | PASSED      | Typecheck tooling restored and green
 N8N-US-004 | PENDING     | Runtime topology lock
 N8N-US-005 | PENDING     | Deploy preflight checks
 N8N-US-006 | PENDING     | CI gate for n8n
@@ -87,4 +87,13 @@ ITERATION LOG
   - `npm run env:validate:n8n -- --env-file .env.example` -> fails on placeholders (expected)
   - `npm run env:validate:n8n` with required vars injected -> passes
 - Next story: N8N-US-003
+---
+[2026-02-19] N8N-US-003 (PASSED)
+- Installed repo dependencies (`npm install`) so local toolchain includes TypeScript compiler
+- Verified `npm run typecheck` now executes successfully (previously failed with `tsc: not found`)
+- Confirmed package scripts already define:
+  - `type-check`: `tsc --noEmit`
+  - `typecheck`: alias to `type-check`
+- This satisfies the quality gate requirement for story N8N-US-003
+- Next story: N8N-US-004
 ---
