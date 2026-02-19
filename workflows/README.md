@@ -46,10 +46,10 @@ The sync script is idempotent:
 | `__Create-doc.json` | Document creation: create formatted Google Docs from content | Google |
 | `__ReVa-rentcast.json` | Rental market data: US rent estimates, comparable rentals, and market trends via RentCast | RentCast + OpenAI |
 | `__Apex27-estate.json` | UK property data: answer questions about Apex27 property listings and details | OpenAI |
-| `__Street-estate (5).json` | UK lettings data: answer questions about Street.co.uk rental offers and listings | OpenAI |
+| `__Street-estate.json` | UK lettings data: answer questions about Street.co.uk rental offers and listings | OpenAI |
 | `MyAi_Personal_Assistant (3).json` | INACTIVE — retired. ZeroClaw is now the orchestrator. | — |
 
-> **Note:** `__Street-estate (5).json` is the canonical Street workflow export in this repository.
+> **Note:** `__Street-estate.json` is the canonical Street workflow export in this repository.
 
 ## Multi-Tenant Credential Pattern
 

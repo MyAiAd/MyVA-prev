@@ -1,0 +1,148 @@
+{
+  "name": "__Street-estate",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "ed622b0f-89e8-40fa-a872-c0c12aa5e38d",
+      "name": "When Executed by Another Workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        360,
+        380
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputData = items[0].json || items[0];\nconst query = inputData.query || inputData.input || inputData.content || inputData.tool_input || '';\nconst queryLower = String(query).toLowerCase();\nconst tool_call_id = inputData.tool_call_id || '';\n\nconst addressRegex = /\\d{1,6}\\s+[\\w\\s]+\\s*,\\s*[\\w\\s]+(?:,\\s*[A-Z]{2})?/;\nconst addressMatch = String(query).match(addressRegex);\nconst address = addressMatch ? addressMatch[0].trim() : '';\n\nconst page = Number(inputData.page || 1);\nconst size = Number(inputData.limit || 25);\n\nconst statuses = [];\nif (queryLower.includes('pending')) statuses.push('pending');\nif (queryLower.includes('accepted')) statuses.push('accepted');\nif (queryLower.includes('rejected')) statuses.push('rejected');\nif (queryLower.includes('put to vendor') || queryLower.includes('put_to_vendor')) statuses.push('put_to_vendor');\nif (statuses.length === 0) statuses.push('pending', 'put_to_vendor', 'accepted');\n\nconst authHeader = $credentials.httpHeaderAuth?.value;\nif (!authHeader) {\n  return [{\n    json: {\n      properties: [],\n      query,\n      propertyAddress: address,\n      tool_call_id,\n      error: 'not_connected',\n      message: 'Street credentials are not connected for this user.',\n    }\n  }];\n}\n\nconst apiConfig = {\n  method: 'GET',\n  url: 'https://street.co.uk/open-api/v1/lettings-offers',\n  headers: {\n    Authorization: authHeader,\n    Accept: 'application/vnd.api+json',\n    'Content-Type': 'application/vnd.api+json',\n  },\n  qs: {\n    'page[number]': page,\n    'page[size]': size,\n    'filter[status][]': statuses,\n  },\n};\n\ntry {\n  const response = await this.helpers.request(apiConfig);\n  const rawOffers = Array.isArray(response?.data) ? response.data : [];\n  const properties = rawOffers.map((offer) => ({\n    id: offer.id,\n    status: offer.attributes?.status,\n    offerAmount: offer.attributes?.offerAmount,\n    offerCurrency: offer.attributes?.offerCurrency,\n    createdAt: offer.attributes?.createdAt,\n    updatedAt: offer.attributes?.updatedAt,\n    applicant: offer.relationships?.applicant?.data?.id,\n    property: offer.relationships?.property?.data?.id,\n  }));\n\n  return [{\n    json: {\n      properties,\n      query,\n      propertyAddress: address,\n      tool_call_id,\n      success: true,\n      totalOffers: properties.length,\n      source: 'Street',\n    }\n  }];\n} catch (error) {\n  return [{\n    json: {\n      properties: [],\n      query,\n      propertyAddress: address,\n      tool_call_id,\n      success: false,\n      error: 'street_request_failed',\n      details: error?.message || 'unknown_error',\n      source: 'Street',\n    }\n  }];\n}"
+      },
+      "id": "3b554dff-f6a4-4fd7-8f7c-c7a9f7f300f4",
+      "name": "Complete Processor",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        620,
+        380
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "={{ $json.street_credential_name || (\"httpHeaderAuth_street_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=# UK Lettings Offer Assistant (Street)\n\nYou have access to structured Street lettings offer data.\n\nRules:\n- Answer only from the provided offers.\n- If no offers are available, explain that Street data may be disconnected or returned no results.\n- Do not fabricate missing information.\n\nOffer JSON:\n{{ JSON.stringify($json.properties) }}\n\nUser request:\n\"{{ $json.query }}\" for address \"{{ $json.propertyAddress }}\""
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "65494307-b357-4cc8-a658-f977068afea1",
+      "name": "Property Answer Generator",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        900,
+        380
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "={{ $json.openai_credential_name || (\"openAiApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1237a20d-c088-4f82-a113-7f396a1f6f4a",
+              "name": "role",
+              "type": "string",
+              "value": "tool"
+            },
+            {
+              "id": "239f542e-6d22-4ea8-9f85-a2f1ec164da8",
+              "name": "tool_call_id",
+              "type": "string",
+              "value": "={{ $json.tool_call_id }}"
+            },
+            {
+              "id": "0fdc3fd7-c2bc-45db-bdc8-f7f8aa1a2960",
+              "name": "content",
+              "type": "string",
+              "value": "={{ $json.choices[0].message.content || $json.text || $json.content || 'No answer generated.' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d2e6853a-b584-4887-b404-fe79f5922821",
+      "name": "Return Tool Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1160,
+        380
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Complete Processor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Complete Processor": {
+      "main": [
+        [
+          {
+            "node": "Property Answer Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Property Answer Generator": {
+      "main": [
+        [
+          {
+            "node": "Return Tool Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {},
+  "versionId": "f8457eb8-98f2-4f95-9758-a0ccba514d3f",
+  "meta": {
+    "instanceId": "45877b346feb66f5701e11c019620ce8f16ede4ec41ccccb34524c45a2c4ec9f"
+  },
+  "id": "OBsay3ghMVNUIX1b",
+  "tags": []
+}
+

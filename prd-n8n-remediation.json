@@ -55,8 +55,8 @@
         "Static credential audit script passes"
       ],
       "priority": 4,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: refactored ReVa/Apex27/Street workflows to tenant-scoped credentials; static credential audit now passes."
     },
     {
       "id": "N8N-REM-US-005",

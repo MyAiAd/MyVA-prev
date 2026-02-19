@@ -69,4 +69,22 @@ ITERATION LOG
   - Property providers can follow the same hardened API-key lifecycle used by RentCast/Tavily/HeyGen.
   - Provider constraint migrations must be kept in sync with frontend/API provider additions to avoid runtime DB errors.
 ---
+[2026-02-19] N8N-REM-US-004 (PASSED)
+- Refactored curated property workflows to tenant-scoped credential expressions only:
+  - `workflows/__ReVa-rentcast.json`
+  - `workflows/__Apex27-estate.json`
+  - `workflows/__Street-estate.json` (canonicalized filename from suffixed export)
+- Removed residual static credential names (`OpenAi account`, `RentCast`) from property workflows.
+- Replaced fragile API access in Apex/Street code nodes with explicit dynamic `httpHeaderAuth` credential bindings:
+  - Apex27: `httpHeaderAuth_apex27_<userPrefix>`
+  - Street: `httpHeaderAuth_street_<userPrefix>`
+- Updated workflow documentation to point to canonical Street workflow file.
+- Evidence:
+  - Curated workflow static credential audit -> passed
+  - Code-node credential-binding audit -> passed
+  - `npm run typecheck` -> passed
+- Learnings:
+  - Static credential audits should be rerun after every workflow import/refactor to prevent regressions.
+  - Canonical workflow filenames reduce confusion and accidental drift during idempotent sync runs.
+---
 

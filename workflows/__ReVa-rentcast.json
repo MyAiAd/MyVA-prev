@@ -28,8 +28,7 @@
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "KXP1UEhW7hqFQk4o",
-          "name": "RentCast"
+          "name": "={{ $json.rentcast_credential_name || (\"httpHeaderAuth_rentcast_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -96,8 +95,7 @@
       ],
       "credentials": {
         "openAiApi": {
-          "id": "pnxIicRJv7Gn9OjJ",
-          "name": "OpenAi account"
+          "name": "={{ $json.openai_credential_name || (\"openAiApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
