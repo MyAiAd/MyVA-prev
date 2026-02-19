@@ -52,7 +52,7 @@ N8N-US-028 | PASSED      | Blog/LinkedIn workflow tenant credential refactor
 N8N-US-029 | PASSED      | Refactor Post/Video/Doc workflows
 N8N-US-030 | PASSED      | Publish MCP set + retire orchestrator
 N8N-US-031 | PASSED      | Activate live ZeroClaw routing prompt
-N8N-US-032 | PENDING     | MCP resilience and fallback
+N8N-US-032 | PASSED      | MCP resilience and fallback
 N8N-US-033 | PENDING     | Proactive event chain completion
 N8N-US-034 | PENDING     | Usage logging + rate limiting integration
 N8N-US-035 | PENDING     | Structured error contract end-to-end
@@ -610,4 +610,22 @@ ITERATION LOG
 - Note:
   - End-to-end tool-selection behavior should be observed in live ZeroClaw conversation traces in deploy/UAT environment; the runtime injection and trace hooks are now in place.
 - Next story: N8N-US-032
+---
+[2026-02-19] N8N-US-032 (PASSED)
+- Added MCP preflight resilience in live chat env builder (`app/api/agent/chat/route.ts`):
+  - Introduced `probeN8nMcpAvailability(...)` to test n8n MCP endpoint reachability/auth path before env injection
+  - If probe fails, chat path skips MCP injection and continues in degraded non-tool mode (instead of hard failing)
+- Added runtime MCP interruption fallback:
+  - Introduced `sendWithMcpResilience(...)` wrapper that retries ZeroClaw message execution without `ZEROCLAW_MCP_SERVERS` when MCP connectivity errors are detected
+  - Covers transient n8n restarts/interruptions during active chat sessions
+- Added controlled outage error path:
+  - If all attempts fail due MCP transport/connectivity, API now returns `503` with deterministic `n8n_tools_temporarily_unavailable` error payload
+- Added execution metadata for observability:
+  - Response now includes `mcpDegraded` and `mcpDegradedReason` flags
+- Validation evidence:
+  - `rg` confirms new MCP resilience helpers and fallback retry path in live chat route
+  - `npm run typecheck` -> passes
+- Note:
+  - Full restart drill (`n8n` stop/start during active session) should be run in deploy/UAT environment; runtime fallback hooks are now in place for recovery behavior.
+- Next story: N8N-US-033
 ---

@@ -54,6 +54,55 @@ function resolveCustomRoutingPrompt(rawMyvaSettings: unknown): string | undefine
   return undefined;
 }
 
+function isMcpConnectivityError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '');
+  const lowered = message.toLowerCase();
+  return (
+    lowered.includes('mcp') ||
+    lowered.includes('sse') ||
+    lowered.includes('econnrefused') ||
+    lowered.includes('enotfound') ||
+    lowered.includes('connection refused') ||
+    lowered.includes('failed to fetch') ||
+    lowered.includes('timed out') ||
+    lowered.includes('timeout')
+  );
+}
+
+async function probeN8nMcpAvailability(mcpConfigJson: string): Promise<{ reachable: boolean; reason?: string }> {
+  try {
+    const parsed = JSON.parse(mcpConfigJson) as {
+      servers?: {
+        n8n?: {
+          url?: string;
+          headers?: Record<string, string>;
+        };
+      };
+    };
+    const n8nServer = parsed.servers?.n8n;
+    const url = n8nServer?.url;
+    if (!url) {
+      return { reachable: false, reason: 'missing_n8n_mcp_url' };
+    }
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: n8nServer.headers ?? {},
+      signal: AbortSignal.timeout(3000),
+    });
+
+    // 400/405 are acceptable here because we only need endpoint reachability/auth path validity.
+    if ([200, 204, 400, 405].includes(response.status)) {
+      return { reachable: true };
+    }
+
+    return { reachable: false, reason: `http_${response.status}` };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : 'unknown_mcp_probe_error';
+    return { reachable: false, reason };
+  }
+}
+
 // ---------------------------------------------------------------------------
 // ZeroClaw env builder
 // ---------------------------------------------------------------------------
@@ -73,6 +122,8 @@ async function buildZeroClawEnv(
       provider: string;
       model: string;
       temperature: number;
+      n8nMcpEnabled: boolean;
+      n8nMcpReason?: string;
     }
 > {
   const myva = coerceMyVASettings(rawSettings);
@@ -147,10 +198,22 @@ async function buildZeroClawEnv(
   }
 
   // Inject n8n MCP config if user has connected services (US-006)
+  let n8nMcpEnabled = false;
+  let n8nMcpReason: string | undefined;
   const n8nMcpConfig = getZeroClawClient().buildN8nMcpConfig(connectedServices);
   if (n8nMcpConfig) {
-    const parsedN8n = JSON.parse(n8nMcpConfig) as { servers: Record<string, unknown> };
-    Object.assign(resolvedMcpServers, parsedN8n.servers);
+    const probe = await probeN8nMcpAvailability(n8nMcpConfig);
+    if (probe.reachable) {
+      const parsedN8n = JSON.parse(n8nMcpConfig) as { servers: Record<string, unknown> };
+      Object.assign(resolvedMcpServers, parsedN8n.servers);
+      n8nMcpEnabled = true;
+    } else {
+      n8nMcpReason = probe.reason ?? 'mcp_unreachable';
+      console.warn('[Agent Chat] Skipping n8n MCP injection due to probe failure', {
+        userId: userId.slice(0, 8),
+        reason: n8nMcpReason,
+      });
+    }
   }
 
   if (Object.keys(resolvedMcpServers).length > 0) {
@@ -166,6 +229,8 @@ async function buildZeroClawEnv(
     provider,
     model,
     temperature,
+    n8nMcpEnabled,
+    n8nMcpReason,
   };
 }
 
@@ -416,6 +481,8 @@ export async function POST(request: NextRequest) {
     let modelUsed: { provider: string; model: string; tier: string } | undefined;
     let modelSwitched = false;
     let switchReason: string | undefined;
+    let mcpDegraded = false;
+    let mcpDegradedReason: string | undefined;
 
     if (AGENT_BACKEND !== 'picoclaw') {
       const zeroEnvResult = await buildZeroClawEnv(supabase, user.id, profile?.settings?.myva, connectedServices);
@@ -423,13 +490,17 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: zeroEnvResult.error }, { status: 400 });
       }
 
-      const { providerOrder, env, apiKey, provider, model, temperature, myva } = zeroEnvResult;
+      const { providerOrder, env, apiKey, provider, model, temperature, myva, n8nMcpEnabled, n8nMcpReason } = zeroEnvResult;
       const zeroClient = getZeroClawClient() as ZeroClawClient;
       const routingPrompt = zeroClient.buildSystemPrompt({
         connectedServices,
         userName: user.user_metadata?.full_name || user.user_metadata?.name,
         customPrompt: resolveCustomRoutingPrompt(profile?.settings?.myva),
       });
+      if (!n8nMcpEnabled && n8nMcpReason) {
+        mcpDegraded = true;
+        mcpDegradedReason = `preflight:${n8nMcpReason}`;
+      }
 
       // -----------------------------------------------------------------------
       // Model Router: Detect model-switch intent in message
@@ -573,18 +644,42 @@ export async function POST(request: NextRequest) {
         ZEROCLAW_MODEL: effectiveModel,
       };
 
+      const sendWithMcpResilience = async (attemptEnvVars: Record<string, string>) => {
+        try {
+          return await zeroClient.sendMessage(
+            sessionKey,
+            messageToSend,
+            zeroMessageContext,
+            attemptEnvVars
+          );
+        } catch (error) {
+          if (attemptEnvVars.ZEROCLAW_MCP_SERVERS && isMcpConnectivityError(error)) {
+            const degradedEnv = { ...attemptEnvVars };
+            delete degradedEnv.ZEROCLAW_MCP_SERVERS;
+            mcpDegraded = true;
+            mcpDegradedReason = error instanceof Error ? `runtime:${error.message}` : 'runtime:mcp_unavailable';
+            console.warn('[Agent Chat] n8n MCP unavailable, retrying without MCP', {
+              sessionId,
+              provider: attemptEnvVars.PROVIDER,
+            });
+            return await zeroClient.sendMessage(
+              sessionKey,
+              messageToSend,
+              zeroMessageContext,
+              degradedEnv
+            );
+          }
+          throw error;
+        }
+      };
+
       try {
         console.info('[Agent Chat] ZeroClaw routing prompt injected', {
           sessionId,
           connectedServicesCount: connectedServices.length,
           connectedServices,
         });
-        response = await zeroClient.sendMessage(
-          sessionKey,
-          messageToSend,
-          zeroMessageContext,
-          attemptEnv
-        );
+        response = await sendWithMcpResilience(attemptEnv);
 
         // Prepend notification if model was switched
         if (modelSwitched && routeResult.notification && response) {
@@ -614,12 +709,7 @@ export async function POST(request: NextRequest) {
               restrictToWorkspace: myva.agents.defaults.restrict_to_workspace ?? true,
             });
 
-            response = await zeroClient.sendMessage(
-              sessionKey,
-              messageToSend,
-              zeroMessageContext,
-              fallbackEnv
-            );
+            response = await sendWithMcpResilience(fallbackEnv);
 
             modelUsed = {
               provider: prov.name,
@@ -676,6 +766,17 @@ export async function POST(request: NextRequest) {
     }
 
     if (!response) {
+      if (isMcpConnectivityError(lastError)) {
+        return NextResponse.json(
+          {
+            error: 'n8n_tools_temporarily_unavailable',
+            details: 'Automation tools are temporarily unavailable. Please retry shortly.',
+            backend: AGENT_BACKEND,
+          },
+          { status: 503 }
+        );
+      }
+
       return NextResponse.json(
         {
           error: 'All configured providers failed',
@@ -708,6 +809,8 @@ export async function POST(request: NextRequest) {
       modelUsed,
       modelSwitched,
       switchReason,
+      mcpDegraded,
+      mcpDegradedReason,
     });
   } catch (error) {
     console.error('[Agent Chat] Error:', error);

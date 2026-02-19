@@ -418,8 +418,8 @@
         "No stale/broken MCP config persistence issues"
       ],
       "priority": 32,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: added n8n MCP preflight probing, runtime MCP-failure retry without MCP, and controlled 503 response contract for MCP outages in the live chat path."
     },
     {
       "id": "N8N-US-033",
