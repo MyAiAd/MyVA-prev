@@ -24,7 +24,7 @@ STORY STATUS BOARD
 N8N-US-001 | PASSED      | Checklist/PRD/tracker created
 N8N-US-002 | PASSED      | Environment contract + validator
 N8N-US-003 | PASSED      | Typecheck tooling restored and green
-N8N-US-004 | PENDING     | Runtime topology lock
+N8N-US-004 | PASSED      | Runtime topology contract implemented
 N8N-US-005 | PENDING     | Deploy preflight checks
 N8N-US-006 | PENDING     | CI gate for n8n
 N8N-US-007 | PENDING     | n8n compose hardening
@@ -96,4 +96,23 @@ ITERATION LOG
   - `typecheck`: alias to `type-check`
 - This satisfies the quality gate requirement for story N8N-US-003
 - Next story: N8N-US-004
+---
+[2026-02-19] N8N-US-004 (PASSED)
+- Implemented topology helper: `lib/n8n-runtime.ts`
+  - Canonical mode: `pm2-docker-hybrid` -> default n8n URL `http://127.0.0.1:5678`
+  - Portable mode: `docker-first` -> default n8n URL `http://n8n:5678`
+- Rewired runtime call sites to shared helper:
+  - `lib/n8n-credentials.ts`
+  - `lib/zeroclaw-client.ts`
+  - `app/api/health/route.ts`
+- Updated compose topology for PM2-host reachability without public exposure:
+  - n8n now binds localhost-only host port: `127.0.0.1:${N8N_HOST_PORT:-5678}:5678`
+- Added contract docs and defaults:
+  - `.env.example` includes `N8N_HOST_PORT`
+  - `docs/N8N_ENV_CONTRACT.md` documents topology modes and URL contract
+- Updated workflow utility script defaults to localhost URL for host-side operation
+- Verification evidence:
+  - `npm run typecheck` passes
+  - `rg` confirms no scattered runtime `N8N_INTERNAL_URL ?? http://n8n:5678` fallbacks outside topology helper
+- Next story: N8N-US-005
 ---

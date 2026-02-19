@@ -26,6 +26,7 @@ import { exec } from "child_process";
 import { existsSync, mkdirSync, writeFileSync } from "fs";
 import { promisify } from "util";
 import { join } from "path";
+import { getN8nInternalUrl } from "@/lib/n8n-runtime";
 
 const execAsync = promisify(exec);
 
@@ -190,7 +191,7 @@ export class ZeroClawClient {
    */
   buildN8nMcpConfig(connectedServices?: string[]): string | undefined {
     const mcpToken = process.env.N8N_MCP_TOKEN;
-    const n8nUrl = process.env.N8N_INTERNAL_URL ?? "http://n8n:5678";
+    const n8nUrl = getN8nInternalUrl();
 
     if (!mcpToken) {
       return undefined;

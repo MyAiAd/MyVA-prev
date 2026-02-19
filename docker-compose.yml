@@ -156,7 +156,8 @@ services:
   # ─────────────────────────────────────────────
   # n8n Workflow Automation (MCP tool backbone)
   # NOT exposed to public — internal Docker network only
-  # Admin UI accessible via Tailscale tunnel / docker exec
+  # Host-local binding only for PM2-hosted Next.js integration
+  # Admin UI should still be reached via Tailscale/tunnel, not public internet
   # ─────────────────────────────────────────────
   n8n:
     image: n8nio/n8n:latest
@@ -192,6 +193,9 @@ services:
       - N8N_API_KEY=${N8N_API_KEY}
     expose:
       - "5678"
+    ports:
+      # Bind to localhost only: reachable from host services (PM2 Next.js), not public.
+      - "127.0.0.1:${N8N_HOST_PORT:-5678}:5678"
     volumes:
       - n8n-data:/home/node/.n8n
     healthcheck:

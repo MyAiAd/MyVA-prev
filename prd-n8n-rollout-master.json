@@ -54,8 +54,8 @@
         "Health probe from Next.js runtime reaches n8n"
       ],
       "priority": 4,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: introduced shared topology helper and localhost-only n8n host binding."
     },
     {
       "id": "N8N-US-005",

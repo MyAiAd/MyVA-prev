@@ -10,10 +10,12 @@ Current canonical deployment (what repo scripts/docs show today):
 - `APP_RUNTIME_MODE=pm2-docker-hybrid`
 - Next.js on host (PM2)
 - n8n and agent services in Docker
+- n8n binds host-local port only (`127.0.0.1:${N8N_HOST_PORT:-5678}`)
 
 Portable alternative (supported for future installs):
 - `APP_RUNTIME_MODE=docker-first`
 - Next.js and n8n in same Docker network
+- `N8N_INTERNAL_URL=http://n8n:5678`
 
 ## Required Variables (Hard Fail)
 
@@ -51,6 +53,7 @@ These are required for base app + n8n integration to function.
 ## Optional Defaults
 
 - `AGENT_BACKEND` (default `zeroclaw`)
+- `N8N_HOST_PORT` (default `5678` in PM2-host topology)
 - `ZEROCLAW_PROVIDER`
 - `ZEROCLAW_MODEL`
 - `ZEROCLAW_TEMPERATURE`

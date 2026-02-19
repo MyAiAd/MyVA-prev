@@ -9,6 +9,7 @@
 import { NextResponse } from 'next/server';
 import { exec } from 'child_process';
 import { promisify } from 'util';
+import { getN8nInternalUrl } from '@/lib/n8n-runtime';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -24,7 +25,7 @@ interface ServiceCheck {
 
 async function checkN8n(): Promise<ServiceCheck> {
   const start = Date.now();
-  const n8nUrl = process.env.N8N_INTERNAL_URL ?? 'http://n8n:5678';
+  const n8nUrl = getN8nInternalUrl();
 
   try {
     const response = await fetch(`${n8nUrl}/healthz`, {

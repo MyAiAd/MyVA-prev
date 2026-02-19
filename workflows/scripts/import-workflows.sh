@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Import all n8n workflows via REST API
-# Usage: N8N_API_KEY=... N8N_URL=http://n8n:5678 ./import-workflows.sh
+# Usage: N8N_API_KEY=... N8N_URL=http://127.0.0.1:5678 ./import-workflows.sh
 
 set -euo pipefail
 
-N8N_URL="${N8N_URL:-http://n8n:5678}"
+N8N_URL="${N8N_URL:-http://127.0.0.1:5678}"
 N8N_API_KEY="${N8N_API_KEY:?N8N_API_KEY is required}"
 WORKFLOWS_DIR="$(dirname "$0")/.."
 

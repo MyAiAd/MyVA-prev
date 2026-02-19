@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Enable MCP access on all active workflows (except orchestrator)
-# Usage: N8N_API_KEY=... N8N_URL=http://n8n:5678 ./enable-mcp.sh
+# Usage: N8N_API_KEY=... N8N_URL=http://127.0.0.1:5678 ./enable-mcp.sh
 
 set -euo pipefail
 
-N8N_URL="${N8N_URL:-http://n8n:5678}"
+N8N_URL="${N8N_URL:-http://127.0.0.1:5678}"
 N8N_API_KEY="${N8N_API_KEY:?N8N_API_KEY is required}"
 
 # Complete map: n8n workflow name → MCP tool description
 python3 - <<'PYEOF'
 import json, sys, os, urllib.request, urllib.error
 
-n8n_url = os.environ.get('N8N_URL', 'http://n8n:5678')
+n8n_url = os.environ.get('N8N_URL', 'http://127.0.0.1:5678')
 api_key = os.environ['N8N_API_KEY']
 
 DESCRIPTIONS = {

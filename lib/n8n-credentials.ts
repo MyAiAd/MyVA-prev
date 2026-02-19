@@ -11,7 +11,9 @@
  * Naming convention: {type}_{userId_first8chars} (e.g., gmailOAuth2_abc12345)
  */
 
-const N8N_API_URL = process.env.N8N_INTERNAL_URL ?? 'http://n8n:5678';
+import { getN8nInternalUrl } from '@/lib/n8n-runtime';
+
+const N8N_API_URL = getN8nInternalUrl();
 const N8N_API_KEY = process.env.N8N_API_KEY ?? '';
 
 type N8nCredentialType =
