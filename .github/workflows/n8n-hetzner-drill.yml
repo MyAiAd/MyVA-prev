@@ -1,0 +1,73 @@
+name: N8N Hetzner Drill (Branch Aware)
+
+on:
+  workflow_dispatch:
+    inputs:
+      git_ref:
+        description: "Git ref to deploy and drill (branch or tag)"
+        required: true
+        default: "main"
+      with_rollback:
+        description: "Include n8n restore dry-run"
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: n8n-hetzner-drill-${{ github.event.inputs.git_ref }}
+  cancel-in-progress: false
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Tailscale
+        uses: tailscale/github-action@v2
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTH_KEY }}
+          hostname: gha-n8n-drill
+
+      - name: Start SSH agent
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+
+      - name: Trust server host key
+        run: |
+          mkdir -p ~/.ssh
+          ssh-keyscan -H 100.89.244.111 >> ~/.ssh/known_hosts
+
+      - name: Deploy selected ref and run Hetzner drill
+        env:
+          TARGET_REF: ${{ github.event.inputs.git_ref }}
+          WITH_ROLLBACK: ${{ github.event.inputs.with_rollback }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+
+          REMOTE_DRILL_DIR="drills/n8n-uat-gha-${RUN_ID}"
+          ROLLBACK_FLAG=""
+          if [ "${WITH_ROLLBACK}" = "true" ]; then
+            ROLLBACK_FLAG="--with-rollback"
+          fi
+
+          ssh -o IdentitiesOnly=yes deploy@100.89.244.111 "set -euo pipefail
+            cd /srv/MyVA
+            git fetch --prune origin
+            git checkout '${TARGET_REF}'
+            git reset --hard 'origin/${TARGET_REF}'
+            N8N_DRILL_OUT_DIR='${REMOTE_DRILL_DIR}' bash scripts/n8n-hetzner-drill.sh ${ROLLBACK_FLAG}
+            echo '--- DRILL SUMMARY ---'
+            cat '${REMOTE_DRILL_DIR}/SUMMARY.md'
+          "
+
+          mkdir -p ./drill-artifacts
+          scp -r -o IdentitiesOnly=yes deploy@100.89.244.111:/srv/MyVA/${REMOTE_DRILL_DIR} ./drill-artifacts/
+
+      - name: Upload drill artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: n8n-hetzner-drill-${{ github.run_id }}
+          path: ./drill-artifacts/**
+          if-no-files-found: error
+
