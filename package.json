@@ -29,6 +29,7 @@
     "ci:check:n8n": "node scripts/check-n8n-contract.js",
     "n8n:backup": "python3 scripts/n8n-backup.py --out-dir backups/n8n",
     "n8n:restore": "python3 scripts/n8n-restore.py --help",
+    "n8n:drill:hetzner": "bash scripts/n8n-hetzner-drill.sh",
     "db:generate": "supabase gen types typescript --project-id=YOUR_PROJECT_ID > types/supabase.ts",
     "db:reset": "supabase db reset",
     "db:push": "supabase db push",
