@@ -5,8 +5,8 @@
       "parameters": {
         "resource": "video",
         "operation": "upload",
-        "title": "test",
-        "regionCode": "US",
+        "title": "={{ $json.youtube_title || $json.title || $json.caption || $json.post_text || $json.content || \"MyVA Upload\" }}",
+        "regionCode": "={{ $json.youtube_region_code || \"US\" }}",
         "options": {}
       },
       "id": "a1634b5e-eb4d-44db-9af8-089132c3687e",
@@ -16,23 +16,47 @@
       "position": [
         1264,
         256
-      ]
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "name": "={{ $json.youtube_credential_name || (\"youTubeOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
-        "additionalFields": {}
+        "method": "POST",
+        "url": "={{ $json.twitter_endpoint || \"https://api.twitter.com/2/tweets\" }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.twitter_payload || { \"text\": ($json.post_text || $json.content || $json.caption || \"\") } }}",
+        "options": {}
       },
       "id": "e6974c29-2503-4ce8-8042-002daa581630",
       "name": "X",
-      "type": "n8n-nodes-base.twitter",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         1264,
         400
-      ]
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "={{ $json.twitter_credential_name || (\"httpHeaderAuth_twitter_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
+        "method": "POST",
+        "url": "={{ $json.instagram_endpoint || ((\"https://graph.facebook.com/v21.0/\" + ($json.instagram_business_account_id || \"\")) + \"/media\") }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.instagram_payload || { \"caption\": ($json.post_text || $json.content || $json.caption || \"\"), \"image_url\": ($json.image_url || \"\") } }}",
         "options": {}
       },
       "id": "c39ff8ad-be99-4584-b5a2-c3cc37624949",
@@ -42,22 +66,46 @@
       "position": [
         1264,
         688
-      ]
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "={{ $json.instagram_credential_name || (\"httpHeaderAuth_instagram_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
-        "person": "1s1MSlKx5B",
-        "shareMediaCategory": "IMAGE",
-        "additionalFields": {}
+        "method": "POST",
+        "url": "={{ $json.linkedin_endpoint || \"https://api.linkedin.com/v2/ugcPosts\" }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.linkedin_payload || { \"author\": ($json.linkedin_author_urn || ($json.linkedin_person_id ? \"urn:li:person:\" + $json.linkedin_person_id : \"\")), \"lifecycleState\": \"PUBLISHED\", \"specificContent\": { \"com.linkedin.ugc.ShareContent\": { \"shareCommentary\": { \"text\": ($json.post_text || $json.content || $json.caption || \"\") }, \"shareMediaCategory\": \"NONE\" } }, \"visibility\": { \"com.linkedin.ugc.MemberNetworkVisibility\": \"PUBLIC\" } } }}",
+        "options": {}
       },
       "id": "0527e3f9-589d-4abe-a2b1-fb656151e42a",
       "name": "LinkedIn",
-      "type": "n8n-nodes-base.linkedIn",
-      "typeVersion": 1,
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
       "position": [
         1264,
         544
-      ]
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "={{ $json.linkedin_credential_name || (\"httpHeaderAuth_linkedin_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -137,7 +185,19 @@
     },
     {
       "parameters": {
-        "inputSource": "passthrough"
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "user_id"
+            },
+            {
+              "name": "platform"
+            },
+            {
+              "name": "post_text"
+            }
+          ]
+        }
       },
       "type": "n8n-nodes-base.executeWorkflowTrigger",
       "typeVersion": 1.1,

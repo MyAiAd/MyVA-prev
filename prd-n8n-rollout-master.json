@@ -379,8 +379,8 @@
         "At least one positive path test per workflow passes"
       ],
       "priority": 29,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: refactored __Post-tool, __HeyGen_tool, __faceless-Video, and __Create-doc to tenant-scoped credential expressions, removed hardcoded platform/account identifiers, and removed Telegram delivery from active faceless-video path."
     },
     {
       "id": "N8N-US-030",

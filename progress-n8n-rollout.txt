@@ -49,7 +49,7 @@ N8N-US-025 | PASSED      | Contact workflow tenant-scoped credential refactor
 N8N-US-026 | PASSED      | Content Creator workflow tenant-safe credential refactor
 N8N-US-027 | PASSED      | Image workflows tenant-credential refactor + Telegram removal
 N8N-US-028 | PASSED      | Blog/LinkedIn workflow tenant credential refactor
-N8N-US-029 | PENDING     | Refactor Post/Video/Doc workflows
+N8N-US-029 | PASSED      | Refactor Post/Video/Doc workflows
 N8N-US-030 | PENDING     | Publish MCP set + retire orchestrator
 N8N-US-031 | PENDING     | Activate live ZeroClaw routing prompt
 N8N-US-032 | PENDING     | MCP resilience and fallback
@@ -547,4 +547,27 @@ ITERATION LOG
   - `rg` confirms static personal credential names removed
   - `npm run typecheck` -> passes
 - Next story: N8N-US-029
+---
+[2026-02-19] N8N-US-029 (PASSED)
+- Refactored platform/video/doc workflows:
+  - `workflows/__Post-tool (1).json`
+  - `workflows/__HeyGen_tool.json`
+  - `workflows/__faceless-Video.json`
+  - `workflows/__Create-doc.json`
+- Removed hardcoded account/platform identifiers:
+  - LinkedIn person ID and HeyGen avatar/voice IDs now provided dynamically from workflow input
+  - Google Drive folder and Google Sheets document IDs now resolved from runtime inputs
+- Switched static credential labels to tenant-scoped expressions with override support:
+  - Social posting credentials (YouTube/Twitter/LinkedIn/Instagram)
+  - HeyGen and Tavily credentials
+  - Video pipeline credentials (PiAPI/ElevenLabs/Runway/Creatomate/OpenAI/Google Drive/Google Sheets)
+  - Document workflow credentials (Google Drive/Google Sheets)
+- Removed Telegram delivery dependency from active faceless-video execution path:
+  - Disabled `Send Video` node
+  - Rewired delivery path to continue from `Download Video` -> `Title` -> `Log Video`
+- Validation evidence:
+  - `python3 -m json.tool` passes for all four workflow files
+  - `rg` confirms personal/static credential labels and hardcoded account IDs removed from these workflows
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-030
 ---

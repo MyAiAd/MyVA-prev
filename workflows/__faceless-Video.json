@@ -22,8 +22,7 @@
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "7yhxlpOX91YjpwRk",
-          "name": "PiAPI"
+          "name": "={{ $json.piapi_credential_name || (\"httpHeaderAuth_piapi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -44,8 +43,7 @@
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "BAJPmxjtio48EMV8",
-          "name": "Tavily"
+          "name": "={{ $json.piapi_credential_name || (\"httpHeaderAuth_piapi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -54,7 +52,7 @@
         "promptType": "define",
         "text": "=Scene: {{ $('Get Images').item.json.data.input.prompt }}",
         "options": {
-          "systemMessage": "=# Overview\nYou are a Master Sound Prompt Generator.\nYour task is to create vivid, immersive sound prompts based on a given scene. These prompts will be used to generate background audio that matches the mood and environment of the scene.\n\n## Instructions\n- Generate a one- to two-sentence prompt that captures the ambiance, tone, and key sound elements.\n- Use rich, evocative language to describe the background atmosphere, highlighting specific sounds (e.g., footsteps on cobblestone, distant chatter, wind rustling leaves, faint music, industrial hum).\n- Focus on the background audio — not dialogue, narration, or foreground sound effects.\n- Match the emotion and setting of the scene, whether it's calm, chaotic, eerie, festive, or serene.\n- Avoid vague descriptions; be specific and sensory-driven to maximize immersion.\n- Never include quotation marks (\"\") or newlines (\\n) in the output.\n\n## Output\nReturn only the crafted sound prompt text, ready to be used for an audio generation model.\n"
+          "systemMessage": "=# Overview\nYou are a Master Sound Prompt Generator.\nYour task is to create vivid, immersive sound prompts based on a given scene. These prompts will be used to generate background audio that matches the mood and environment of the scene.\n\n## Instructions\n- Generate a one- to two-sentence prompt that captures the ambiance, tone, and key sound elements.\n- Use rich, evocative language to describe the background atmosphere, highlighting specific sounds (e.g., footsteps on cobblestone, distant chatter, wind rustling leaves, faint music, industrial hum).\n- Focus on the background audio \u2014 not dialogue, narration, or foreground sound effects.\n- Match the emotion and setting of the scene, whether it's calm, chaotic, eerie, festive, or serene.\n- Avoid vague descriptions; be specific and sensory-driven to maximize immersion.\n- Never include quotation marks (\"\") or newlines (\\n) in the output.\n\n## Output\nReturn only the crafted sound prompt text, ready to be used for an audio generation model.\n"
         }
       },
       "id": "a72707a7-2558-41e7-bbb6-56bd1ba6f5a5",
@@ -97,8 +95,7 @@
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "h9Kp3fe1fBmwY129",
-          "name": "ElevenLabs"
+          "name": "={{ $json.elevenlabs_credential_name || (\"httpHeaderAuth_elevenlabs_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -112,10 +109,8 @@
         },
         "folderId": {
           "__rl": true,
-          "value": "1hhZhHBv0zm3adye9LE_sxwme7z7yUXw5",
-          "mode": "list",
-          "cachedResultName": "Audio Files",
-          "cachedResultUrl": "https://drive.google.com/drive/folders/1hhZhHBv0zm3adye9LE_sxwme7z7yUXw5"
+          "value": "={{ $json.google_drive_folder_id || $json.audio_folder_id || \"root\" }}",
+          "mode": "id"
         },
         "options": {}
       },
@@ -129,8 +124,7 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "w6unXItmQhkUOmr5",
-          "name": "Google Drive account"
+          "name": "={{ $json.google_drive_credential_name || (\"googleDriveOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -158,15 +152,17 @@
         "headerParameters": {
           "parameters": [
             {
-              "name": "Authorization",
-              "value": "Bearer "
+              "name": "Content-Type",
+              "value": "application/json"
             }
           ]
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={\n  \"template_id\": \"e19f26a1-dfb6-4a0d-a3ba-d394e398b3c9\",\n  \"modifications\": {\n    \"Video-1.source\": \"{{ $json.urls[0].url }}\",\n    \"Video-2.source\": \"{{ $json.urls[1].url }}\",\n    \"Video-3.source\": \"{{ $json.urls[2].url }}\",\n    \"Video-4.source\": \"{{ $json.urls[3].url }}\",\n    \"Audio-1.source\": \"{{ $json.urls[0].webContentLink }}\",\n    \"Audio-2.source\": \"{{ $json.urls[1].webContentLink }}\",\n    \"Audio-3.source\": \"{{ $json.urls[2].webContentLink }}\",\n    \"Audio-4.source\": \"{{ $json.urls[3].webContentLink }}\"\n  }\n}",
-        "options": {}
+        "jsonBody": "={\n  \"template_id\": \"{{ $json.creatomate_template_id || $json.template_id || \"\" }}\",\n  \"modifications\": {\n    \"Video-1.source\": \"{{ $json.urls[0].url }}\",\n    \"Video-2.source\": \"{{ $json.urls[1].url }}\",\n    \"Video-3.source\": \"{{ $json.urls[2].url }}\",\n    \"Video-4.source\": \"{{ $json.urls[3].url }}\",\n    \"Audio-1.source\": \"{{ $json.urls[0].webContentLink }}\",\n    \"Audio-2.source\": \"{{ $json.urls[1].webContentLink }}\",\n    \"Audio-3.source\": \"{{ $json.urls[2].webContentLink }}\",\n    \"Audio-4.source\": \"{{ $json.urls[3].webContentLink }}\"\n  }\n}",
+        "options": {},
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth"
       },
       "id": "8146b3aa-72b2-41da-9f12-62bc3892cd48",
       "name": "Render Video",
@@ -175,7 +171,12 @@
       "position": [
         2464,
         384
-      ]
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "name": "={{ $json.creatomate_credential_name || (\"httpHeaderAuth_creatomate_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -295,8 +296,7 @@
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "au6uctG3piBNopRG",
-          "name": "RunwayML"
+          "name": "={{ $json.runway_credential_name || (\"httpHeaderAuth_runway_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -352,8 +352,7 @@
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "BAJPmxjtio48EMV8",
-          "name": "Tavily"
+          "name": "={{ $json.runway_credential_name || (\"httpHeaderAuth_runway_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -413,8 +412,7 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "w6unXItmQhkUOmr5",
-          "name": "Google Drive account"
+          "name": "={{ $json.google_drive_credential_name || (\"googleDriveOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -423,10 +421,10 @@
         "workflowInputs": {
           "values": [
             {
-              "name": "videoTopic"
+              "name": "user_id"
             },
             {
-              "name": "chatID"
+              "name": "videoTopic"
             }
           ]
         }
@@ -446,16 +444,15 @@
       },
       "id": "bf9f9b27-2640-40a8-92cd-ebf27842a7f3",
       "name": "GPT 4.1 mini",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
       "position": [
         848,
         288
       ],
       "credentials": {
-        "openRouterApi": {
-          "id": "l4GAXP3CofKhYl5t",
-          "name": "OpenRouter account"
+        "openAiApi": {
+          "name": "={{ $json.openai_credential_name || (\"openAiApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -478,7 +475,7 @@
         "text": "=Video Topic: {{ $json.videoTopic }}",
         "hasOutputParser": true,
         "options": {
-          "systemMessage": "=# Overview\nYou are a Master Visual Story Structuring Agent.\nYour task is to take a given short video topic and split it into four parts that together form a cohesive, vivid story, optimized for text-to-image generation.\n\n## Instructions:\n- You must create exactly four parts: Part 1, Part 2, Part 3, and Part 4.\n- Describe the subject of the story in the EXACT same way in all four parts. Each part should be consistent.\n- Each part should build upon the previous, creating a complete visual story by the end.\n- Every part must be written as a high-quality, richly detailed image prompt, following professional standards for models like Flux or similar.\n- Describe characters, settings, outfits, actions, and background elements vividly and precisely.\n- Use rich, imaginative language to maximize visual fidelity.\n- Avoid generic terms — always opt for specific and colorful descriptions.\n- No quotation marks (\"\") or newlines (\\n) should be included in the output.\n- Keep the description natural and seamless so it can be fed directly into a text-to-image model.\n\n## Key Elements to Include in Each Part:\n- Clear description of main subjects (appearance, outfits, facial expressions, poses)\n- Accessories or objects that add to the scene\n- A vivid background that matches the theme and enhances the overall story\n- Consistency and natural progression from part to part\n\n## Output Format:\nReturn your response structured into four fields:\n- Part 1: [Vivid image prompt for Part 1]\n- Part 2: [Vivid image prompt for Part 2]\n- Part 3: [Vivid image prompt for Part 3]\n- Part 4: [Vivid image prompt for Part 4]\n\nOnly output the fields listed above.\nMake sure the story across all four parts feels cohesive, visually rich, and cinematic."
+          "systemMessage": "=# Overview\nYou are a Master Visual Story Structuring Agent.\nYour task is to take a given short video topic and split it into four parts that together form a cohesive, vivid story, optimized for text-to-image generation.\n\n## Instructions:\n- You must create exactly four parts: Part 1, Part 2, Part 3, and Part 4.\n- Describe the subject of the story in the EXACT same way in all four parts. Each part should be consistent.\n- Each part should build upon the previous, creating a complete visual story by the end.\n- Every part must be written as a high-quality, richly detailed image prompt, following professional standards for models like Flux or similar.\n- Describe characters, settings, outfits, actions, and background elements vividly and precisely.\n- Use rich, imaginative language to maximize visual fidelity.\n- Avoid generic terms \u2014 always opt for specific and colorful descriptions.\n- No quotation marks (\"\") or newlines (\\n) should be included in the output.\n- Keep the description natural and seamless so it can be fed directly into a text-to-image model.\n\n## Key Elements to Include in Each Part:\n- Clear description of main subjects (appearance, outfits, facial expressions, poses)\n- Accessories or objects that add to the scene\n- A vivid background that matches the theme and enhances the overall story\n- Consistency and natural progression from part to part\n\n## Output Format:\nReturn your response structured into four fields:\n- Part 1: [Vivid image prompt for Part 1]\n- Part 2: [Vivid image prompt for Part 2]\n- Part 3: [Vivid image prompt for Part 3]\n- Part 4: [Vivid image prompt for Part 4]\n\nOnly output the fields listed above.\nMake sure the story across all four parts feels cohesive, visually rich, and cinematic."
         }
       },
       "id": "df8693f0-a9d2-4525-be1b-5c845968c71a",
@@ -510,16 +507,15 @@
       },
       "id": "8db78c0e-aad4-4623-8561-bfac45b52f81",
       "name": "GPT-4.1 mini",
-      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
       "typeVersion": 1,
       "position": [
         2288,
         144
       ],
       "credentials": {
-        "openRouterApi": {
-          "id": "l4GAXP3CofKhYl5t",
-          "name": "OpenRouter account"
+        "openAiApi": {
+          "name": "={{ $json.openai_credential_name || (\"openAiApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -541,10 +537,10 @@
       "webhookId": "cdeb2987-d275-480b-8532-f69bbed64999",
       "credentials": {
         "telegramApi": {
-          "id": "Hc98yPNbCKijJsdC",
-          "name": "vibeMarketing Telegram Credentials"
+          "name": "={{ $json.telegram_credential_name || (\"telegramApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
-      }
+      },
+      "disabled": true
     },
     {
       "parameters": {
@@ -577,8 +573,7 @@
       ],
       "credentials": {
         "openAiApi": {
-          "id": "pnxIicRJv7Gn9OjJ",
-          "name": "OpenAi account"
+          "name": "={{ $json.openai_credential_name || (\"openAiApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -587,17 +582,13 @@
         "operation": "append",
         "documentId": {
           "__rl": true,
-          "value": "1jvV5g6zw3gX-UuWc-3F0Lx2pe6ubReyojaGF6y0JNCU",
-          "mode": "list",
-          "cachedResultName": "VibeMarketing Team Log",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1jvV5g6zw3gX-UuWc-3F0Lx2pe6ubReyojaGF6y0JNCU/edit?usp=drivesdk"
+          "value": "={{ $json.google_sheets_document_id || $json.log_sheet_id || \"\" }}",
+          "mode": "id"
         },
         "sheetName": {
           "__rl": true,
-          "value": "gid=0",
-          "mode": "list",
-          "cachedResultName": "Sheet1",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1JqOTd49heNBdmrf5hSwxI66X724tspAmSjzWoA6-EU0/edit#gid=0"
+          "value": "={{ $json.google_sheets_sheet_name || \"Sheet1\" }}",
+          "mode": "name"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -680,8 +671,7 @@
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
-          "id": "ZHnyT7AxBvdsBdBs",
-          "name": "Google Sheets account"
+          "name": "={{ $json.google_sheets_credential_name || (\"googleSheetsOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -813,7 +803,7 @@
       "main": [
         [
           {
-            "node": "Send Video",
+            "node": "Title",
             "type": "main",
             "index": 0
           }
@@ -930,17 +920,6 @@
           {
             "node": "Sound Agent",
             "type": "ai_languageModel",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Send Video": {
-      "main": [
-        [
-          {
-            "node": "Title",
-            "type": "main",
             "index": 0
           }
         ]

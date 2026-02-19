@@ -3,7 +3,19 @@
   "nodes": [
     {
       "parameters": {
-        "inputSource": "passthrough"
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "user_id"
+            },
+            {
+              "name": "google_drive_parent_folder_id"
+            },
+            {
+              "name": "google_sheets_document_id"
+            }
+          ]
+        }
       },
       "id": "54bf80ac-69f1-4cb3-b807-ab7ed4c8d760",
       "name": "When Executed by Another Workflow",
@@ -32,9 +44,6 @@
         "fileContent": "={{ $json.content }}",
         "name": "={{ $json.title }}",
         "resolveData": true,
-        "parents": [
-          "1iy25hLcBkJ_awr6qp0DDug03RFYWUTb0"
-        ],
         "options": {}
       },
       "id": "ed719abb-d8a8-4b5e-b1ed-b8decdff4aba",
@@ -47,8 +56,7 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "w6unXItmQhkUOmr5",
-          "name": "Google Drive account"
+          "name": "={{ $json.google_drive_credential_name || (\"googleDriveOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -57,17 +65,13 @@
         "operation": "appendOrUpdate",
         "documentId": {
           "__rl": true,
-          "value": "1RARvRfDAb07rOHM9FULpcidicQZb4KxuhnTknFAa-cQ",
-          "mode": "list",
-          "cachedResultName": "vidSummarizer",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RARvRfDAb07rOHM9FULpcidicQZb4KxuhnTknFAa-cQ/edit?usp=drivesdk"
+          "value": "={{ $json.google_sheets_document_id || $json.log_sheet_id || \"\" }}",
+          "mode": "id"
         },
         "sheetName": {
           "__rl": true,
-          "value": "gid=0",
-          "mode": "list",
-          "cachedResultName": "Sheet1",
-          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1RARvRfDAb07rOHM9FULpcidicQZb4KxuhnTknFAa-cQ/edit#gid=0"
+          "value": "={{ $json.google_sheets_sheet_name || \"Sheet1\" }}",
+          "mode": "name"
         },
         "columns": {
           "mappingMode": "defineBelow",
@@ -144,8 +148,7 @@
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
-          "id": "ZHnyT7AxBvdsBdBs",
-          "name": "Google Sheets account"
+          "name": "={{ $json.google_sheets_credential_name || (\"googleSheetsOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },

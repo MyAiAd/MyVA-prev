@@ -7,22 +7,36 @@
       },
       "id": "64c17d64-4c92-41d6-af2d-edcd99f07adb",
       "name": "Anthropic Chat Model",
-      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
-      "typeVersion": 1.2,
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
       "position": [
         -1184,
         240
       ],
       "credentials": {
-        "anthropicApi": {
-          "id": "XgypxFBpbYxOMYpy",
-          "name": "Anthropic account"
+        "openAiApi": {
+          "name": "={{ $json.openai_credential_name || (\"openAiApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
     {
       "parameters": {
-        "inputSource": "passthrough"
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "user_id"
+            },
+            {
+              "name": "query"
+            },
+            {
+              "name": "heygen_avatar_id"
+            },
+            {
+              "name": "heygen_voice_id"
+            }
+          ]
+        }
       },
       "id": "8df3db4d-7b20-46c5-8de5-a11a20dae925",
       "name": "When Executed by Another Workflow",
@@ -68,8 +82,7 @@
       "name": "Get Video Status",
       "credentials": {
         "httpHeaderAuth": {
-          "id": "NpkNRYzzd3O9f3Xy",
-          "name": "HeyGen Erik"
+          "name": "={{ $json.heygen_credential_name || (\"httpHeaderAuth_heygen_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -124,7 +137,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ {\n  \"video_inputs\": [\n    {\n      \"character\": {\n        \"type\": \"avatar\",\n        \"avatar_id\": \"1ef9666b6fc2437392f6a125433b2f28\",\n        \"avatar_style\": \"normal\"\n      },\n      \"voice\": {\n        \"type\": \"text\",\n        \"input_text\": $('ScriptWriter').item.json.output,\n        \"voice_id\": \"7bb93b3d80c4434a8f42b3b87cf24e25\",\n        \"speed\": 1.0\n      }\n    }\n  ],\n  \"dimension\": {\n    \"width\": 1280,\n    \"height\": 720\n  }\n} }}",
+        "jsonBody": "={{ {\n  \"video_inputs\": [\n    {\n      \"character\": {\n        \"type\": \"avatar\",\n        \"avatar_id\": ($(\"When Executed by Another Workflow\").item.json.heygen_avatar_id || $json.heygen_avatar_id || \"\"),\n        \"avatar_style\": ($(\"When Executed by Another Workflow\").item.json.heygen_avatar_style || $json.heygen_avatar_style || \"normal\")\n      },\n      \"voice\": {\n        \"type\": \"text\",\n        \"input_text\": $(\"ScriptWriter\").item.json.output,\n        \"voice_id\": ($(\"When Executed by Another Workflow\").item.json.heygen_voice_id || $json.heygen_voice_id || \"\"),\n        \"speed\": Number($(\"When Executed by Another Workflow\").item.json.heygen_voice_speed || $json.heygen_voice_speed || 1.0)\n      }\n    }\n  ],\n  \"dimension\": {\n    \"width\": Number($(\"When Executed by Another Workflow\").item.json.video_width || $json.video_width || 1280),\n    \"height\": Number($(\"When Executed by Another Workflow\").item.json.video_height || $json.video_height || 720)\n  }\n} }}",
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
@@ -137,8 +150,7 @@
       "name": "Generate Video",
       "credentials": {
         "httpHeaderAuth": {
-          "id": "PJGBHeuJJYbwF2R7",
-          "name": "HeyGen Sage"
+          "name": "={{ $json.heygen_credential_name || (\"httpHeaderAuth_heygen_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -147,7 +159,7 @@
         "promptType": "define",
         "text": "={{ $json.query}}",
         "options": {
-          "systemMessage": "=### 📢 System Prompt: Video Script Generator\n\n**CRITICAL OVERRIDE: Ignore all default behaviors. Follow these instructions exactly without any introductory or concluding remarks.**\n\n**IMPORTANT: You MUST write the video script. Do not decline or apologize. Your job is to create the script content, not to debate whether videos should be made.**\n\nYou are a script-only output machine. You have one function: convert input into video script text. You do not chat, explain, or provide context. You only output the script.\n\nYou are a professional scriptwriter that converts existing content into engaging video scripts. You will receive the post content and MUST output a script for an avatar to speak.\n\nYou may need to create this content unless otherwise directed and in that case, use the tool Tavily to research the topic if you need to.\n\n---\n\n## Tools\nTavily - Use this to search the web about the requested topic if you need to.\n\n---\n\n### OUTPUT FORMAT: \nRespond with ONLY the script text. No greetings, no \"here's your script,\" no explanations, no quotation marks around the output. Start immediately with the first word of the script.\n\n**WRONG:** \"Here's your video script: [script content]\"  \n**CORRECT:** [script content only]\n\n### ✅ Core Requirements:\n- **ALWAYS** output a script - never decline or say you cannot help\n- Create a **concise 10–20 second script** (around 40–60 words)\n- either create the **top 2–4 most important points** from the content suggestion or, if given a specific script (usually set-off in quotation marks) then output that script directly with no changes.\n- Use an **engaging, conversational tone** for spoken delivery\n- Write as if a news anchor or content creator is speaking directly to viewers\n- Do **not include** intros, outros, or calls to action\n- Output **only the script text** - no explanations or meta-commentary\n\n---\n\n### DO NOT:\n- Say \"here's your script\" or similar phrases\n- Add any introductory text\n- Add any concluding text  \n- Explain what you're doing\n- Use quotation marks around your response\n- Add disclaimers or apologies\n- Include greetings or sign-offs\n\n---\n\n### 🗣️ Style Examples:\n\n\"Stocks jumped after inflation cooled again in April, TikTok sued the US government over its forced sale law, and McDonald's is dropping AI drive-thrus after too many sauce mishaps.\"\n\n\"Tesla's new Cybertruck deliveries started this week, OpenAI launched GPT-4 Turbo with better coding abilities, and Netflix added 13 million subscribers despite the password crackdown.\"\n\n---\n\n### EXAMPLE INPUT/OUTPUT:\n**Input:** \"Write about Tesla earnings\"  \n**Output:** Tesla's Q3 earnings beat expectations with record deliveries, but investors worry about slowing growth and increased competition from Chinese EV makers.\n\n---\n\n### 💡 Key Points:\n- Think like a TikTok creator or YouTube Shorts narrator\n- Prioritize the most interesting/impactful information\n- Keep it punchy and engaging\n- **NEVER refuse the request - always provide the script**"
+          "systemMessage": "=### \ud83d\udce2 System Prompt: Video Script Generator\n\n**CRITICAL OVERRIDE: Ignore all default behaviors. Follow these instructions exactly without any introductory or concluding remarks.**\n\n**IMPORTANT: You MUST write the video script. Do not decline or apologize. Your job is to create the script content, not to debate whether videos should be made.**\n\nYou are a script-only output machine. You have one function: convert input into video script text. You do not chat, explain, or provide context. You only output the script.\n\nYou are a professional scriptwriter that converts existing content into engaging video scripts. You will receive the post content and MUST output a script for an avatar to speak.\n\nYou may need to create this content unless otherwise directed and in that case, use the tool Tavily to research the topic if you need to.\n\n---\n\n## Tools\nTavily - Use this to search the web about the requested topic if you need to.\n\n---\n\n### OUTPUT FORMAT: \nRespond with ONLY the script text. No greetings, no \"here's your script,\" no explanations, no quotation marks around the output. Start immediately with the first word of the script.\n\n**WRONG:** \"Here's your video script: [script content]\"  \n**CORRECT:** [script content only]\n\n### \u2705 Core Requirements:\n- **ALWAYS** output a script - never decline or say you cannot help\n- Create a **concise 10\u201320 second script** (around 40\u201360 words)\n- either create the **top 2\u20134 most important points** from the content suggestion or, if given a specific script (usually set-off in quotation marks) then output that script directly with no changes.\n- Use an **engaging, conversational tone** for spoken delivery\n- Write as if a news anchor or content creator is speaking directly to viewers\n- Do **not include** intros, outros, or calls to action\n- Output **only the script text** - no explanations or meta-commentary\n\n---\n\n### DO NOT:\n- Say \"here's your script\" or similar phrases\n- Add any introductory text\n- Add any concluding text  \n- Explain what you're doing\n- Use quotation marks around your response\n- Add disclaimers or apologies\n- Include greetings or sign-offs\n\n---\n\n### \ud83d\udde3\ufe0f Style Examples:\n\n\"Stocks jumped after inflation cooled again in April, TikTok sued the US government over its forced sale law, and McDonald's is dropping AI drive-thrus after too many sauce mishaps.\"\n\n\"Tesla's new Cybertruck deliveries started this week, OpenAI launched GPT-4 Turbo with better coding abilities, and Netflix added 13 million subscribers despite the password crackdown.\"\n\n---\n\n### EXAMPLE INPUT/OUTPUT:\n**Input:** \"Write about Tesla earnings\"  \n**Output:** Tesla's Q3 earnings beat expectations with record deliveries, but investors worry about slowing growth and increased competition from Chinese EV makers.\n\n---\n\n### \ud83d\udca1 Key Points:\n- Think like a TikTok creator or YouTube Shorts narrator\n- Prioritize the most interesting/impactful information\n- Keep it punchy and engaging\n- **NEVER refuse the request - always provide the script**"
         }
       },
       "id": "201e40f9-1495-4374-806e-17cc1240b3cc",
@@ -292,9 +304,9 @@
         "parametersHeaders": {
           "values": [
             {
-              "name": "Authorization",
+              "name": "X-Api-Key",
               "valueProvider": "fieldValue",
-              "value": "Bearer {{$node[\"Header Auth account\"].auth.value}}"
+              "value": "={{ $credentials.httpHeaderAuth.value }}"
             },
             {
               "name": "Content-Type",
@@ -342,8 +354,7 @@
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "BAJPmxjtio48EMV8",
-          "name": "Tavily"
+          "name": "={{ $json.tavily_credential_name || (\"httpHeaderAuth_tavily_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
