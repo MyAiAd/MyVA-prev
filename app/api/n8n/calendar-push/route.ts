@@ -9,6 +9,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { registerAgentEventDedupe } from '@/lib/agent-event-dedupe';
+import { buildErrorContract } from '@/lib/error-contract';
 
 interface CalendarPushPayload {
   user_id: string;
@@ -26,20 +27,38 @@ export async function POST(request: NextRequest) {
   const expectedToken = process.env.INTERNAL_SERVICE_TOKEN;
 
   if (!expectedToken || !internalToken || internalToken !== expectedToken) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'unauthorized',
+        message: 'Unauthorized internal calendar push request.',
+      }),
+      { status: 401 }
+    );
   }
 
   let payload: CalendarPushPayload;
   try {
     payload = await request.json() as CalendarPushPayload;
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'validation_error',
+        message: 'Invalid JSON body.',
+      }),
+      { status: 400 }
+    );
   }
 
   const { user_id, event_type, title, start_time, attendees, change_type, sync_token } = payload;
 
   if (!user_id || !event_type || !title) {
-    return NextResponse.json({ error: 'user_id, event_type, and title are required' }, { status: 400 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'validation_error',
+        message: 'user_id, event_type, and title are required.',
+      }),
+      { status: 400 }
+    );
   }
 
   const supabase = createClient(
@@ -84,7 +103,11 @@ export async function POST(request: NextRequest) {
   if (!agentEventResponse.ok) {
     const details = await agentEventResponse.text().catch(() => 'unknown_error');
     return NextResponse.json(
-      { error: 'Failed to forward calendar push event', details: details.slice(0, 300) },
+      buildErrorContract({
+        code: 'service_unavailable',
+        message: 'Failed to forward calendar push event.',
+        details: { upstream: details.slice(0, 300) },
+      }),
       { status: 502 }
     );
   }
@@ -101,14 +124,26 @@ export async function GET(request: NextRequest) {
   const expectedToken = process.env.INTERNAL_SERVICE_TOKEN;
 
   if (!expectedToken || !internalToken || internalToken !== expectedToken) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'unauthorized',
+        message: 'Unauthorized calendar push setup request.',
+      }),
+      { status: 401 }
+    );
   }
 
   const url = new URL(request.url);
   const userId = url.searchParams.get('user_id');
 
   if (!userId) {
-    return NextResponse.json({ error: 'user_id is required' }, { status: 400 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'validation_error',
+        message: 'user_id is required.',
+      }),
+      { status: 400 }
+    );
   }
 
   const supabase = createClient(
@@ -123,12 +158,24 @@ export async function GET(request: NextRequest) {
   });
 
   if (!accessToken) {
-    return NextResponse.json({ error: 'User has no Google access token' }, { status: 404 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'not_connected',
+        message: 'User has no Google access token.',
+      }),
+      { status: 404 }
+    );
   }
 
   const n8nWebhookUrl = process.env.N8N_WEBHOOK_URL;
   if (!n8nWebhookUrl) {
-    return NextResponse.json({ error: 'N8N_WEBHOOK_URL not configured' }, { status: 500 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'service_unavailable',
+        message: 'N8N_WEBHOOK_URL not configured.',
+      }),
+      { status: 500 }
+    );
   }
 
   const channelId = `calendar-${userId.slice(0, 8)}-${Date.now()}`;
@@ -160,7 +207,13 @@ export async function GET(request: NextRequest) {
     };
 
     if (watchData.error) {
-      return NextResponse.json({ error: `Calendar watch failed: ${watchData.error.message}` }, { status: 500 });
+      return NextResponse.json(
+        buildErrorContract({
+          code: 'service_unavailable',
+          message: `Calendar watch failed: ${watchData.error.message}`,
+        }),
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({
@@ -171,6 +224,12 @@ export async function GET(request: NextRequest) {
     });
   } catch (err) {
     console.error('Calendar watch setup error:', err);
-    return NextResponse.json({ error: 'Failed to setup calendar watch' }, { status: 500 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'service_unavailable',
+        message: 'Failed to setup calendar watch.',
+      }),
+      { status: 500 }
+    );
   }
 }

@@ -457,8 +457,8 @@
         "Agent maps errors to actionable guidance"
       ],
       "priority": 35,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: introduced shared structured error contract helper and applied it across chat, proactive event, push setup, and internal vault APIs with actionable guidance and retry metadata."
     },
     {
       "id": "N8N-US-036",

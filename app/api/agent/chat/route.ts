@@ -5,6 +5,7 @@ import type { MessageResponse } from '@/lib/zeroclaw-client';
 import { PicoClawError, getPicoClawClient } from '@/lib/picoclaw-client';
 import { coerceMyVASettings, detectEnvVars, mcpEnvKey, providerKey } from '@/lib/myva-onboarding';
 import { routeMessage } from '@/lib/model-router';
+import { buildErrorContract } from '@/lib/error-contract';
 import {
   getSessionModelPreference,
   setSessionModelPreference,
@@ -370,7 +371,13 @@ export async function POST(request: NextRequest) {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+      return NextResponse.json(
+        buildErrorContract({
+          code: 'unauthorized',
+          message: 'Not authenticated.',
+        }),
+        { status: 401 }
+      );
     }
 
     const body = await request.json();
@@ -380,11 +387,23 @@ export async function POST(request: NextRequest) {
     };
 
     if (!message?.trim()) {
-      return NextResponse.json({ error: 'Message is required' }, { status: 400 });
+      return NextResponse.json(
+        buildErrorContract({
+          code: 'validation_error',
+          message: 'Message is required.',
+        }),
+        { status: 400 }
+      );
     }
 
     if (!projectId) {
-      return NextResponse.json({ error: 'projectId is required' }, { status: 400 });
+      return NextResponse.json(
+        buildErrorContract({
+          code: 'validation_error',
+          message: 'projectId is required.',
+        }),
+        { status: 400 }
+      );
     }
 
     // Verify the user owns this project
@@ -396,7 +415,13 @@ export async function POST(request: NextRequest) {
       .single();
 
     if (projectError || !project) {
-      return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+      return NextResponse.json(
+        buildErrorContract({
+          code: 'not_found',
+          message: 'Project not found.',
+        }),
+        { status: 404 }
+      );
     }
 
     // Get user profile settings
@@ -487,7 +512,13 @@ export async function POST(request: NextRequest) {
     if (AGENT_BACKEND !== 'picoclaw') {
       const zeroEnvResult = await buildZeroClawEnv(supabase, user.id, profile?.settings?.myva, connectedServices);
       if ('error' in zeroEnvResult) {
-        return NextResponse.json({ error: zeroEnvResult.error }, { status: 400 });
+        return NextResponse.json(
+          buildErrorContract({
+            code: 'provider_unavailable',
+            message: zeroEnvResult.error,
+          }),
+          { status: 400 }
+        );
       }
 
       const { providerOrder, env, apiKey, provider, model, temperature, myva, n8nMcpEnabled, n8nMcpReason } = zeroEnvResult;
@@ -768,21 +799,24 @@ export async function POST(request: NextRequest) {
     if (!response) {
       if (isMcpConnectivityError(lastError)) {
         return NextResponse.json(
-          {
-            error: 'n8n_tools_temporarily_unavailable',
-            details: 'Automation tools are temporarily unavailable. Please retry shortly.',
-            backend: AGENT_BACKEND,
-          },
+          buildErrorContract({
+            code: 'mcp_unavailable',
+            message: 'Automation tools are temporarily unavailable. Please retry shortly.',
+            details: { backend: AGENT_BACKEND },
+          }),
           { status: 503 }
         );
       }
 
       return NextResponse.json(
-        {
-          error: 'All configured providers failed',
-          details: lastError instanceof Error ? lastError.message : 'Unknown provider error',
-          backend: AGENT_BACKEND,
-        },
+        buildErrorContract({
+          code: 'service_unavailable',
+          message: 'All configured providers failed.',
+          details: {
+            backend: AGENT_BACKEND,
+            provider_error: lastError instanceof Error ? lastError.message : 'unknown_provider_error',
+          },
+        }),
         { status: 500 }
       );
     }
@@ -819,7 +853,11 @@ export async function POST(request: NextRequest) {
     if (error instanceof ZeroClawError) {
       const status = error.code === 'TIMEOUT' ? 504 : 502;
       return NextResponse.json(
-        { error: error.message, code: error.code },
+        buildErrorContract({
+          code: error.code === 'TIMEOUT' ? 'service_unavailable' : 'internal_error',
+          message: error.message,
+          retryable: error.code === 'TIMEOUT',
+        }),
         { status }
       );
     }
@@ -828,11 +866,21 @@ export async function POST(request: NextRequest) {
     if (error instanceof PicoClawError) {
       const status = error.code === 'TIMEOUT' ? 504 : 502;
       return NextResponse.json(
-        { error: error.message, code: error.code },
+        buildErrorContract({
+          code: error.code === 'TIMEOUT' ? 'service_unavailable' : 'internal_error',
+          message: error.message,
+          retryable: error.code === 'TIMEOUT',
+        }),
         { status }
       );
     }
 
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'internal_error',
+        message: 'Internal server error.',
+      }),
+      { status: 500 }
+    );
   }
 }

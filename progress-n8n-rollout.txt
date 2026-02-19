@@ -55,7 +55,7 @@ N8N-US-031 | PASSED      | Activate live ZeroClaw routing prompt
 N8N-US-032 | PASSED      | MCP resilience and fallback
 N8N-US-033 | PASSED      | Proactive event chain completion
 N8N-US-034 | PASSED      | Usage logging + rate limiting integration
-N8N-US-035 | PENDING     | Structured error contract end-to-end
+N8N-US-035 | PASSED      | Structured error contract end-to-end
 N8N-US-036 | PENDING     | Production rollout + rollback drill
 
 ===========================================
@@ -685,4 +685,33 @@ ITERATION LOG
 - Note:
   - Existing workflows can incrementally adopt `workflow_name`/`workflow_category` in internal vault calls for fine-grained category enforcement; proactive event path is already fully wired.
 - Next story: N8N-US-035
+---
+[2026-02-19] N8N-US-035 (PASSED)
+- Introduced shared structured error contract helper:
+  - New module: `lib/error-contract.ts`
+  - Standard payload fields:
+    - `error`
+    - `message`
+    - `guidance`
+    - `retryable`
+    - `retry_after_seconds`
+    - `details`
+    - `timestamp`
+- Applied end-to-end error contract across n8n-facing APIs:
+  - `app/api/agent/chat/route.ts`
+    - maps technical failures (`provider_unavailable`, `mcp_unavailable`, timeout/internal failures) into user-safe actionable contract responses
+  - `app/api/agent/event/route.ts`
+  - `app/api/n8n/gmail-push/route.ts`
+  - `app/api/n8n/calendar-push/route.ts`
+  - `app/api/internal/vault/get-credential/route.ts`
+  - `app/api/internal/vault/set-credential/route.ts`
+- Agent-side remediation guidance now included in chat failure responses:
+  - temporary outage guidance for MCP/service failures
+  - provider/credential setup guidance for unavailable-provider paths
+- Validation evidence:
+  - `rg` confirms `buildErrorContract(...)` adoption in core chat/event/push/vault routes
+  - `npm run typecheck` -> passes
+- Note:
+  - Workflow-level not_connected payloads already align with contract intent (`error` + actionable `message`); API layer now enforces consistent envelope for transport/runtime failures.
+- Next story: N8N-US-036
 ---

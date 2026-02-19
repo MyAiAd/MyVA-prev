@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { randomUUID } from 'crypto';
 import { validateInternalServiceRequest } from '@/lib/internal-network-auth';
 import { emitCredentialAudit } from '@/lib/credential-audit';
+import { buildErrorContract } from '@/lib/error-contract';
 import {
   N8N_WORKFLOW_CATEGORIES,
   checkN8nRateLimit,
@@ -90,7 +91,21 @@ export async function POST(request: NextRequest) {
       details,
     });
 
-    const response = NextResponse.json(body, { status });
+    const errorCode = typeof body.error === 'string' ? body.error : undefined;
+    const extraDetails =
+      details ??
+      Object.fromEntries(
+        Object.entries(body).filter(([key]) => key !== 'error' && key !== 'message')
+      );
+    const responseBody = errorCode
+      ? buildErrorContract({
+          code: errorCode,
+          message: typeof body.message === 'string' ? body.message : String(body.error),
+          details: Object.keys(extraDetails).length > 0 ? extraDetails : undefined,
+        })
+      : body;
+
+    const response = NextResponse.json(responseBody, { status });
     response.headers.set('X-Correlation-ID', correlationId);
     return response;
   };

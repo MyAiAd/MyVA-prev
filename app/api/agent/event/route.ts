@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getZeroClawClient } from '@/lib/zeroclaw-client';
 import { registerAgentEventDedupe } from '@/lib/agent-event-dedupe';
+import { buildErrorContract } from '@/lib/error-contract';
 import {
   checkN8nRateLimit,
   getRetryAfterSeconds,
@@ -172,25 +173,49 @@ export async function POST(request: NextRequest) {
   const expectedToken = process.env.INTERNAL_SERVICE_TOKEN;
 
   if (!expectedToken || !internalToken || internalToken !== expectedToken) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'unauthorized',
+        message: 'Unauthorized internal event request.',
+      }),
+      { status: 401 }
+    );
   }
 
   let body: AgentEvent;
   try {
     body = await request.json() as AgentEvent;
   } catch {
-    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'validation_error',
+        message: 'Invalid JSON body.',
+      }),
+      { status: 400 }
+    );
   }
 
   const { user_id, event_type, event_id, source, data } = body;
 
   if (!user_id || !event_type || !data) {
-    return NextResponse.json({ error: 'user_id, event_type, and data are required' }, { status: 400 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'validation_error',
+        message: 'user_id, event_type, and data are required.',
+      }),
+      { status: 400 }
+    );
   }
 
   const validEventTypes: EventType[] = ['new_email', 'calendar_reminder', 'calendar_change'];
   if (!validEventTypes.includes(event_type)) {
-    return NextResponse.json({ error: `event_type must be one of: ${validEventTypes.join(', ')}` }, { status: 400 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'validation_error',
+        message: `event_type must be one of: ${validEventTypes.join(', ')}`,
+      }),
+      { status: 400 }
+    );
   }
 
   const normalizedSource =
@@ -204,7 +229,11 @@ export async function POST(request: NextRequest) {
   // Rate limit: 10 events per user per minute
   if (!checkRateLimit(user_id)) {
     return NextResponse.json(
-      { error: 'Rate limited', message: 'Too many events for this user. Try again in 1 minute.' },
+      buildErrorContract({
+        code: 'rate_limited',
+        message: 'Too many events for this user. Try again in 1 minute.',
+        retryAfterSeconds: 60,
+      }),
       { status: 429 }
     );
   }
@@ -223,7 +252,13 @@ export async function POST(request: NextRequest) {
     .single();
 
   if (!profile) {
-    return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'not_found',
+        message: 'User not found.',
+      }),
+      { status: 404 }
+    );
   }
 
   // Durable dedupe guard (prevents duplicate processing across restarts/deploys).
@@ -264,15 +299,18 @@ export async function POST(request: NextRequest) {
 
     const retryAfterSec = getRetryAfterSeconds(rate.state.reset_at);
     const response = NextResponse.json(
-      {
-        error: 'rate_limited',
+      buildErrorContract({
+        code: 'rate_limited',
         message: `Rate limit reached for ${workflowCategory} workflows.`,
-        category: workflowCategory,
-        limit: rate.state.limit,
-        used: rate.state.used,
-        remaining: rate.state.remaining,
-        reset_at: rate.state.reset_at,
-      },
+        retryAfterSeconds: retryAfterSec,
+        details: {
+          category: workflowCategory,
+          limit: rate.state.limit,
+          used: rate.state.used,
+          remaining: rate.state.remaining,
+          reset_at: rate.state.reset_at,
+        },
+      }),
       { status: 429 }
     );
     response.headers.set('Retry-After', String(retryAfterSec));
@@ -386,6 +424,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, message: 'Event queued for processing' });
   } catch (err) {
     console.error('[AgentEvent] Error routing event:', err);
-    return NextResponse.json({ error: 'Failed to route event' }, { status: 500 });
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'internal_error',
+        message: 'Failed to route event.',
+      }),
+      { status: 500 }
+    );
   }
 }
