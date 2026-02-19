@@ -54,6 +54,7 @@ These are required for base app + n8n integration to function.
 
 - `AGENT_BACKEND` (default `zeroclaw`)
 - `N8N_HOST_PORT` (default `5678` in PM2-host topology)
+- `N8N_MCP_PATH_TOKEN` (optional path token if MCP URL path differs from auth token)
 - `ZEROCLAW_PROVIDER`
 - `ZEROCLAW_MODEL`
 - `ZEROCLAW_TEMPERATURE`

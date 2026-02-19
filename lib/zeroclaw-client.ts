@@ -26,7 +26,7 @@ import { exec } from "child_process";
 import { existsSync, mkdirSync, writeFileSync } from "fs";
 import { promisify } from "util";
 import { join } from "path";
-import { getN8nInternalUrl } from "@/lib/n8n-runtime";
+import { getN8nInternalUrl, getN8nMcpPathToken, getN8nMcpToken } from "@/lib/n8n-runtime";
 
 const execAsync = promisify(exec);
 
@@ -190,10 +190,11 @@ export class ZeroClawClient {
    * Returns undefined if n8n MCP is not configured or user has no connected services.
    */
   buildN8nMcpConfig(connectedServices?: string[]): string | undefined {
-    const mcpToken = process.env.N8N_MCP_TOKEN;
+    const mcpToken = getN8nMcpToken();
+    const mcpPathToken = getN8nMcpPathToken();
     const n8nUrl = getN8nInternalUrl();
 
-    if (!mcpToken) {
+    if (!mcpToken || !mcpPathToken) {
       return undefined;
     }
 
@@ -207,7 +208,7 @@ export class ZeroClawClient {
       servers: {
         n8n: {
           transport: "sse",
-          url: `${n8nUrl}/mcp/${mcpToken}`,
+          url: `${n8nUrl}/mcp/${mcpPathToken}`,
           headers: {
             Authorization: `Bearer ${mcpToken}`,
           },

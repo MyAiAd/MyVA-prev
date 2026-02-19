@@ -29,3 +29,16 @@ export function getN8nInternalUrl(): string {
   if (configured) return configured;
   return getDefaultN8nInternalUrl();
 }
+
+export function getN8nMcpToken(): string | undefined {
+  const token = process.env.N8N_MCP_TOKEN?.trim();
+  return token && token.length > 0 ? token : undefined;
+}
+
+export function getN8nMcpPathToken(): string | undefined {
+  const explicitPathToken = process.env.N8N_MCP_PATH_TOKEN?.trim();
+  if (explicitPathToken && explicitPathToken.length > 0) {
+    return explicitPathToken;
+  }
+  return getN8nMcpToken();
+}

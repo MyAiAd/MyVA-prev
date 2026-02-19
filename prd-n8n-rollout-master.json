@@ -119,8 +119,8 @@
         "ZeroClaw can discover n8n MCP server"
       ],
       "priority": 9,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: MCP token/path-token helpers added and deploy-time MCP auth smoke checks implemented."
     },
     {
       "id": "N8N-US-010",

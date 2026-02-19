@@ -367,6 +367,40 @@ wait_for_docker_exec() {
     fi
 }
 
+check_n8n_mcp_endpoint() {
+    local path_token="${N8N_MCP_PATH_TOKEN:-$N8N_MCP_TOKEN}"
+    local mcp_url="${N8N_INTERNAL_URL%/}/mcp/${path_token}"
+    local http_code="000"
+
+    if [ "${APP_RUNTIME_MODE:-pm2-docker-hybrid}" = "docker-first" ] && [ "$DOCKER_AVAILABLE" = true ]; then
+        http_code=$(docker exec myva-n8n sh -c "curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer ${N8N_MCP_TOKEN}' --max-time 8 'http://localhost:5678/mcp/${path_token}'" 2>/dev/null || echo "000")
+    else
+        http_code=$(curl -s -o /dev/null -w "%{http_code}" -H "Authorization: Bearer ${N8N_MCP_TOKEN}" --max-time 8 "${mcp_url}" || echo "000")
+    fi
+
+    case "$http_code" in
+        200|204|400|405)
+            log_info "✓ n8n MCP endpoint reachable (HTTP ${http_code})"
+            ;;
+        401|403)
+            log_error "✗ n8n MCP endpoint auth failed (HTTP ${http_code}). Check N8N_MCP_TOKEN."
+            exit 1
+            ;;
+        404)
+            log_error "✗ n8n MCP endpoint not found (HTTP 404). Check MCP enablement/path token."
+            exit 1
+            ;;
+        000)
+            log_error "✗ n8n MCP endpoint unreachable. Check N8N_INTERNAL_URL and n8n service status."
+            exit 1
+            ;;
+        *)
+            log_error "✗ n8n MCP endpoint returned unexpected HTTP ${http_code}"
+            exit 1
+            ;;
+    esac
+}
+
 # Check Next.js (required — exposed on the host via PM2/port 3000)
 wait_for_http "Next.js app" "http://localhost:3000" 6 5 1
 
@@ -385,6 +419,7 @@ if [ "${APP_RUNTIME_MODE:-pm2-docker-hybrid}" = "docker-first" ]; then
 else
     wait_for_http "n8n service" "${N8N_INTERNAL_URL%/}/healthz" 12 5 1
 fi
+check_n8n_mcp_endpoint
 
 # Check Whisper via docker exec — Whisper uses `expose:` not `ports:`, so it is
 # reachable only inside the Docker network, never via host localhost:8000.

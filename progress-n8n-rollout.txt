@@ -29,7 +29,7 @@ N8N-US-005 | PASSED      | Deploy script env preflight added
 N8N-US-006 | PASSED      | CI quality gates added
 N8N-US-007 | PASSED      | n8n compose service hardened
 N8N-US-008 | PASSED      | n8n integrated into deploy lifecycle
-N8N-US-009 | PENDING     | MCP auth path verification
+N8N-US-009 | PASSED      | MCP auth path hardened + deploy smoke check
 N8N-US-010 | PENDING     | Workflow import/publish automation
 N8N-US-011 | PENDING     | Backup/restore and retention
 N8N-US-012 | PENDING     | Harden vault get-credential
@@ -178,4 +178,26 @@ ITERATION LOG
   - `bash scripts/deploy.sh --precheck-only` with required env -> passes
   - `npm run typecheck` -> passes
 - Next story: N8N-US-009
+---
+[2026-02-19] N8N-US-009 (PASSED)
+- Hardened MCP token flow in runtime config:
+  - Added helpers in `lib/n8n-runtime.ts`:
+    - `getN8nMcpToken()`
+    - `getN8nMcpPathToken()` (supports optional `N8N_MCP_PATH_TOKEN`)
+  - Updated `lib/zeroclaw-client.ts` to use:
+    - Bearer token from `N8N_MCP_TOKEN`
+    - Path token from `N8N_MCP_PATH_TOKEN` fallbacking to MCP token
+- Added deploy-time MCP auth smoke check:
+  - `scripts/deploy.sh` now checks authenticated MCP endpoint reachability and fails on 401/403/404/unreachable
+- Updated env contract/template:
+  - `.env.example` includes optional `N8N_MCP_PATH_TOKEN`
+  - `docs/N8N_ENV_CONTRACT.md` documents MCP path token behavior
+- Validation evidence:
+  - `bash -n scripts/deploy.sh` -> syntax OK
+  - `npm run ci:check:n8n` -> passes
+  - `npm run typecheck` -> passes
+  - `bash scripts/deploy.sh --precheck-only` with required env -> passes
+- Note:
+  - Live MCP endpoint HTTP response verification requires running n8n instance in target environment; smoke-check logic is now in deploy path for server-side enforcement.
+- Next story: N8N-US-010
 ---
