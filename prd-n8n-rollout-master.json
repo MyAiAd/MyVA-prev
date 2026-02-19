@@ -314,8 +314,8 @@
         "Not-connected path returns structured error"
       ],
       "priority": 24,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: removed hardcoded calendar identity and switched calendar workflow credentials/resources to tenant-scoped expressions."
     },
     {
       "id": "N8N-US-025",

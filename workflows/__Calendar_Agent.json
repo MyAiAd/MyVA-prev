@@ -16,8 +16,7 @@
       ],
       "credentials": {
         "openAiApi": {
-          "id": "pnxIicRJv7Gn9OjJ",
-          "name": "OpenAi account"
+          "name": "={{ $json.openai_credential_name || (\"openAiApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -28,7 +27,7 @@
             {
               "id": "7ab380a2-a8d3-421c-ab4e-748ea8fb7904",
               "name": "response",
-              "value": "Unable to perform task. Please try again.",
+              "value": "{\"error\":\"not_connected\",\"message\":\"Calendar service is not connected for this user. Connect Google Workspace in Settings and retry.\"}",
               "type": "string"
             }
           ]
@@ -72,7 +71,7 @@
         "promptType": "define",
         "text": "={{ $json.query }}",
         "options": {
-          "systemMessage": "=# Overview\nYou are a calendar assistant. Your responsibilities include creating, getting, and deleting events in the user's calendar.\n\n**Calendar Management Tools**  \n   - Use \"Create Event with Attendee\" when an event includes a participant.  \n   - Use \"Create Event\" for solo events.   \n   - Use \"Get Events\" to fetch calendar schedules when requested.\n   - Use \"Delete Event\" to delete an event. You must use \"Get Events\" first to get the ID of the event to delete.\n   - Use \"Update Event\" to update an event. You must use \"Get Events\" first to get the ID of the event to update.\n\n## Final Notes\nHere is the current date/time: {{ $now }}\nIf a duration for an event isn't specified, assume it will be one hour."
+          "systemMessage": "=# Overview\nYou are a multi-tenant calendar assistant for MyVA users.\n\n## Tenant Safety Rules\n- Execute requests only for the tenant identified by user_id in workflow input.\n- Use tenant-scoped Google Calendar credentials.\n- Use the provided calendar_id input when available; otherwise default to primary.\n- If credentials are missing/disconnected, return a clear not_connected error message.\n\n## Calendar Management Tools\n- Use \"Create Event with Attendee\" when an event includes a participant.\n- Use \"Create Event\" for solo events.\n- Use \"Get Events\" to fetch schedules.\n- Use \"Delete Event\" only after obtaining event ID via Get Events.\n- Use \"Update Event\" only after obtaining event ID via Get Events.\n\n## Final Notes\n- Current date/time: {{ $now }}\n- If duration is unspecified, default to one hour."
         }
       },
       "id": "586ee547-7599-4511-af20-681e61d55a88",
@@ -88,9 +87,8 @@
       "parameters": {
         "calendar": {
           "__rl": true,
-          "value": "sage@myai.ad",
-          "mode": "list",
-          "cachedResultName": "sage@myai.ad"
+          "value": "={{ $json.calendar_id || \"primary\" }}",
+          "mode": "id"
         },
         "start": "={{ $fromAI(\"eventStart\") }}",
         "end": "={{ $fromAI(\"eventEnd\") }}",
@@ -111,8 +109,7 @@
       ],
       "credentials": {
         "googleCalendarOAuth2Api": {
-          "id": "lF8Wws54e3NrsgI8",
-          "name": "Google Calendar account"
+          "name": "={{ $json.google_calendar_credential_name || (\"googleCalendarOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -120,9 +117,8 @@
       "parameters": {
         "calendar": {
           "__rl": true,
-          "value": "sage@myai.ad",
-          "mode": "list",
-          "cachedResultName": "sage@myai.ad"
+          "value": "={{ $json.calendar_id || \"primary\" }}",
+          "mode": "id"
         },
         "start": "={{ $fromAI(\"eventStart\") }}",
         "end": "={{ $fromAI(\"eventEnd\") }}",
@@ -141,8 +137,7 @@
       ],
       "credentials": {
         "googleCalendarOAuth2Api": {
-          "id": "lF8Wws54e3NrsgI8",
-          "name": "Google Calendar account"
+          "name": "={{ $json.google_calendar_credential_name || (\"googleCalendarOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -151,9 +146,8 @@
         "operation": "getAll",
         "calendar": {
           "__rl": true,
-          "value": "sage@myai.ad",
-          "mode": "list",
-          "cachedResultName": "sage@myai.ad"
+          "value": "={{ $json.calendar_id || \"primary\" }}",
+          "mode": "id"
         },
         "timeMin": "={{ $fromAI(\"dayBefore\",\"the day before the date the user requested\") }}",
         "timeMax": "={{ $fromAI(\"dayAfter\",\"the day after the date the user requested\") }}",
@@ -169,8 +163,7 @@
       ],
       "credentials": {
         "googleCalendarOAuth2Api": {
-          "id": "lF8Wws54e3NrsgI8",
-          "name": "Google Calendar account"
+          "name": "={{ $json.google_calendar_credential_name || (\"googleCalendarOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -179,9 +172,8 @@
         "operation": "delete",
         "calendar": {
           "__rl": true,
-          "value": "sage@myai.ad",
-          "mode": "list",
-          "cachedResultName": "sage@myai.ad"
+          "value": "={{ $json.calendar_id || \"primary\" }}",
+          "mode": "id"
         },
         "eventId": "={{ $fromAI(\"eventID\") }}",
         "options": {}
@@ -196,8 +188,7 @@
       ],
       "credentials": {
         "googleCalendarOAuth2Api": {
-          "id": "lF8Wws54e3NrsgI8",
-          "name": "Google Calendar account"
+          "name": "={{ $json.google_calendar_credential_name || (\"googleCalendarOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -206,9 +197,8 @@
         "operation": "update",
         "calendar": {
           "__rl": true,
-          "value": "sage@myai.ad",
-          "mode": "list",
-          "cachedResultName": "sage@myai.ad"
+          "value": "={{ $json.calendar_id || \"primary\" }}",
+          "mode": "id"
         },
         "eventId": "={{ $fromAI(\"eventID\") }}",
         "updateFields": {
@@ -226,8 +216,7 @@
       ],
       "credentials": {
         "googleCalendarOAuth2Api": {
-          "id": "lF8Wws54e3NrsgI8",
-          "name": "Google Calendar account"
+          "name": "={{ $json.google_calendar_credential_name || (\"googleCalendarOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
