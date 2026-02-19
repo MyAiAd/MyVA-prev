@@ -1,0 +1,50 @@
+name: CI Quality Gates
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+      - cursor/**
+
+jobs:
+  quality-gates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: n8n runtime contract guard
+        run: npm run ci:check:n8n
+
+      - name: n8n env validator smoke test
+        env:
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: test_anon
+          SUPABASE_SERVICE_ROLE_KEY: test_service
+          INTERNAL_SERVICE_TOKEN: test_internal
+          ZEROCLAW_COMPOSE_DIR: /srv/MyVA
+          N8N_INTERNAL_URL: http://127.0.0.1:5678
+          N8N_API_KEY: test_n8n_api
+          N8N_MCP_TOKEN: test_n8n_mcp
+          N8N_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef
+          N8N_DB_HOST: db.internal
+          N8N_DB_PORT: 5432
+          N8N_DB_NAME: postgres
+          N8N_DB_USER: postgres
+          N8N_DB_PASSWORD: test_db_password
+          N8N_WEBHOOK_URL: https://automation.example.com/
+        run: npm run env:validate:n8n

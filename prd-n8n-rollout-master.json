@@ -80,8 +80,8 @@
         "Intentional regression fails CI"
       ],
       "priority": 6,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: added CI quality-gates workflow with typecheck + n8n contract and env checks."
     },
     {
       "id": "N8N-US-007",
