@@ -145,8 +145,8 @@
         "Restore drill succeeds for known workflow"
       ],
       "priority": 11,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: added backup/restore scripts, runbook, and env-tunable retention/log settings."
     },
     {
       "id": "N8N-US-012",

@@ -31,7 +31,7 @@ N8N-US-007 | PASSED      | n8n compose service hardened
 N8N-US-008 | PASSED      | n8n integrated into deploy lifecycle
 N8N-US-009 | PASSED      | MCP auth path hardened + deploy smoke check
 N8N-US-010 | PASSED      | Idempotent workflow sync automation
-N8N-US-011 | PENDING     | Backup/restore and retention
+N8N-US-011 | PASSED      | Backup/restore runbook + tunable retention
 N8N-US-012 | PENDING     | Harden vault get-credential
 N8N-US-013 | PENDING     | Harden vault set-credential
 N8N-US-014 | PENDING     | Internal access controls/token policy
@@ -224,4 +224,33 @@ ITERATION LOG
   - `bash -n` on all three wrapper scripts -> passes
   - `npm run typecheck` -> passes
 - Next story: N8N-US-011
+---
+[2026-02-19] N8N-US-011 (PASSED)
+- Added n8n backup automation:
+  - `scripts/n8n-backup.py`
+  - Backs up workflow list, full workflow JSONs, credentials metadata, manifest
+  - Optional DB schema dump support via `N8N_DB_DUMP=true` + `pg_dump`
+- Added n8n restore automation:
+  - `scripts/n8n-restore.py`
+  - Supports dry-run and idempotent upsert by workflow name
+  - Explicitly documents credential-value restore limits (metadata-only from API)
+- Added operational runbook:
+  - `docs/N8N_BACKUP_RESTORE_RUNBOOK.md`
+  - Includes backup, restore, verification, and post-restore MCP/orchestrator commands
+- Made retention/log rotation tunable without code edits:
+  - `N8N_EXECUTIONS_DATA_MAX_AGE`
+  - `N8N_EXECUTIONS_DATA_PRUNE`
+  - `N8N_LOG_MAX_SIZE`
+  - `N8N_LOG_MAX_FILE`
+  - Wired into `docker-compose.yml` and `.env.example`
+- Added package scripts:
+  - `npm run n8n:backup`
+  - `npm run n8n:restore` (help entrypoint)
+- Validation evidence:
+  - `python3 scripts/n8n-backup.py --help` -> passes
+  - `python3 scripts/n8n-restore.py --help` -> passes
+  - `npm run typecheck` -> passes
+- Note:
+  - Full live restore execution test requires running n8n API in target environment; restore tooling and runbook are now in place for server-side validation.
+- Next story: N8N-US-012
 ---

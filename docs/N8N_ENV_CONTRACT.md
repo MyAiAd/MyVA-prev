@@ -55,6 +55,10 @@ These are required for base app + n8n integration to function.
 - `AGENT_BACKEND` (default `zeroclaw`)
 - `N8N_HOST_PORT` (default `5678` in PM2-host topology)
 - `N8N_MCP_PATH_TOKEN` (optional path token if MCP URL path differs from auth token)
+- `N8N_EXECUTIONS_DATA_MAX_AGE` (default `168` hours = 7 days)
+- `N8N_EXECUTIONS_DATA_PRUNE` (default `true`)
+- `N8N_LOG_MAX_SIZE` (default `50m`)
+- `N8N_LOG_MAX_FILE` (default `3`)
 - `ZEROCLAW_PROVIDER`
 - `ZEROCLAW_MODEL`
 - `ZEROCLAW_TEMPERATURE`

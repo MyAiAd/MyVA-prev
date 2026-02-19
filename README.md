@@ -232,6 +232,7 @@ npm run db:push      # Push Supabase migrations
 ## Deployment
 
 See [DEPLOYMENT_GUIDE.md](./DEPLOYMENT_GUIDE.md) for full deployment instructions to Hetzner VPS with Docker Compose.
+For n8n workflow backup/restore operations, see [docs/N8N_BACKUP_RESTORE_RUNBOOK.md](./docs/N8N_BACKUP_RESTORE_RUNBOOK.md).
 
 Quick steps:
 1. Provision Hetzner VPS (4 CPU, 16GB RAM minimum)
