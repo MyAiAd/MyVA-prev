@@ -37,7 +37,7 @@ N8N-US-013 | PASSED      | set-credential endpoint hardened
 N8N-US-014 | PASSED      | Internal network + token auth guard
 N8N-US-015 | PASSED      | Credential operation audit trail
 N8N-US-016 | PASSED      | Google OAuth + n8n provisioning hardened
-N8N-US-017 | PENDING     | HubSpot OAuth + n8n provisioning
+N8N-US-017 | PASSED      | HubSpot OAuth + n8n provisioning hardened
 N8N-US-018 | PENDING     | OpenAI key + n8n provisioning
 N8N-US-019 | PENDING     | HeyGen/Tavily/RentCast key flows
 N8N-US-020 | PENDING     | Social OAuth hardening
@@ -341,4 +341,22 @@ ITERATION LOG
 - Validation evidence:
   - `npm run typecheck` -> passes
 - Next story: N8N-US-017
+---
+[2026-02-19] N8N-US-017 (PASSED)
+- Hardened HubSpot OAuth connect/callback/disconnect flow:
+  - Added runtime pinning (`runtime = 'nodejs'`) for HubSpot routes
+  - Added OAuth state cookie issuance + timing-safe callback state verification
+  - Added explicit HubSpot env configuration guards
+  - Added robust token exchange checks (`response.ok`, payload validation)
+- Enforced deterministic token + n8n credential synchronization:
+  - Vault token write now checks RPC success
+  - n8n credential provisioning failure now triggers rollback (Vault delete + n8n delete) and returns explicit error
+  - `user_connections` upsert now checks DB errors
+- Hardened disconnect behavior:
+  - Vault delete errors now surfaced
+  - n8n credential delete failures now return 502 (not silently ignored)
+  - revoke status update errors now surfaced
+- Validation evidence:
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-018
 ---

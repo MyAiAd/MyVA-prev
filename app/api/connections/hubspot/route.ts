@@ -5,7 +5,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
+import { randomUUID } from 'crypto';
 import { deleteN8nCredential } from '@/lib/n8n-credentials';
+
+export const runtime = 'nodejs';
 
 const HUBSPOT_SCOPES = [
   'crm.objects.contacts.read',
@@ -45,14 +48,26 @@ export async function POST() {
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
   const redirectUri = `${baseUrl}/api/auth/callback/hubspot`;
+  if (!process.env.HUBSPOT_CLIENT_ID) {
+    return NextResponse.json({ error: 'HubSpot OAuth is not configured' }, { status: 500 });
+  }
+  const oauthState = `${user.id}:${randomUUID()}`;
 
   const authUrl = new URL('https://app.hubspot.com/oauth/authorize');
-  authUrl.searchParams.set('client_id', process.env.HUBSPOT_CLIENT_ID!);
+  authUrl.searchParams.set('client_id', process.env.HUBSPOT_CLIENT_ID);
   authUrl.searchParams.set('redirect_uri', redirectUri);
   authUrl.searchParams.set('scope', HUBSPOT_SCOPES);
-  authUrl.searchParams.set('state', user.id);
+  authUrl.searchParams.set('state', oauthState);
 
-  return NextResponse.json({ redirect_url: authUrl.toString() });
+  const response = NextResponse.json({ redirect_url: authUrl.toString() });
+  response.cookies.set('hubspot_oauth_state', oauthState, {
+    httpOnly: true,
+    secure: baseUrl.startsWith('https://'),
+    sameSite: 'lax',
+    path: '/api/auth/callback/hubspot',
+    maxAge: 60 * 10,
+  });
+  return response;
 }
 
 export async function DELETE() {
@@ -60,19 +75,26 @@ export async function DELETE() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
 
-  await supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'hubspot_token' });
+  const vaultDelete = await supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'hubspot_token' });
+  if (vaultDelete.error) {
+    return NextResponse.json({ error: 'Failed to remove HubSpot token from Vault' }, { status: 500 });
+  }
 
   try {
     await deleteN8nCredential(user.id, 'hubspotApi');
   } catch (err) {
-    console.error('n8n credential deletion failed (non-fatal):', err);
+    console.error('n8n credential deletion failed:', err);
+    return NextResponse.json({ error: 'Failed to remove HubSpot credential from n8n' }, { status: 502 });
   }
 
-  await supabase
+  const revokeUpdate = await supabase
     .from('user_connections')
     .update({ revoked_at: new Date().toISOString() })
     .eq('user_id', user.id)
     .eq('provider', 'hubspot');
+  if (revokeUpdate.error) {
+    return NextResponse.json({ error: 'Failed to mark HubSpot connection as revoked' }, { status: 500 });
+  }
 
   return NextResponse.json({ success: true });
 }

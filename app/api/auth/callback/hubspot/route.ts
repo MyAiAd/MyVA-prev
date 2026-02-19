@@ -5,25 +5,59 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
-import { createN8nCredential } from '@/lib/n8n-credentials';
+import { timingSafeEqual } from 'crypto';
+import { createN8nCredential, deleteN8nCredential } from '@/lib/n8n-credentials';
+
+export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get('code');
+  const state = url.searchParams.get('state');
   const error = url.searchParams.get('error');
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
-  if (error || !code) {
-    return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?error=hubspot_oauth_failed&section=connections`
+  const redirectWithError = (errorCode: string) => {
+    const response = NextResponse.redirect(
+      `${baseUrl}/dashboard/settings?error=${errorCode}&section=connections`
     );
-  }
+    response.cookies.set('hubspot_oauth_state', '', {
+      path: '/api/auth/callback/hubspot',
+      maxAge: 0,
+    });
+    return response;
+  };
+
+  const redirectWithSuccess = () => {
+    const response = NextResponse.redirect(
+      `${baseUrl}/dashboard/settings?hubspot_connected=true&section=connections`
+    );
+    response.cookies.set('hubspot_oauth_state', '', {
+      path: '/api/auth/callback/hubspot',
+      maxAge: 0,
+    });
+    return response;
+  };
+
+  if (error || !code) return redirectWithError('hubspot_oauth_failed');
 
   const supabase = createRouteHandlerClient({ cookies });
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.redirect(`${baseUrl}/auth?error=not_authenticated`);
+    return redirectWithError('not_authenticated');
+  }
+
+  const storedState = request.cookies.get('hubspot_oauth_state')?.value;
+  if (!state || !storedState || state.length !== storedState.length) {
+    return redirectWithError('hubspot_state_mismatch');
+  }
+  if (!timingSafeEqual(Buffer.from(state), Buffer.from(storedState)) || !state.startsWith(`${user.id}:`)) {
+    return redirectWithError('hubspot_state_mismatch');
+  }
+
+  if (!process.env.HUBSPOT_CLIENT_ID || !process.env.HUBSPOT_CLIENT_SECRET) {
+    return redirectWithError('hubspot_oauth_not_configured');
   }
 
   try {
@@ -32,32 +66,34 @@ export async function GET(request: NextRequest) {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         grant_type: 'authorization_code',
-        client_id: process.env.HUBSPOT_CLIENT_ID!,
-        client_secret: process.env.HUBSPOT_CLIENT_SECRET!,
+        client_id: process.env.HUBSPOT_CLIENT_ID,
+        client_secret: process.env.HUBSPOT_CLIENT_SECRET,
         redirect_uri: `${baseUrl}/api/auth/callback/hubspot`,
         code,
       }),
     });
 
-    const tokenData = await tokenResponse.json() as {
+    const tokenData = await tokenResponse.json().catch(() => ({})) as {
       access_token?: string;
       refresh_token?: string;
       hub_id?: number;
+      expires_in?: number;
       error?: string;
     };
 
-    if (tokenData.error || !tokenData.access_token) {
-      return NextResponse.redirect(
-        `${baseUrl}/dashboard/settings?error=hubspot_token_failed&section=connections`
-      );
+    if (!tokenResponse.ok || tokenData.error || !tokenData.access_token) {
+      return redirectWithError('hubspot_token_failed');
     }
 
     // Store token in Vault
-    await supabase.rpc('store_api_key', {
+    const vaultStore = await supabase.rpc('store_api_key', {
       p_user_id: user.id,
       p_key_name: 'hubspot_token',
       p_key_value: tokenData.access_token,
     });
+    if (vaultStore.error) {
+      return redirectWithError('hubspot_store_token_failed');
+    }
 
     // Provision n8n credential
     try {
@@ -65,34 +101,39 @@ export async function GET(request: NextRequest) {
         accessToken: tokenData.access_token,
       });
     } catch (n8nErr) {
-      console.error('n8n HubSpot credential provisioning failed (non-fatal):', n8nErr);
+      await Promise.allSettled([
+        supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'hubspot_token' }),
+        deleteN8nCredential(user.id, 'hubspotApi'),
+      ]);
+      console.error('n8n HubSpot credential provisioning failed:', n8nErr);
+      return redirectWithError('hubspot_n8n_provision_failed');
     }
 
     // Upsert user_connections
-    await supabase.from('user_connections').upsert(
+    const upsert = await supabase.from('user_connections').upsert(
       {
         user_id: user.id,
         provider: 'hubspot',
         provider_user_id: String(tokenData.hub_id ?? user.id),
-        display_name: `HubSpot Hub #${tokenData.hub_id}`,
+        display_name: tokenData.hub_id ? `HubSpot Hub #${tokenData.hub_id}` : 'HubSpot Account',
         access_token_vault_key: `hubspot_token_${user.id}`,
         metadata: {
           hub_id: tokenData.hub_id,
           has_refresh_token: !!tokenData.refresh_token,
+          expires_in: tokenData.expires_in,
         },
         connected_at: new Date().toISOString(),
         revoked_at: null,
       },
       { onConflict: 'user_id,provider' }
     );
+    if (upsert.error) {
+      return redirectWithError('hubspot_connection_upsert_failed');
+    }
 
-    return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?hubspot_connected=true&section=connections`
-    );
+    return redirectWithSuccess();
   } catch (err) {
     console.error('HubSpot OAuth callback error:', err);
-    return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?error=hubspot_oauth_failed&section=connections`
-    );
+    return redirectWithError('hubspot_oauth_failed');
   }
 }
