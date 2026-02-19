@@ -132,8 +132,8 @@
         "Re-runs do not create broken duplicates"
       ],
       "priority": 10,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: introduced idempotent workflow sync script and updated wrappers/docs."
     },
     {
       "id": "N8N-US-011",

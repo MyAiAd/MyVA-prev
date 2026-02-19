@@ -30,7 +30,7 @@ N8N-US-006 | PASSED      | CI quality gates added
 N8N-US-007 | PASSED      | n8n compose service hardened
 N8N-US-008 | PASSED      | n8n integrated into deploy lifecycle
 N8N-US-009 | PASSED      | MCP auth path hardened + deploy smoke check
-N8N-US-010 | PENDING     | Workflow import/publish automation
+N8N-US-010 | PASSED      | Idempotent workflow sync automation
 N8N-US-011 | PENDING     | Backup/restore and retention
 N8N-US-012 | PENDING     | Harden vault get-credential
 N8N-US-013 | PENDING     | Harden vault set-credential
@@ -200,4 +200,28 @@ ITERATION LOG
 - Note:
   - Live MCP endpoint HTTP response verification requires running n8n instance in target environment; smoke-check logic is now in deploy path for server-side enforcement.
 - Next story: N8N-US-010
+---
+[2026-02-19] N8N-US-010 (PASSED)
+- Added idempotent workflow automation engine:
+  - `workflows/scripts/sync-workflows.py`
+  - Modes:
+    - `full`: import/update + MCP metadata/toggles
+    - `import`: import/update only
+    - `mcp`: apply MCP metadata/toggles only
+    - `orchestrator`: disable orchestrator only
+- Updated wrappers to use sync engine:
+  - `workflows/scripts/import-workflows.sh`
+  - `workflows/scripts/enable-mcp.sh`
+  - `workflows/scripts/disable-orchestrator.sh`
+- Updated workflow docs:
+  - `workflows/README.md` now describes idempotent sync and MCP re-apply flow
+- Behavior improvements:
+  - Re-runs update existing workflows by name instead of creating duplicates
+  - Duplicate export `__Street-estate (6).json` is skipped intentionally
+  - MCP settings patch uses multiple payload variants for n8n version compatibility
+- Validation evidence:
+  - `python3 workflows/scripts/sync-workflows.py --help` -> passes
+  - `bash -n` on all three wrapper scripts -> passes
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-011
 ---

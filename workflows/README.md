@@ -10,16 +10,21 @@ Each workflow has been modified from the original single-tenant versions to:
 3. Remove Telegram delivery (ZeroClaw handles delivery to the user)
 4. Enable MCP access with descriptive tool descriptions
 
-## Import All Workflows
+## Sync Workflows (Idempotent)
 
 ```bash
 # Set your n8n API key (from n8n Settings > API)
 export N8N_API_KEY=your_api_key_here
 export N8N_URL=http://localhost:5678  # or http://n8n:5678 from inside Docker
 
-# Import all workflows
+# Import/update workflows and apply MCP metadata
 ./scripts/import-workflows.sh
 ```
+
+The sync script is idempotent:
+- Existing workflows are updated in place by name
+- Missing workflows are created
+- Re-running does not create duplicate copies
 
 ## Workflow Descriptions (MCP Tool Names)
 
@@ -60,17 +65,16 @@ Each workflow follows this pattern at the start:
 [Use credential in Gmail/Calendar/Drive nodes]
 ```
 
-## After Import: Enable MCP Access
+## MCP Metadata / Toggle Sync
 
-For each workflow (except MyAi_Personal_Assistant), after import:
+If workflows are already imported and you only want to re-apply MCP metadata:
 
-1. Open workflow in n8n admin UI
-2. Click "..." → Settings
-3. Enable "Available in MCP"
-4. Set description from the table above
-5. Save and Publish
+```bash
+./scripts/enable-mcp.sh
+```
 
-Or use the API script: `./scripts/enable-mcp.sh`
+> Note: n8n MCP settings fields may vary by n8n version.  
+> The sync script applies multiple API payload variants and will print a warning if your instance requires manual UI toggles.
 
 ## US-018: Disable Orchestrator
 
