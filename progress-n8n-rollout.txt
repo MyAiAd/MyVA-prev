@@ -25,7 +25,7 @@ N8N-US-001 | PASSED      | Checklist/PRD/tracker created
 N8N-US-002 | PASSED      | Environment contract + validator
 N8N-US-003 | PASSED      | Typecheck tooling restored and green
 N8N-US-004 | PASSED      | Runtime topology contract implemented
-N8N-US-005 | PENDING     | Deploy preflight checks
+N8N-US-005 | PASSED      | Deploy script env preflight added
 N8N-US-006 | PENDING     | CI gate for n8n
 N8N-US-007 | PENDING     | n8n compose hardening
 N8N-US-008 | PENDING     | Deploy lifecycle integration
@@ -115,4 +115,19 @@ ITERATION LOG
   - `npm run typecheck` passes
   - `rg` confirms no scattered runtime `N8N_INTERNAL_URL ?? http://n8n:5678` fallbacks outside topology helper
 - Next story: N8N-US-005
+---
+[2026-02-19] N8N-US-005 (PASSED)
+- Added deploy fail-fast env validation to `scripts/deploy.sh`:
+  - Checks required n8n/ZeroClaw/Supabase/internal-token vars
+  - Rejects placeholder values (replace_/your_/example/etc.)
+  - Prints actionable missing-variable list and exits early
+- Added env file auto-load support in deploy script (`.env`, `.env.local`, `.env.production`)
+- Added `--precheck-only` mode for independent preflight execution without full deploy
+- Made `REPO_DIR` overridable (`REPO_DIR=${REPO_DIR:-/srv/MyVA}`) to support safe local validation/testing
+- Updated `docs/N8N_ENV_CONTRACT.md` with deploy precheck command
+- Validation evidence:
+  - `DEPLOY_USER=ubuntu REPO_DIR=/workspace bash scripts/deploy.sh` -> fails early with missing env list
+  - `DEPLOY_USER=ubuntu REPO_DIR=/workspace ... bash scripts/deploy.sh --precheck-only` -> passes when required vars provided
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-006
 ---

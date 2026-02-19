@@ -67,8 +67,8 @@
         "Preflight can be run independently"
       ],
       "priority": 5,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: deploy.sh now performs fail-fast env preflight and supports --precheck-only."
     },
     {
       "id": "N8N-US-006",

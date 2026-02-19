@@ -2,7 +2,7 @@
 # MyVA Platform Deployment Script
 # US-097: Automated deployment with health checks
 #
-# Usage: ./scripts/deploy.sh [--production]
+# Usage: ./scripts/deploy.sh [--production] [--precheck-only]
 #
 # Idempotent: Safe to run multiple times
 # Logs to: /srv/MyVA/logs/deploy.log (fallback: /tmp/myva-deploy.log)
@@ -10,12 +10,19 @@
 set -e
 
 # Configuration
-REPO_DIR="/srv/MyVA"
+REPO_DIR="${REPO_DIR:-/srv/MyVA}"
 LOG_DIR="${REPO_DIR}/logs"
 LOG_FILE="${LOG_DIR}/deploy.log"
 FALLBACK_LOG_FILE="/tmp/myva-deploy.log"
 DEPLOY_USER="${DEPLOY_USER:-deploy}"
 NODE_ENV="${NODE_ENV:-production}"
+PRECHECK_ONLY=false
+
+for arg in "$@"; do
+    if [ "$arg" = "--precheck-only" ]; then
+        PRECHECK_ONLY=true
+    fi
+done
 
 # Colors for output
 RED='\033[0;31m'
@@ -42,6 +49,94 @@ log_warn() {
 
 log_error() {
     log "ERROR" "${RED}$@${NC}"
+}
+
+# Preflight env validation helpers
+ENV_FILE_LOADED=""
+MISSING_ENV_VARS=()
+
+is_placeholder_value() {
+    local value="${1:-}"
+    local lowered="${value,,}"
+    [[ "$lowered" =~ ^(replace_|your_|change_me|example|todo|required|<) ]]
+}
+
+load_env_file() {
+    local candidate
+    for candidate in ".env" ".env.local" ".env.production"; do
+        if [ -f "$candidate" ]; then
+            ENV_FILE_LOADED="$candidate"
+            set -a
+            # shellcheck disable=SC1090
+            . "$candidate"
+            set +a
+            return 0
+        fi
+    done
+    return 1
+}
+
+check_required_var() {
+    local var_name="$1"
+    local reason="$2"
+    local value="${!var_name:-}"
+
+    if [ -z "$value" ] || is_placeholder_value "$value"; then
+        MISSING_ENV_VARS+=("${var_name} (${reason})")
+    fi
+}
+
+run_env_preflight_checks() {
+    MISSING_ENV_VARS=()
+    log_info "Preflight: validating required environment variables..."
+
+    if load_env_file; then
+        log_info "Loaded environment from ${ENV_FILE_LOADED}"
+    else
+        log_warn "No .env/.env.local/.env.production file found in ${REPO_DIR}"
+    fi
+
+    # Core application + secret access
+    check_required_var "NEXT_PUBLIC_SUPABASE_URL" "Supabase project URL"
+    check_required_var "NEXT_PUBLIC_SUPABASE_ANON_KEY" "Supabase anon key"
+    check_required_var "SUPABASE_SERVICE_ROLE_KEY" "Supabase service role key"
+    check_required_var "INTERNAL_SERVICE_TOKEN" "Internal API auth token for n8n -> MyVA calls"
+
+    # ZeroClaw runtime
+    check_required_var "ZEROCLAW_COMPOSE_DIR" "Path used by ZeroClaw docker exec wrapper"
+
+    # n8n runtime + MCP bridge
+    check_required_var "N8N_INTERNAL_URL" "MyVA -> n8n internal URL (topology contract)"
+    check_required_var "N8N_API_KEY" "n8n REST API key"
+    check_required_var "N8N_MCP_TOKEN" "n8n MCP auth token"
+    check_required_var "N8N_ENCRYPTION_KEY" "n8n credential encryption key"
+    check_required_var "N8N_DB_HOST" "n8n Postgres host"
+    check_required_var "N8N_DB_PORT" "n8n Postgres port"
+    check_required_var "N8N_DB_NAME" "n8n Postgres database"
+    check_required_var "N8N_DB_USER" "n8n Postgres username"
+    check_required_var "N8N_DB_PASSWORD" "n8n Postgres password"
+    check_required_var "N8N_WEBHOOK_URL" "Public webhook base URL for push workflows"
+
+    if [ "${#MISSING_ENV_VARS[@]}" -gt 0 ]; then
+        log_error "Missing required environment values:"
+        local item
+        for item in "${MISSING_ENV_VARS[@]}"; do
+            log_error "  - ${item}"
+        done
+        log_error "Fix the missing values in ${ENV_FILE_LOADED:-your env file} and re-run deploy."
+        exit 1
+    fi
+
+    # Topology sanity warning (non-fatal)
+    local runtime_mode="${APP_RUNTIME_MODE:-pm2-docker-hybrid}"
+    if [ "$runtime_mode" = "pm2-docker-hybrid" ]; then
+        if [[ "${N8N_INTERNAL_URL}" != http://127.0.0.1* && "${N8N_INTERNAL_URL}" != http://localhost* ]]; then
+            log_warn "APP_RUNTIME_MODE=pm2-docker-hybrid but N8N_INTERNAL_URL is '${N8N_INTERNAL_URL}'."
+            log_warn "Expected localhost URL for host-side Next.js unless intentionally overridden."
+        fi
+    fi
+
+    log_info "✓ Environment preflight checks passed"
 }
 
 # Ensure log directory exists, with fallback path when permissions are limited
@@ -80,6 +175,13 @@ elif command -v docker-compose &> /dev/null; then
     compose_cmd() { docker-compose "$@"; }
 else
     compose_cmd() { return 127; }
+fi
+
+# Validate environment contract before any deployment work.
+run_env_preflight_checks
+if [ "$PRECHECK_ONLY" = true ]; then
+    log_info "Precheck-only mode enabled; exiting after environment validation."
+    exit 0
 fi
 
 # ─────────────────────────────────────────────

@@ -69,6 +69,12 @@ Use this before deploy/runtime:
 npm run env:validate:n8n -- --env-file .env.local
 ```
 
+Server-side deploy preflight (without running full deploy):
+
+```bash
+bash scripts/deploy.sh --precheck-only
+```
+
 If `--env-file` is omitted, validator will probe:
 1. `.env.local`
 2. `.env.production`
