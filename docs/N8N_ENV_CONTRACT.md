@@ -41,6 +41,7 @@ These are required for base app + n8n integration to function.
 ## Required Later for Proactive Eventing
 
 - `GCP_PROJECT_ID` (required when enabling Gmail/Calendar push workflows)
+- `MYVA_INTERNAL_BASE_URL` (recommended for n8n proactive ingest workflows to call back into MyVA APIs)
 
 ## Provider Keys (Warn if Missing, unless provider is enabled)
 
@@ -59,6 +60,7 @@ These are required for base app + n8n integration to function.
 - `N8N_EXECUTIONS_DATA_PRUNE` (default `true`)
 - `N8N_LOG_MAX_SIZE` (default `50m`)
 - `N8N_LOG_MAX_FILE` (default `3`)
+- `MYVA_INTERNAL_BASE_URL` (default fallback in workflows: `http://host.docker.internal:3000`)
 - `ZEROCLAW_PROVIDER`
 - `ZEROCLAW_MODEL`
 - `ZEROCLAW_TEMPERATURE`

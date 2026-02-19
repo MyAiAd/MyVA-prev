@@ -16,11 +16,13 @@ import { registerAgentEventDedupe } from '@/lib/agent-event-dedupe';
 import { buildErrorContract } from '@/lib/error-contract';
 
 interface GmailPushPayload {
-  user_id: string;
+  user_id?: string;
+  email_address?: string;
+  user_email?: string;
   sender: string;
   subject: string;
   snippet: string;
-  message_id: string;
+  message_id?: string;
   history_id: string;
 }
 
@@ -53,11 +55,12 @@ export async function POST(request: NextRequest) {
 
   const { user_id, sender, subject, snippet, message_id, history_id } = payload;
 
-  if (!user_id || !message_id) {
+  const messageId = message_id || history_id;
+  if (!messageId) {
     return NextResponse.json(
       buildErrorContract({
         code: 'validation_error',
-        message: 'user_id and message_id are required.',
+        message: 'message_id or history_id is required.',
       }),
       { status: 400 }
     );
@@ -69,13 +72,56 @@ export async function POST(request: NextRequest) {
     { auth: { persistSession: false } }
   );
 
-  const dedupeKey = history_id || message_id;
+  const resolveUserId = async (): Promise<string | null> => {
+    if (user_id) return user_id;
+
+    const email = payload.email_address || payload.user_email;
+    if (!email) return null;
+
+    const direct = await supabase
+      .from('user_connections')
+      .select('user_id')
+      .eq('provider', 'google')
+      .is('revoked_at', null)
+      .ilike('display_name', email)
+      .limit(1)
+      .maybeSingle();
+
+    if (direct.data?.user_id) {
+      return direct.data.user_id;
+    }
+
+    const metadataMatch = await supabase
+      .from('user_connections')
+      .select('user_id')
+      .eq('provider', 'google')
+      .is('revoked_at', null)
+      .contains('metadata', { email })
+      .limit(1)
+      .maybeSingle();
+
+    return metadataMatch.data?.user_id ?? null;
+  };
+
+  const resolvedUserId = await resolveUserId();
+  if (!resolvedUserId) {
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'validation_error',
+        message: 'Unable to resolve user for Gmail push payload.',
+        guidance: 'Include user_id directly or include email_address that matches a connected Google account.',
+      }),
+      { status: 400 }
+    );
+  }
+
+  const dedupeKey = history_id || messageId;
   const dedupe = await registerAgentEventDedupe(supabase, {
-    userId: user_id,
+    userId: resolvedUserId,
     source: 'gmail_push',
     dedupeKey,
     eventType: 'new_email',
-    payload: { message_id, history_id, sender, subject },
+    payload: { message_id: messageId, history_id, sender, subject },
   });
   if (dedupe.error) {
     console.error('[GmailPush] Durable dedupe failed (continuing):', dedupe.error);
@@ -93,11 +139,11 @@ export async function POST(request: NextRequest) {
       'X-Internal-Token': process.env.INTERNAL_SERVICE_TOKEN!,
     },
     body: JSON.stringify({
-      user_id,
+      user_id: resolvedUserId,
       event_type: 'new_email',
       event_id: `gmail:${dedupeKey}`,
       source: 'gmail_push',
-      data: { sender, subject, snippet, message_id, history_id },
+      data: { sender, subject, snippet, message_id: messageId, history_id, email_address: payload.email_address },
     }),
     signal: AbortSignal.timeout(8000),
   });

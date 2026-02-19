@@ -42,6 +42,7 @@ const PROVIDER_WARNING_VARS = [
   "INSTAGRAM_CLIENT_ID",
   "INSTAGRAM_CLIENT_SECRET",
   "GCP_PROJECT_ID",
+  "MYVA_INTERNAL_BASE_URL",
 ];
 
 const PLACEHOLDER_RE = /^(replace_|your_|change_me|example|todo|required|<)/i;

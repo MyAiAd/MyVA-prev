@@ -12,14 +12,15 @@ import { registerAgentEventDedupe } from '@/lib/agent-event-dedupe';
 import { buildErrorContract } from '@/lib/error-contract';
 
 interface CalendarPushPayload {
-  user_id: string;
-  event_type: 'calendar_reminder' | 'calendar_change';
-  title: string;
+  user_id?: string;
+  event_type?: 'calendar_reminder' | 'calendar_change';
+  title?: string;
   start_time?: string;
   end_time?: string;
   attendees?: string[];
   change_type?: 'created' | 'updated' | 'deleted';
   sync_token?: string;
+  channel_id?: string;
 }
 
 export async function POST(request: NextRequest) {
@@ -49,17 +50,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { user_id, event_type, title, start_time, attendees, change_type, sync_token } = payload;
-
-  if (!user_id || !event_type || !title) {
-    return NextResponse.json(
-      buildErrorContract({
-        code: 'validation_error',
-        message: 'user_id, event_type, and title are required.',
-      }),
-      { status: 400 }
-    );
-  }
+  const headerChannelId = request.headers.get('x-goog-channel-id') ?? undefined;
+  const channelId = payload.channel_id || headerChannelId;
+  const eventType = payload.event_type ?? 'calendar_change';
+  const title = payload.title ?? 'Calendar event update';
+  const { user_id, start_time, attendees, change_type, sync_token } = payload;
 
   const supabase = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -67,14 +62,42 @@ export async function POST(request: NextRequest) {
     { auth: { persistSession: false } }
   );
 
+  const resolveUserId = async (): Promise<string | null> => {
+    if (user_id) return user_id;
+    if (!channelId) return null;
+
+    const { data: connection } = await supabase
+      .from('user_connections')
+      .select('user_id')
+      .eq('provider', 'google')
+      .is('revoked_at', null)
+      .contains('metadata', { calendar_channel_id: channelId })
+      .limit(1)
+      .maybeSingle();
+
+    return connection?.user_id ?? null;
+  };
+
+  const resolvedUserId = await resolveUserId();
+  if (!resolvedUserId) {
+    return NextResponse.json(
+      buildErrorContract({
+        code: 'validation_error',
+        message: 'Unable to resolve user for calendar push payload.',
+        guidance: 'Include user_id directly or send x-goog-channel-id matching a registered calendar channel.',
+      }),
+      { status: 400 }
+    );
+  }
+
   const dedupeKey =
-    sync_token || `${event_type}:${title}:${start_time ?? ''}:${change_type ?? ''}`.trim();
+    sync_token || `${channelId ?? eventType}:${title}:${start_time ?? ''}:${change_type ?? ''}`.trim();
   const dedupe = await registerAgentEventDedupe(supabase, {
-    userId: user_id,
+    userId: resolvedUserId,
     source: 'calendar_push',
     dedupeKey,
-    eventType: event_type,
-    payload: { title, start_time, change_type, sync_token },
+    eventType: eventType,
+    payload: { title, start_time, change_type, sync_token, channel_id: channelId },
   });
   if (dedupe.error) {
     console.error('[CalendarPush] Durable dedupe failed (continuing):', dedupe.error);
@@ -92,11 +115,11 @@ export async function POST(request: NextRequest) {
       'X-Internal-Token': process.env.INTERNAL_SERVICE_TOKEN!,
     },
     body: JSON.stringify({
-      user_id,
-      event_type,
+      user_id: resolvedUserId,
+      event_type: eventType,
       event_id: `calendar:${dedupeKey}`,
       source: 'calendar_push',
-      data: { title, start_time, attendees, change_type, sync_token },
+      data: { title, start_time, attendees, change_type, sync_token, channel_id: channelId },
     }),
     signal: AbortSignal.timeout(8000),
   });
@@ -214,6 +237,33 @@ export async function GET(request: NextRequest) {
         }),
         { status: 500 }
       );
+    }
+
+    const { data: connectionRow } = await supabase
+      .from('user_connections')
+      .select('metadata')
+      .eq('user_id', userId)
+      .eq('provider', 'google')
+      .is('revoked_at', null)
+      .maybeSingle();
+
+    const mergedMetadata = {
+      ...(connectionRow?.metadata ?? {}),
+      calendar_channel_id: watchData.id,
+      calendar_channel_expiration: watchData.expiration,
+    };
+
+    const { error: metadataUpdateError } = await supabase
+      .from('user_connections')
+      .update({ metadata: mergedMetadata })
+      .eq('user_id', userId)
+      .eq('provider', 'google');
+
+    if (metadataUpdateError) {
+      console.warn('[Calendar push setup] Failed to persist channel metadata', {
+        userId: userId.slice(0, 8),
+        error: metadataUpdateError.message,
+      });
     }
 
     return NextResponse.json({

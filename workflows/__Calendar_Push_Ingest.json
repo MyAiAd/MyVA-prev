@@ -1,0 +1,53 @@
+{
+  "name": "__Calendar_Push_Ingest",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "calendar-sync",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "45854f41-eaba-45c7-bf1a-80403fca8f95",
+      "name": "Calendar Push Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        420,
+        360
+      ],
+      "webhookId": "calendar-sync"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $json.body ?? $json;\nconst headers = $json.headers || {};\n\nconst channelId = payload.channel_id || headers['x-goog-channel-id'] || headers['X-Goog-Channel-Id'] || '';\nconst resourceState = headers['x-goog-resource-state'] || headers['X-Goog-Resource-State'] || payload.change_type || 'updated';\n\nconst outgoing = {\n  user_id: payload.user_id || '',\n  channel_id: channelId,\n  event_type: payload.event_type || 'calendar_change',\n  title: payload.title || `Calendar ${resourceState}`,\n  start_time: payload.start_time,\n  end_time: payload.end_time,\n  attendees: payload.attendees,\n  change_type: payload.change_type || resourceState,\n  sync_token: payload.sync_token || headers['x-goog-message-number'] || '',\n};\n\nconst baseUrl = $env.MYVA_INTERNAL_BASE_URL || $env.NEXT_PUBLIC_SITE_URL || 'http://host.docker.internal:3000';\nconst internalToken = $env.INTERNAL_SERVICE_TOKEN || $env.N8N_INTERNAL_SERVICE_TOKEN || '';\nif (!internalToken) {\n  return [{ json: { success: false, error: 'missing_internal_service_token', outgoing } }];\n}\n\ntry {\n  const response = await this.helpers.request({\n    method: 'POST',\n    url: `${baseUrl}/api/n8n/calendar-push`,\n    headers: {\n      'Content-Type': 'application/json',\n      'X-Internal-Token': internalToken,\n    },\n    body: outgoing,\n    json: true,\n  });\n\n  return [{ json: { success: true, response } }];\n} catch (error) {\n  return [{\n    json: {\n      success: false,\n      error: error?.message || 'forward_failed',\n      outgoing,\n    },\n  }];\n}"
+      },
+      "id": "8db8cc35-c645-4336-ba0c-432b3d70f7e0",
+      "name": "Forward Calendar Push",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        360
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Calendar Push Webhook": {
+      "main": [
+        [
+          {
+            "node": "Forward Calendar Push",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {},
+  "tags": []
+}
+

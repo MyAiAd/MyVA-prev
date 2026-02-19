@@ -92,8 +92,8 @@
         "Routes accept and resolve practical webhook payload identity fields safely"
       ],
       "priority": 7,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: added proactive ingest workflow JSON assets and hardened Gmail/Calendar push route user-resolution logic."
     },
     {
       "id": "N8N-REM-US-008",

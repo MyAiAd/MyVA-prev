@@ -47,9 +47,16 @@ The sync script is idempotent:
 | `__ReVa-rentcast.json` | Rental market data: US rent estimates, comparable rentals, and market trends via RentCast | RentCast + OpenAI |
 | `__Apex27-estate.json` | UK property data: answer questions about Apex27 property listings and details | OpenAI |
 | `__Street-estate.json` | UK lettings data: answer questions about Street.co.uk rental offers and listings | OpenAI |
+| `__Gmail_Push_Ingest.json` | Proactive trigger ingest: normalize Gmail push payloads and forward to `/api/n8n/gmail-push` | Google (push metadata) |
+| `__Calendar_Push_Ingest.json` | Proactive trigger ingest: normalize Calendar webhook payloads and forward to `/api/n8n/calendar-push` | Google (push metadata) |
 | `MyAi_Personal_Assistant (3).json` | INACTIVE — retired. ZeroClaw is now the orchestrator. | — |
 
 > **Note:** `__Street-estate.json` is the canonical Street workflow export in this repository.
+> **Note:** Proactive ingest workflows call back into MyVA using:
+> - `MYVA_INTERNAL_BASE_URL` (preferred), or
+> - `NEXT_PUBLIC_SITE_URL`, or fallback `http://host.docker.internal:3000`
+>
+> Ensure `INTERNAL_SERVICE_TOKEN` (or `N8N_INTERNAL_SERVICE_TOKEN`) is available in n8n env.
 
 ## Multi-Tenant Credential Pattern
 

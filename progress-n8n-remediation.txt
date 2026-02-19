@@ -124,4 +124,27 @@ ITERATION LOG
   - OAuth UX continuity requires explicit callback target preservation; otherwise users are pulled out of onboarding.
   - Return target values must be allowlisted to avoid open-redirect risk.
 ---
+[2026-02-19] N8N-REM-US-007 (PASSED)
+- Added versioned proactive n8n workflow assets:
+  - `workflows/__Gmail_Push_Ingest.json`
+  - `workflows/__Calendar_Push_Ingest.json`
+- Hardened proactive route payload handling:
+  - `app/api/n8n/gmail-push/route.ts`
+    - supports resolving `user_id` via `email_address` when direct `user_id` is absent
+    - supports `history_id` fallback when `message_id` is omitted
+  - `app/api/n8n/calendar-push/route.ts`
+    - supports resolving `user_id` via Google channel metadata (`calendar_channel_id`)
+    - persists channel metadata on setup for reliable webhook-to-user mapping
+- Added proactive callback env contract support:
+  - `.env.example`: `MYVA_INTERNAL_BASE_URL`
+  - `docs/N8N_ENV_CONTRACT.md` + `scripts/validate-n8n-env.js` updated
+- Updated workflows documentation for proactive ingest workflows and callback requirements.
+- Evidence:
+  - Story 7 proactive asset/route check -> passed
+  - `npm run typecheck` -> passed
+  - `npm run ci:check:n8n` -> passed
+- Learnings:
+  - Proactive webhook payloads often lack direct user IDs; metadata-backed resolution is required for robust multi-tenant routing.
+  - Versioning webhook ingest workflows closes a major drift gap between code and deployed n8n trigger behavior.
+---
 

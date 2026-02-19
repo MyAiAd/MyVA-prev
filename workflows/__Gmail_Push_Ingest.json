@@ -1,0 +1,53 @@
+{
+  "name": "__Gmail_Push_Ingest",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "gmail-push",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "id": "9c28e2a0-f680-48c7-b9dd-1611b15dfaf3",
+      "name": "Gmail Push Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        420,
+        360
+      ],
+      "webhookId": "gmail-push"
+    },
+    {
+      "parameters": {
+        "jsCode": "const payload = $json.body ?? $json;\n\nlet decoded = {};\ntry {\n  if (payload?.message?.data) {\n    decoded = JSON.parse(Buffer.from(payload.message.data, 'base64').toString('utf8'));\n  }\n} catch {\n  decoded = {};\n}\n\nconst emailAddress = decoded.emailAddress || payload.email_address || payload.emailAddress || '';\nconst historyId = decoded.historyId || payload.history_id || payload.historyId || '';\nconst messageId = payload.message_id || payload.messageId || historyId || '';\n\nconst outgoing = {\n  user_id: payload.user_id || '',\n  email_address: emailAddress,\n  sender: payload.sender || '',\n  subject: payload.subject || (emailAddress ? `Gmail activity for ${emailAddress}` : 'Gmail activity'),\n  snippet: payload.snippet || '',\n  message_id: messageId,\n  history_id: historyId,\n};\n\nconst baseUrl = $env.MYVA_INTERNAL_BASE_URL || $env.NEXT_PUBLIC_SITE_URL || 'http://host.docker.internal:3000';\nconst internalToken = $env.INTERNAL_SERVICE_TOKEN || $env.N8N_INTERNAL_SERVICE_TOKEN || '';\nif (!internalToken) {\n  return [{ json: { success: false, error: 'missing_internal_service_token', outgoing } }];\n}\n\ntry {\n  const response = await this.helpers.request({\n    method: 'POST',\n    url: `${baseUrl}/api/n8n/gmail-push`,\n    headers: {\n      'Content-Type': 'application/json',\n      'X-Internal-Token': internalToken,\n    },\n    body: outgoing,\n    json: true,\n  });\n\n  return [{ json: { success: true, response } }];\n} catch (error) {\n  return [{\n    json: {\n      success: false,\n      error: error?.message || 'forward_failed',\n      outgoing,\n    },\n  }];\n}"
+      },
+      "id": "f38df8a5-5ba7-4c0f-a909-4d0f9a7f7393",
+      "name": "Forward Gmail Push",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        700,
+        360
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Push Webhook": {
+      "main": [
+        [
+          {
+            "node": "Forward Gmail Push",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {},
+  "tags": []
+}
+
