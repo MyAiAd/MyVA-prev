@@ -148,6 +148,7 @@ snapshots/
 !app/api/internal/vault/get-credential/route.ts
 !app/api/internal/vault/set-credential/
 !app/api/internal/vault/set-credential/route.ts
+!lib/credential-audit.ts
 *.pem
 *.p12
 *.pfx

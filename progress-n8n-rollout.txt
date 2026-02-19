@@ -35,7 +35,7 @@ N8N-US-011 | PASSED      | Backup/restore runbook + tunable retention
 N8N-US-012 | PASSED      | get-credential endpoint hardened
 N8N-US-013 | PASSED      | set-credential endpoint hardened
 N8N-US-014 | PASSED      | Internal network + token auth guard
-N8N-US-015 | PENDING     | Credential audit trail
+N8N-US-015 | PASSED      | Credential operation audit trail
 N8N-US-016 | PENDING     | Google OAuth + n8n provisioning
 N8N-US-017 | PENDING     | HubSpot OAuth + n8n provisioning
 N8N-US-018 | PENDING     | OpenAI key + n8n provisioning
@@ -301,4 +301,22 @@ ITERATION LOG
 - Validation evidence:
   - `npm run typecheck` -> passes
 - Next story: N8N-US-015
+---
+[2026-02-19] N8N-US-015 (PASSED)
+- Added structured audit helper: `lib/credential-audit.ts`
+  - Emits JSON audit events for vault reads/writes
+  - Includes: correlation ID, hashed user identifier, credential type, outcome, status code, timestamp
+  - Never records plaintext secret values
+- Integrated auditing in internal vault routes:
+  - `app/api/internal/vault/get-credential/route.ts`
+  - `app/api/internal/vault/set-credential/route.ts`
+- Added correlation tracing:
+  - Uses inbound `x-correlation-id` / `x-request-id` when available
+  - Generates UUID fallback when absent
+  - Returns `X-Correlation-ID` response header for downstream tracing
+- Audit outcomes now captured across success/failure paths:
+  - unauthorized, forbidden, validation_error, rate_limited, not_found, error, success
+- Validation evidence:
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-016
 ---
