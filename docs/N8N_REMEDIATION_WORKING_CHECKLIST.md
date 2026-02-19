@@ -17,7 +17,7 @@ Tracking mode: mutable (update as stories progress)
 | Story ID | Title | Status | Pass/Fail Evidence |
 |---|---|---|---|
 | N8N-REM-US-001 | Freeze remediation artifacts and story tracker | PASSED | `python3` cross-link check passed |
-| N8N-REM-US-002 | Canonicalize Street workflow asset and sync policy | PENDING |  |
+| N8N-REM-US-002 | Canonicalize Street workflow asset and sync policy | PASSED | Street canonicalization check script passed |
 | N8N-REM-US-003 | Add per-user Apex27/Street credential support (DB + API + helper) | PENDING |  |
 | N8N-REM-US-004 | Refactor RentCast/Apex27/Street workflows to tenant-scoped credentials only | PENDING |  |
 | N8N-REM-US-005 | Upgrade Settings UX and system prompt coverage for property providers | PENDING |  |

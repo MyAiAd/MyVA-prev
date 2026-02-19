@@ -27,7 +27,7 @@ N8N_API_KEY = os.environ.get("N8N_API_KEY", "")
 WORKFLOWS_DIR = pathlib.Path(__file__).resolve().parent.parent
 
 ORCHESTRATOR_HINTS = ("MyAi_Personal_Assistant", "Personal_Assistant")
-SKIP_FILES = {"__Street-estate (6).json"}
+SKIP_FILES: set[str] = set()
 
 DESCRIPTIONS: Dict[str, str] = {
     "__Email_Agent": "Email management: send, read, search, reply, draft, label, mark unread emails via Gmail",

@@ -38,4 +38,15 @@ ITERATION LOG
   - Maintaining a separate remediation tracker avoids mutating prior completed rollout logs.
   - A dedicated machine-readable remediation PRD simplifies strict one-story Ralph execution.
 ---
+[2026-02-19] N8N-REM-US-002 (PASSED)
+- Removed duplicate Street workflow export: `workflows/__Street-estate (6).json`.
+- Simplified sync policy by removing duplicate file skip hack:
+  - `workflows/scripts/sync-workflows.py` now uses an empty skip set.
+- Updated workflow import documentation to reflect single canonical Street export.
+- Evidence:
+  - `python3` Street canonicalization check -> passed
+- Learnings:
+  - Duplicate workflow exports create hidden drift risk in idempotent sync tools.
+  - Sync scripts should avoid brittle filename-based workaround logic whenever possible.
+---
 

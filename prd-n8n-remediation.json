@@ -29,8 +29,8 @@
         "Sync script skip list no longer depends on duplicate Street file"
       ],
       "priority": 2,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: duplicate Street export removed and sync skip-list hack eliminated."
     },
     {
       "id": "N8N-REM-US-003",
