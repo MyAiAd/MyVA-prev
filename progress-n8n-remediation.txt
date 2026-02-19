@@ -1,0 +1,41 @@
+===========================================
+N8N REMEDIATION ROLLOUT - PROGRESS TRACKER
+===========================================
+Project: MyVA n8n End-to-End Remediation
+Branch: cursor/n8n-readiness-evaluation-8e01
+Started: 2026-02-19
+
+Frozen PRD:
+- docs/PRD_N8N_REMEDIATION_ROLLOUT.md
+
+Mutable checklist:
+- docs/N8N_REMEDIATION_WORKING_CHECKLIST.md
+
+Machine-readable tracker:
+- prd-n8n-remediation.json
+
+===========================================
+CODEBASE PATTERNS (REMEDIATION)
+===========================================
+1) Settings connections are centralized in `components/settings/ConnectionsSection.tsx`.
+2) OAuth callbacks currently default to `/dashboard/settings` unless explicit return-target logic is added.
+3) Curated MCP workflow policy is enforced by `workflows/scripts/sync-workflows.py`.
+4) Workflow static-credential risk can be audited with JSON scanning scripts.
+5) Production readiness is not valid without Hetzner-side drill/signoff evidence.
+
+===========================================
+ITERATION LOG
+===========================================
+[2026-02-19] N8N-REM-US-001 (PASSED)
+- Created remediation PRD/checklist/progress/json tracker:
+  - docs/PRD_N8N_REMEDIATION_ROLLOUT.md (frozen baseline)
+  - docs/N8N_REMEDIATION_WORKING_CHECKLIST.md (mutable board)
+  - progress-n8n-remediation.txt
+  - prd-n8n-remediation.json
+- Evidence:
+  - `python3` artifact cross-link check -> passed
+- Learnings:
+  - Maintaining a separate remediation tracker avoids mutating prior completed rollout logs.
+  - A dedicated machine-readable remediation PRD simplifies strict one-story Ralph execution.
+---
+

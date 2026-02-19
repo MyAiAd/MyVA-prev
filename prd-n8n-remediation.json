@@ -1,0 +1,113 @@
+{
+  "project": "MyVA n8n End-to-End Remediation",
+  "branchName": "cursor/n8n-readiness-evaluation-8e01",
+  "description": "Blocker-focused remediation of n8n multi-tenant rollout with strict final recertification gate.",
+  "prdFile": "docs/PRD_N8N_REMEDIATION_ROLLOUT.md",
+  "checklistFile": "docs/N8N_REMEDIATION_WORKING_CHECKLIST.md",
+  "progressFile": "progress-n8n-remediation.txt",
+  "userStories": [
+    {
+      "id": "N8N-REM-US-001",
+      "title": "Freeze remediation artifacts and story tracker",
+      "description": "Create and cross-link PRD/checklist/progress/json tracker.",
+      "acceptanceCriteria": [
+        "PRD exists and is marked frozen baseline",
+        "Mutable checklist exists with story status table",
+        "Progress tracker exists with codebase patterns",
+        "Machine-readable story tracker exists"
+      ],
+      "priority": 1,
+      "passes": true,
+      "notes": "Completed 2026-02-19: remediation artifacts created and cross-link validation passed."
+    },
+    {
+      "id": "N8N-REM-US-002",
+      "title": "Canonicalize Street workflow asset and sync policy",
+      "description": "Remove duplicate Street workflow artifacts and simplify sync behavior.",
+      "acceptanceCriteria": [
+        "Single canonical Street workflow file remains",
+        "Sync script skip list no longer depends on duplicate Street file"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-REM-US-003",
+      "title": "Add per-user Apex27/Street credential support",
+      "description": "DB/provider constraint updates plus API routes and n8n credential provisioning.",
+      "acceptanceCriteria": [
+        "user_connections provider constraint includes apex27 and street",
+        "Apex27 and Street connection routes support GET/POST/DELETE",
+        "Per-user Vault storage and n8n credential provisioning/revocation implemented"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-REM-US-004",
+      "title": "Refactor property workflows to tenant-scoped credentials",
+      "description": "Eliminate static credentials from RentCast/Apex27/Street active workflows.",
+      "acceptanceCriteria": [
+        "No static credentials remain in curated property workflows",
+        "OpenAI and property API credentials are tenant-scoped expressions",
+        "Static credential audit script passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-REM-US-005",
+      "title": "Upgrade Settings UX and routing prompt coverage",
+      "description": "Expose property providers in settings and prompt routing logic.",
+      "acceptanceCriteria": [
+        "Settings Connections shows Apex27 and Street",
+        "Routing prompt recognizes all connected property providers"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-REM-US-006",
+      "title": "Add full onboarding connection flows with OAuth continuity",
+      "description": "Wizard-level full connection management with safe return target handling.",
+      "acceptanceCriteria": [
+        "Onboarding includes full service connections step",
+        "OAuth connect flow can return to onboarding connections step",
+        "Users can still revisit connections via settings/dashboard"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-REM-US-007",
+      "title": "Version proactive Gmail/Calendar workflow assets and harden mapping",
+      "description": "Add workflow JSON artifacts and strengthen API route mapping inputs.",
+      "acceptanceCriteria": [
+        "Proactive workflow JSON artifacts are present under /workflows",
+        "Routes accept and resolve practical webhook payload identity fields safely"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "N8N-REM-US-008",
+      "title": "Final strict recertification and readiness verdict",
+      "description": "Run final checks and issue evidence-based rollout decision.",
+      "acceptanceCriteria": [
+        "Typecheck + n8n contract guard + static credential audit all pass",
+        "Checklist and progress include final GO/NO-GO with explicit caveats",
+        "Hetzner drill/signoff required for production GO"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}
+
