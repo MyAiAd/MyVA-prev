@@ -7,6 +7,8 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { timingSafeEqual } from 'crypto';
+import { z } from 'zod';
 
 const VALID_CREDENTIAL_TYPES = [
   'google_refresh',
@@ -25,43 +27,92 @@ const VALID_CREDENTIAL_TYPES = [
 
 type CredentialType = (typeof VALID_CREDENTIAL_TYPES)[number];
 
+const requestSchema = z.object({
+  user_id: z.string().uuid(),
+  credential_type: z.enum(VALID_CREDENTIAL_TYPES),
+  value: z.string().trim().min(1).max(10_000),
+});
+
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX_REQUESTS = 100;
+const requestBuckets = new Map<string, { count: number; resetAt: number }>();
+
+function isInternalTokenValid(provided: string | null, expected: string | undefined): boolean {
+  if (!provided || !expected) return false;
+  if (provided.length !== expected.length) return false;
+  return timingSafeEqual(Buffer.from(provided), Buffer.from(expected));
+}
+
+function checkRateLimit(bucketKey: string): { allowed: boolean; retryAfterSec?: number } {
+  const now = Date.now();
+  const current = requestBuckets.get(bucketKey);
+
+  if (!current || now >= current.resetAt) {
+    requestBuckets.set(bucketKey, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return { allowed: true };
+  }
+
+  if (current.count >= RATE_LIMIT_MAX_REQUESTS) {
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(1, Math.ceil((current.resetAt - now) / 1000)),
+    };
+  }
+
+  current.count += 1;
+  return { allowed: true };
+}
+
 export async function POST(request: NextRequest) {
   // Validate internal service token
   const internalToken = request.headers.get('X-Internal-Token');
   const expectedToken = process.env.INTERNAL_SERVICE_TOKEN;
 
-  if (!expectedToken || !internalToken || internalToken !== expectedToken) {
+  if (!isInternalTokenValid(internalToken, expectedToken)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  let body: { user_id?: string; credential_type?: string; value?: string };
+  let body: unknown;
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const { user_id, credential_type, value } = body;
-
-  if (!user_id || typeof user_id !== 'string') {
-    return NextResponse.json({ error: 'user_id is required' }, { status: 400 });
-  }
-
-  if (!credential_type || !VALID_CREDENTIAL_TYPES.includes(credential_type as CredentialType)) {
+  const parsed = requestSchema.safeParse(body);
+  if (!parsed.success) {
     return NextResponse.json(
-      { error: `credential_type must be one of: ${VALID_CREDENTIAL_TYPES.join(', ')}` },
+      { error: 'Invalid request payload', details: parsed.error.flatten().fieldErrors },
       { status: 400 }
     );
   }
 
-  if (!value || typeof value !== 'string' || value.trim().length === 0) {
-    return NextResponse.json({ error: 'value is required' }, { status: 400 });
+  const { user_id, credential_type, value } = parsed.data as {
+    user_id: string;
+    credential_type: CredentialType;
+    value: string;
+  };
+
+  const rate = checkRateLimit(`vault_set:${user_id}`);
+  if (!rate.allowed) {
+    const response = NextResponse.json(
+      { error: 'rate_limited', message: 'Too many credential updates. Please retry shortly.' },
+      { status: 429 }
+    );
+    if (rate.retryAfterSec) {
+      response.headers.set('Retry-After', String(rate.retryAfterSec));
+    }
+    return response;
+  }
+
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return NextResponse.json({ error: 'Server credential service is not configured' }, { status: 500 });
   }
 
   // Use service role client
   const supabase = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
     { auth: { persistSession: false } }
   );
 

@@ -33,7 +33,7 @@ N8N-US-009 | PASSED      | MCP auth path hardened + deploy smoke check
 N8N-US-010 | PASSED      | Idempotent workflow sync automation
 N8N-US-011 | PASSED      | Backup/restore runbook + tunable retention
 N8N-US-012 | PASSED      | get-credential endpoint hardened
-N8N-US-013 | PENDING     | Harden vault set-credential
+N8N-US-013 | PASSED      | set-credential endpoint hardened
 N8N-US-014 | PENDING     | Internal access controls/token policy
 N8N-US-015 | PENDING     | Credential audit trail
 N8N-US-016 | PENDING     | Google OAuth + n8n provisioning
@@ -268,4 +268,20 @@ ITERATION LOG
 - Validation evidence:
   - `npm run typecheck` -> passes
 - Next story: N8N-US-013
+---
+[2026-02-19] N8N-US-013 (PASSED)
+- Hardened `POST /api/internal/vault/set-credential`:
+  - Added timing-safe internal token comparison (`crypto.timingSafeEqual`)
+  - Added strict `zod` validation:
+    - `user_id` UUID required
+    - `credential_type` enum constrained
+    - `value` required with bounded max length (10,000 chars)
+  - Added per-user rate limiting:
+    - 100 requests per 60 seconds
+    - returns `429` + `Retry-After`
+  - Added explicit Supabase env configuration guard
+  - Maintained no-secret-logging behavior
+- Validation evidence:
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-014
 ---
