@@ -22,7 +22,7 @@ Status legend:
 STORY STATUS BOARD
 ===========================================
 N8N-US-001 | PASSED      | Checklist/PRD/tracker created
-N8N-US-002 | PENDING     | Environment contract
+N8N-US-002 | PASSED      | Environment contract + validator
 N8N-US-003 | PENDING     | Quality gate tooling
 N8N-US-004 | PENDING     | Runtime topology lock
 N8N-US-005 | PENDING     | Deploy preflight checks
@@ -75,4 +75,16 @@ ITERATION LOG
 - Created companion PRD at docs/PRD_N8N_MULTI_TENANT_ROLLOUT.md
 - Created this dedicated progress tracker for mutable status updates
 - Next story: N8N-US-002 after open-question resolution from stakeholder
+---
+[2026-02-19] N8N-US-002 (PASSED)
+- Added tracked `.env.example` with canonical topology notes and full n8n/ZeroClaw contract
+- Added `docs/N8N_ENV_CONTRACT.md` documenting required/optional variables and topology modes
+- Added runtime validator script: `scripts/validate-n8n-env.js`
+- Added npm command: `npm run env:validate:n8n`
+- Updated `.gitignore` to allow `.env.example` in git
+- Updated README setup section to reference env contract and validator command
+- Validation evidence:
+  - `npm run env:validate:n8n -- --env-file .env.example` -> fails on placeholders (expected)
+  - `npm run env:validate:n8n` with required vars injected -> passes
+- Next story: N8N-US-003
 ---

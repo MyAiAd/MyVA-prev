@@ -179,6 +179,8 @@ env.*
 environment.*
 config.local.*
 local.*
+!.env.example
+!env.example
 
 # Docker files that may contain secrets
 docker-compose.override.yml

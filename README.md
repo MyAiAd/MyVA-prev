@@ -107,7 +107,7 @@ npm install
 cp .env.example .env.local
 ```
 
-Edit `.env.local` with your credentials:
+Edit `.env.local` with your credentials (n8n/ZeroClaw contract is documented in `docs/N8N_ENV_CONTRACT.md`):
 ```env
 # Supabase
 NEXT_PUBLIC_SUPABASE_URL=your-project-url
@@ -124,6 +124,11 @@ REDIS_URL=redis://localhost:6379
 
 # Optional: Analytics
 NEXT_PUBLIC_ANALYTICS_URL=http://localhost:3001
+```
+
+Validate required runtime variables before starting services:
+```bash
+npm run env:validate:n8n -- --env-file .env.local
 ```
 
 4. **Run Docker services**

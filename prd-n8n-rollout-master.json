@@ -28,8 +28,8 @@
         "Missing required vars are detectable pre-runtime"
       ],
       "priority": 2,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: added .env.example, env contract doc, and validator command."
     },
     {
       "id": "N8N-US-003",

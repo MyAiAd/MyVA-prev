@@ -25,6 +25,7 @@
     "lint": "next lint",
     "type-check": "tsc --noEmit",
     "typecheck": "npm run type-check",
+    "env:validate:n8n": "node scripts/validate-n8n-env.js",
     "db:generate": "supabase gen types typescript --project-id=YOUR_PROJECT_ID > types/supabase.ts",
     "db:reset": "supabase db reset",
     "db:push": "supabase db push",
