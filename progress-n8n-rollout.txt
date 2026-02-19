@@ -54,7 +54,7 @@ N8N-US-030 | PASSED      | Publish MCP set + retire orchestrator
 N8N-US-031 | PASSED      | Activate live ZeroClaw routing prompt
 N8N-US-032 | PASSED      | MCP resilience and fallback
 N8N-US-033 | PASSED      | Proactive event chain completion
-N8N-US-034 | PENDING     | Usage logging + rate limiting integration
+N8N-US-034 | PASSED      | Usage logging + rate limiting integration
 N8N-US-035 | PENDING     | Structured error contract end-to-end
 N8N-US-036 | PENDING     | Production rollout + rollback drill
 
@@ -656,4 +656,33 @@ ITERATION LOG
 - Note:
   - Live Gmail Pub/Sub + Calendar watch callback validation should be run in deploy/UAT environment with real GCP topics/channels; connect-time invocation and durable dedupe infrastructure are now in place.
 - Next story: N8N-US-034
+---
+[2026-02-19] N8N-US-034 (PASSED)
+- Added shared n8n usage + rate-limit utility:
+  - New module: `lib/n8n-usage.ts`
+  - Centralizes:
+    - workflow category enum contract
+    - `check_n8n_rate_limit` RPC wrapper
+    - `log_n8n_execution` RPC wrapper
+    - `Retry-After` calculation from `reset_at`
+- Integrated category-aware rate limiting and usage logging in proactive execution path:
+  - `app/api/agent/event/route.ts`
+  - Maps events to categories (`email`/`calendar`), enforces limits pre-execution, returns deterministic `429` payload with:
+    - `category`, `limit`, `used`, `remaining`, `reset_at`
+  - Adds `Retry-After` header
+  - Logs `success` / `error` / `rate_limited` events to `n8n_usage_log`
+- Integrated optional category enforcement in internal vault execution routes:
+  - `app/api/internal/vault/get-credential/route.ts`
+  - `app/api/internal/vault/set-credential/route.ts`
+  - Added optional payload fields:
+    - `workflow_name`
+    - `workflow_category` (enum)
+  - When provided by n8n workflows, applies per-category limits and logs executions to `n8n_usage_log`
+  - Rate-limit responses now include reset metadata + `Retry-After`
+- Validation evidence:
+  - `rg` confirms `checkN8nRateLimit` + `logN8nExecution` wiring in proactive + vault execution paths
+  - `npm run typecheck` -> passes
+- Note:
+  - Existing workflows can incrementally adopt `workflow_name`/`workflow_category` in internal vault calls for fine-grained category enforcement; proactive event path is already fully wired.
+- Next story: N8N-US-035
 ---

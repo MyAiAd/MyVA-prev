@@ -12,6 +12,13 @@ import { z } from 'zod';
 import { randomUUID } from 'crypto';
 import { validateInternalServiceRequest } from '@/lib/internal-network-auth';
 import { emitCredentialAudit } from '@/lib/credential-audit';
+import {
+  N8N_WORKFLOW_CATEGORIES,
+  checkN8nRateLimit,
+  getRetryAfterSeconds,
+  logN8nExecution,
+  type N8nWorkflowCategory,
+} from '@/lib/n8n-usage';
 
 const VALID_CREDENTIAL_TYPES = [
   'google_refresh',
@@ -33,6 +40,8 @@ type CredentialType = (typeof VALID_CREDENTIAL_TYPES)[number];
 const requestSchema = z.object({
   user_id: z.string().uuid(),
   credential_type: z.enum(VALID_CREDENTIAL_TYPES),
+  workflow_name: z.string().trim().min(1).max(120).optional(),
+  workflow_category: z.enum(N8N_WORKFLOW_CATEGORIES).optional(),
 });
 
 const RATE_LIMIT_WINDOW_MS = 60_000;
@@ -113,8 +122,11 @@ export async function POST(request: NextRequest) {
   }
 
   const { user_id, credential_type } = parsed.data as { user_id: string; credential_type: CredentialType };
+  const workflowName = parsed.data.workflow_name ?? `vault_get_${credential_type}`;
+  const workflowCategory = parsed.data.workflow_category as N8nWorkflowCategory | undefined;
   auditUserId = user_id;
   auditCredentialType = credential_type;
+  const startedAtMs = Date.now();
 
   const rate = checkRateLimit(`vault_get:${user_id}`);
   if (!rate.allowed) {
@@ -140,6 +152,48 @@ export async function POST(request: NextRequest) {
     { auth: { persistSession: false } }
   );
 
+  const logExecution = async (status: 'success' | 'error' | 'rate_limited', errorMessage?: string) => {
+    await logN8nExecution(supabase, {
+      userId: user_id,
+      workflowName,
+      status,
+      durationMs: Date.now() - startedAtMs,
+      errorMessage,
+      metadata: {
+        endpoint: 'vault_get_credential',
+        credential_type,
+        workflow_category: workflowCategory ?? null,
+      },
+    }).catch((logError) => {
+      console.warn('[Vault GET] Failed to log n8n usage:', logError);
+    });
+  };
+
+  if (workflowCategory) {
+    const limit = await checkN8nRateLimit(supabase, user_id, workflowCategory);
+    if (limit.error) {
+      console.warn('[Vault GET] Rate limit check failed (continuing):', limit.error);
+    } else if (limit.state && !limit.state.allowed) {
+      await logExecution('rate_limited', `category:${workflowCategory}`);
+      const retryAfterSec = getRetryAfterSeconds(limit.state.reset_at);
+      const response = respond(
+        {
+          error: 'rate_limited',
+          message: `Rate limit reached for ${workflowCategory} workflows.`,
+          category: workflowCategory,
+          limit: limit.state.limit,
+          used: limit.state.used,
+          remaining: limit.state.remaining,
+          reset_at: limit.state.reset_at,
+        },
+        429,
+        'rate_limited'
+      );
+      response.headers.set('Retry-After', String(retryAfterSec));
+      return response;
+    }
+  }
+
   const { data, error } = await supabase.rpc('get_api_key_service', {
     p_user_id: user_id,
     p_key_name: credential_type,
@@ -147,10 +201,12 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     // Do NOT log the error details — could leak info about vault contents
+    await logExecution('error', 'vault_get_failed');
     return respond({ error: 'Failed to retrieve credential' }, 500, 'error');
   }
 
   if (!data) {
+    await logExecution('error', 'credential_not_found');
     return respond(
       { error: 'not_found', message: 'Credential not found — user has not connected this service' },
       404,
@@ -159,5 +215,6 @@ export async function POST(request: NextRequest) {
   }
 
   // Return value — never log this
+  await logExecution('success');
   return respond({ value: data }, 200, 'success', { value_present: true });
 }

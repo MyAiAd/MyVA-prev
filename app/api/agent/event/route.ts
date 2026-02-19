@@ -9,6 +9,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getZeroClawClient } from '@/lib/zeroclaw-client';
 import { registerAgentEventDedupe } from '@/lib/agent-event-dedupe';
+import {
+  checkN8nRateLimit,
+  getRetryAfterSeconds,
+  logN8nExecution,
+  type N8nWorkflowCategory,
+} from '@/lib/n8n-usage';
 
 type EventType = 'new_email' | 'calendar_reminder' | 'calendar_change';
 
@@ -155,6 +161,11 @@ function buildEventNotification(event: AgentEvent): { title: string; body: strin
   }
 }
 
+function eventTypeToWorkflowCategory(eventType: EventType): N8nWorkflowCategory {
+  if (eventType === 'new_email') return 'email';
+  return 'calendar';
+}
+
 export async function POST(request: NextRequest) {
   // Validate internal service token
   const internalToken = request.headers.get('X-Internal-Token');
@@ -186,6 +197,9 @@ export async function POST(request: NextRequest) {
     source === 'gmail_push' || source === 'calendar_push' || source === 'agent_event'
       ? source
       : 'agent_event';
+  const workflowCategory = eventTypeToWorkflowCategory(event_type);
+  const workflowName = `${normalizedSource}:${event_type}`;
+  const startedAtMs = Date.now();
 
   // Rate limit: 10 events per user per minute
   if (!checkRateLimit(user_id)) {
@@ -226,6 +240,43 @@ export async function POST(request: NextRequest) {
   }
   if (dedupe.isDuplicate) {
     return NextResponse.json({ success: true, duplicate: true });
+  }
+
+  const rate = await checkN8nRateLimit(supabase, user_id, workflowCategory);
+  if (rate.error) {
+    console.warn('[AgentEvent] Rate limit check failed (continuing):', rate.error);
+  } else if (rate.state && !rate.state.allowed) {
+    await logN8nExecution(supabase, {
+      userId: user_id,
+      workflowName,
+      status: 'rate_limited',
+      durationMs: Date.now() - startedAtMs,
+      errorMessage: `category:${workflowCategory}`,
+      metadata: {
+        endpoint: 'agent_event',
+        event_type,
+        source: normalizedSource,
+        category: workflowCategory,
+      },
+    }).catch((logError) => {
+      console.warn('[AgentEvent] Failed to log rate_limited usage:', logError);
+    });
+
+    const retryAfterSec = getRetryAfterSeconds(rate.state.reset_at);
+    const response = NextResponse.json(
+      {
+        error: 'rate_limited',
+        message: `Rate limit reached for ${workflowCategory} workflows.`,
+        category: workflowCategory,
+        limit: rate.state.limit,
+        used: rate.state.used,
+        remaining: rate.state.remaining,
+        reset_at: rate.state.reset_at,
+      },
+      { status: 429 }
+    );
+    response.headers.set('Retry-After', String(retryAfterSec));
+    return response;
   }
 
   // Route event to user's ZeroClaw session
@@ -277,6 +328,21 @@ export async function POST(request: NextRequest) {
     zeroClient
       .sendMessage(sessionKey, eventMessage, undefined, envOverrides)
       .then(async (response) => {
+        await logN8nExecution(supabase, {
+          userId: user_id,
+          workflowName,
+          status: 'success',
+          durationMs: Date.now() - startedAtMs,
+          metadata: {
+            endpoint: 'agent_event',
+            event_type,
+            source: normalizedSource,
+            category: workflowCategory,
+          },
+        }).catch((logError) => {
+          console.warn('[AgentEvent] Failed to log successful usage:', logError);
+        });
+
         if (notificationId) {
           await supabase
             .from('notification_history')
@@ -290,6 +356,22 @@ export async function POST(request: NextRequest) {
         console.log(`[AgentEvent] ${event_type} processed for user ${user_id.slice(0, 8)}: ${response.content.slice(0, 100)}`);
       })
       .catch(async (err) => {
+        await logN8nExecution(supabase, {
+          userId: user_id,
+          workflowName,
+          status: 'error',
+          durationMs: Date.now() - startedAtMs,
+          errorMessage: err instanceof Error ? err.message : 'agent_event_failed',
+          metadata: {
+            endpoint: 'agent_event',
+            event_type,
+            source: normalizedSource,
+            category: workflowCategory,
+          },
+        }).catch((logError) => {
+          console.warn('[AgentEvent] Failed to log failed usage:', logError);
+        });
+
         if (notificationId) {
           await supabase
             .from('notification_history')

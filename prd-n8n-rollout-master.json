@@ -444,8 +444,8 @@
         "Rate-limit responses include reset context"
       ],
       "priority": 34,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: added shared n8n usage/rate-limit helper, integrated check_n8n_rate_limit + log_n8n_execution in proactive agent event path and internal vault execution routes, and returned deterministic reset metadata on limit responses."
     },
     {
       "id": "N8N-US-035",
