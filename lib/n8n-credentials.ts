@@ -36,6 +36,14 @@ interface N8nCredential {
   type: string;
 }
 
+const API_KEY_HEADER_CONFIG = {
+  heygen: { headerName: 'X-Api-Key' },
+  tavily: { headerName: 'X-Api-Key' },
+  rentcast: { headerName: 'X-Api-Key' },
+} as const;
+
+export type ApiKeyHeaderProvider = keyof typeof API_KEY_HEADER_CONFIG;
+
 const GOOGLE_CREDENTIAL_MAP = [
   ['gmailOAuth2', 'gmail'],
   ['googleCalendarOAuth2Api', 'calendar'],
@@ -251,4 +259,49 @@ export async function revokeGoogleCredentials(userId: string): Promise<void> {
   if (failed.length > 0) {
     throw new Error(`Failed to revoke ${failed.length} Google n8n credentials`);
   }
+}
+
+function providerCredentialName(provider: ApiKeyHeaderProvider, userId: string): string {
+  return `httpHeaderAuth_${provider}_${userId.slice(0, 8)}`;
+}
+
+/**
+ * Provision provider API-key credentials in n8n as HTTP Header credentials.
+ * Used for providers that are key-based (HeyGen/Tavily/RentCast).
+ */
+export async function provisionApiKeyHeaderCredential(
+  userId: string,
+  provider: ApiKeyHeaderProvider,
+  apiKey: string
+): Promise<string> {
+  const config = API_KEY_HEADER_CONFIG[provider];
+  const name = providerCredentialName(provider, userId);
+
+  // Ensure idempotent upsert.
+  await revokeApiKeyHeaderCredential(userId, provider).catch(() => {
+    // ignore delete errors during upsert prep
+  });
+
+  const created = await n8nRequest<N8nCredential>('POST', '/credentials', {
+    name,
+    type: 'httpHeaderAuth',
+    data: {
+      name: config.headerName,
+      value: apiKey,
+    },
+  });
+
+  return created.id;
+}
+
+export async function revokeApiKeyHeaderCredential(
+  userId: string,
+  provider: ApiKeyHeaderProvider
+): Promise<boolean> {
+  const name = providerCredentialName(provider, userId);
+  const response = await n8nRequest<{ data: N8nCredential[] }>('GET', '/credentials');
+  const existing = response.data?.find((c) => c.name === name && c.type === 'httpHeaderAuth');
+  if (!existing) return false;
+  await n8nRequest('DELETE', `/credentials/${existing.id}`);
+  return true;
 }

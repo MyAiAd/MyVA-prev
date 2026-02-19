@@ -39,7 +39,7 @@ N8N-US-015 | PASSED      | Credential operation audit trail
 N8N-US-016 | PASSED      | Google OAuth + n8n provisioning hardened
 N8N-US-017 | PASSED      | HubSpot OAuth + n8n provisioning hardened
 N8N-US-018 | PASSED      | OpenAI key + n8n provisioning hardened
-N8N-US-019 | PENDING     | HeyGen/Tavily/RentCast key flows
+N8N-US-019 | PASSED      | HeyGen/Tavily/RentCast key flows hardened
 N8N-US-020 | PENDING     | Social OAuth hardening
 N8N-US-021 | PENDING     | Connections UI reliability pass
 N8N-US-022 | PENDING     | Expand n8n credential helper coverage
@@ -376,4 +376,24 @@ ITERATION LOG
 - Validation evidence:
   - `npm run typecheck` -> passes
 - Next story: N8N-US-019
+---
+[2026-02-19] N8N-US-019 (PASSED)
+- Added n8n API-key credential provisioning helpers in `lib/n8n-credentials.ts`:
+  - `provisionApiKeyHeaderCredential(userId, provider, apiKey)`
+  - `revokeApiKeyHeaderCredential(userId, provider)`
+  - Supports provider-specific HTTP header credentials for: `heygen`, `tavily`, `rentcast`
+- Hardened connection routes:
+  - `app/api/connections/heygen/route.ts`
+  - `app/api/connections/tavily/route.ts`
+  - `app/api/connections/rentcast/route.ts`
+- Improvements across all three providers:
+  - Added `runtime = 'nodejs'`
+  - Added robust JSON parse guards and provider connectivity timeout/error handling
+  - Added strict Vault RPC error checks
+  - Added deterministic n8n credential provisioning + rollback on partial failure
+  - Added DB upsert error checks with rollback of Vault + n8n state
+  - Added disconnect error handling for Vault delete, n8n delete, and revoke update
+- Validation evidence:
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-020
 ---

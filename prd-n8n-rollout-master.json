@@ -249,8 +249,8 @@
         "n8n credential/header auth strategy documented and applied"
       ],
       "priority": 19,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: implemented deterministic key-flow provisioning and rollback-safe n8n credential sync for HeyGen/Tavily/RentCast."
     },
     {
       "id": "N8N-US-020",
