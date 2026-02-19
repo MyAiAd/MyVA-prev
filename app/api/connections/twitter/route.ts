@@ -7,6 +7,7 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { createHash, randomBytes, randomUUID } from 'crypto';
 import { revokeSocialBearerCredential } from '@/lib/n8n-credentials';
+import { sanitizeOauthReturnTo } from '@/lib/oauth-return';
 
 export const runtime = 'nodejs';
 
@@ -41,7 +42,7 @@ export async function GET() {
   return NextResponse.json({ connected: false });
 }
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   const supabase = createRouteHandlerClient({ cookies });
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
@@ -53,6 +54,7 @@ export async function POST() {
   }
 
   const oauthState = `${user.id}:${randomUUID()}`;
+  const returnTo = sanitizeOauthReturnTo(new URL(request.url).searchParams.get('return_to'));
   const codeVerifier = base64UrlEncode(randomBytes(48));
   const codeChallenge = base64UrlEncode(createHash('sha256').update(codeVerifier).digest());
 
@@ -74,6 +76,13 @@ export async function POST() {
     maxAge: 60 * 10,
   });
   response.cookies.set('twitter_oauth_verifier', codeVerifier, {
+    httpOnly: true,
+    secure: baseUrl.startsWith('https://'),
+    sameSite: 'lax',
+    path: '/api/auth/callback/twitter',
+    maxAge: 60 * 10,
+  });
+  response.cookies.set('twitter_oauth_return_to', returnTo, {
     httpOnly: true,
     secure: baseUrl.startsWith('https://'),
     sameSite: 'lax',

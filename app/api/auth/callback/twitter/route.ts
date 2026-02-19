@@ -7,6 +7,7 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { timingSafeEqual } from 'crypto';
 import { provisionSocialBearerCredential, revokeSocialBearerCredential } from '@/lib/n8n-credentials';
+import { buildOauthRedirectUrl, sanitizeOauthReturnTo } from '@/lib/oauth-return';
 
 export const runtime = 'nodejs';
 
@@ -16,19 +17,31 @@ export async function GET(request: NextRequest) {
   const state = url.searchParams.get('state');
   const error = url.searchParams.get('error');
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+  const returnTo = sanitizeOauthReturnTo(request.cookies.get('twitter_oauth_return_to')?.value);
 
   const clearOauthCookies = (response: NextResponse) => {
     response.cookies.set('twitter_oauth_state', '', { path: '/api/auth/callback/twitter', maxAge: 0 });
     response.cookies.set('twitter_oauth_verifier', '', { path: '/api/auth/callback/twitter', maxAge: 0 });
+    response.cookies.set('twitter_oauth_return_to', '', { path: '/api/auth/callback/twitter', maxAge: 0 });
     return response;
   };
   const redirectWithError = (errorCode: string) =>
     clearOauthCookies(
-      NextResponse.redirect(`${baseUrl}/dashboard/settings?error=${errorCode}&section=connections`)
+      NextResponse.redirect(
+        buildOauthRedirectUrl(baseUrl, returnTo, {
+          error: errorCode,
+          section: 'connections',
+        })
+      )
     );
   const redirectWithSuccess = () =>
     clearOauthCookies(
-      NextResponse.redirect(`${baseUrl}/dashboard/settings?twitter_connected=true&section=connections`)
+      NextResponse.redirect(
+        buildOauthRedirectUrl(baseUrl, returnTo, {
+          twitter_connected: 'true',
+          section: 'connections',
+        })
+      )
     );
 
   if (error || !code) return redirectWithError('twitter_oauth_failed');

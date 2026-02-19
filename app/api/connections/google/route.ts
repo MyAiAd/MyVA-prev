@@ -9,6 +9,7 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
 import { revokeGoogleCredentials } from '@/lib/n8n-credentials';
+import { sanitizeOauthReturnTo } from '@/lib/oauth-return';
 
 export const runtime = 'nodejs';
 
@@ -57,7 +58,7 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ connected: false });
 }
 
-export async function POST(_request: NextRequest) {
+export async function POST(request: NextRequest) {
   // Initiate OAuth — return redirect URL for client to follow
   const supabase = createRouteHandlerClient({ cookies });
   const { data: { user } } = await supabase.auth.getUser();
@@ -73,6 +74,7 @@ export async function POST(_request: NextRequest) {
   }
 
   const oauthState = `${user.id}:${randomUUID()}`;
+  const returnTo = sanitizeOauthReturnTo(new URL(request.url).searchParams.get('return_to'));
 
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   authUrl.searchParams.set('client_id', process.env.GOOGLE_CLIENT_ID);
@@ -85,6 +87,13 @@ export async function POST(_request: NextRequest) {
 
   const response = NextResponse.json({ redirect_url: authUrl.toString() });
   response.cookies.set('google_oauth_state', oauthState, {
+    httpOnly: true,
+    secure: baseUrl.startsWith('https://'),
+    sameSite: 'lax',
+    path: '/api/auth/callback/google',
+    maxAge: 60 * 10,
+  });
+  response.cookies.set('google_oauth_return_to', returnTo, {
     httpOnly: true,
     secure: baseUrl.startsWith('https://'),
     sameSite: 'lax',

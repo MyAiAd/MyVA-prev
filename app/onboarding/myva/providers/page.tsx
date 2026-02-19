@@ -104,9 +104,7 @@ export default function ProvidersPage() {
     ? "/onboarding/myva/web-tools"
     : state.enabled_sections.channels
       ? "/onboarding/myva/channels"
-      : state.enabled_sections.mcp
-        ? "/onboarding/myva/mcp"
-        : "/onboarding/myva/review";
+      : "/onboarding/myva/connections";
 
   return (
     <Card>

@@ -7,6 +7,7 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { timingSafeEqual } from 'crypto';
 import { provisionHubSpotCredential, revokeHubSpotCredential } from '@/lib/n8n-credentials';
+import { buildOauthRedirectUrl, sanitizeOauthReturnTo } from '@/lib/oauth-return';
 
 export const runtime = 'nodejs';
 
@@ -16,12 +17,20 @@ export async function GET(request: NextRequest) {
   const state = url.searchParams.get('state');
   const error = url.searchParams.get('error');
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+  const returnTo = sanitizeOauthReturnTo(request.cookies.get('hubspot_oauth_return_to')?.value);
 
   const redirectWithError = (errorCode: string) => {
     const response = NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?error=${errorCode}&section=connections`
+      buildOauthRedirectUrl(baseUrl, returnTo, {
+        error: errorCode,
+        section: 'connections',
+      })
     );
     response.cookies.set('hubspot_oauth_state', '', {
+      path: '/api/auth/callback/hubspot',
+      maxAge: 0,
+    });
+    response.cookies.set('hubspot_oauth_return_to', '', {
       path: '/api/auth/callback/hubspot',
       maxAge: 0,
     });
@@ -30,9 +39,16 @@ export async function GET(request: NextRequest) {
 
   const redirectWithSuccess = () => {
     const response = NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?hubspot_connected=true&section=connections`
+      buildOauthRedirectUrl(baseUrl, returnTo, {
+        hubspot_connected: 'true',
+        section: 'connections',
+      })
     );
     response.cookies.set('hubspot_oauth_state', '', {
+      path: '/api/auth/callback/hubspot',
+      maxAge: 0,
+    });
+    response.cookies.set('hubspot_oauth_return_to', '', {
       path: '/api/auth/callback/hubspot',
       maxAge: 0,
     });

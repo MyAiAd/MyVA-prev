@@ -69,7 +69,10 @@ export default function ChannelsPage() {
     setTesting(null);
   };
 
-  const nextStep = state.enabled_sections.mcp ? "/onboarding/myva/mcp" : "/onboarding/myva/review";
+  const nextStep = "/onboarding/myva/connections";
+  const previousStep = state.enabled_sections.web_tools
+    ? "/onboarding/myva/web-tools"
+    : "/onboarding/myva/providers";
 
   return (
     <Card>
@@ -213,7 +216,7 @@ export default function ChannelsPage() {
         </div>
 
         <div className="flex flex-wrap justify-between gap-2">
-          <Button variant="outline" onClick={() => router.push("/onboarding/myva/web-tools")}>Back</Button>
+          <Button variant="outline" onClick={() => router.push(previousStep)}>Back</Button>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={() => router.push(nextStep)}>Skip</Button>
             <Button onClick={() => router.push(nextStep)}>Continue</Button>

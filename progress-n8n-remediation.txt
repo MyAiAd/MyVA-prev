@@ -102,4 +102,26 @@ ITERATION LOG
   - Prompt routing should model provider capabilities independently to avoid hidden coupling.
   - Grouping integrations by user intent ("Property Data") improves settings discoverability.
 ---
+[2026-02-19] N8N-REM-US-006 (PASSED)
+- Added full onboarding service-connections step:
+  - new route: `app/onboarding/myva/connections/page.tsx`
+  - embeds the live `ConnectionsSection` component for full connect/disconnect flows
+- Enhanced `ConnectionsSection` to support context-aware OAuth behavior:
+  - configurable `oauthReturnPath` for connect initiation
+  - configurable `postActionPath` for callback cleanup navigation
+- Added safe OAuth return continuity support:
+  - new helper: `lib/oauth-return.ts` with allowlisted return targets
+  - provider connection start routes now set provider-specific `*_oauth_return_to` cookies
+  - callbacks now redirect to sanitized return target (onboarding or dashboard) and clear cookies
+- Updated onboarding step flow order/navigation:
+  - wizard step sequence now includes `/onboarding/myva/connections`
+  - providers/web-tools/channels now flow into connections step
+  - mcp/review back-navigation updated accordingly
+- Evidence:
+  - Story 6 onboarding/oauth continuity check -> passed
+  - `npm run typecheck` -> passed
+- Learnings:
+  - OAuth UX continuity requires explicit callback target preservation; otherwise users are pulled out of onboarding.
+  - Return target values must be allowlisted to avoid open-redirect risk.
+---
 

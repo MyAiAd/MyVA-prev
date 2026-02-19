@@ -176,7 +176,7 @@ export default function MCPPage() {
           ))}
         </div>
         <div className="flex flex-wrap justify-between gap-2">
-          <Button variant="outline" onClick={() => router.push("/onboarding/myva/channels")}>Back</Button>
+          <Button variant="outline" onClick={() => router.push("/onboarding/myva/connections")}>Back</Button>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={() => router.push("/onboarding/myva/review")}>Skip</Button>
             <Button onClick={() => router.push("/onboarding/myva/review")}>Continue</Button>

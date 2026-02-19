@@ -45,6 +45,9 @@ export default function ReviewPage() {
   };
 
   const saveEnabled = hasProvider && (!!summary || state.acknowledgedFailures);
+  const previousStep = state.enabled_sections.mcp
+    ? "/onboarding/myva/mcp"
+    : "/onboarding/myva/connections";
 
   return (
     <Card>
@@ -128,7 +131,7 @@ export default function ReviewPage() {
         ) : null}
 
         <div className="flex flex-wrap justify-between gap-2">
-          <Button variant="outline" onClick={() => router.push("/onboarding/myva/mcp")}>Back</Button>
+          <Button variant="outline" onClick={() => router.push(previousStep)}>Back</Button>
           <Button onClick={handleSave} disabled={!saveEnabled || saving}>
             {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
             Save & Finish

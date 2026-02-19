@@ -11,6 +11,7 @@ const STEP_ORDER = [
   "/onboarding/myva/providers",
   "/onboarding/myva/web-tools",
   "/onboarding/myva/channels",
+  "/onboarding/myva/connections",
   "/onboarding/myva/mcp",
   "/onboarding/myva/review",
 ];

@@ -80,8 +80,8 @@
         "Users can still revisit connections via settings/dashboard"
       ],
       "priority": 6,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: added onboarding Connections step and safe OAuth return-to continuity for Google/HubSpot/social providers."
     },
     {
       "id": "N8N-REM-US-007",

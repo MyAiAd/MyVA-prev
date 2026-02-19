@@ -25,9 +25,7 @@ export default function WebToolsPage() {
 
   const nextStep = state.enabled_sections.channels
     ? "/onboarding/myva/channels"
-    : state.enabled_sections.mcp
-      ? "/onboarding/myva/mcp"
-      : "/onboarding/myva/review";
+    : "/onboarding/myva/connections";
 
   const braveResult = state.testResults["tool:brave"];
 

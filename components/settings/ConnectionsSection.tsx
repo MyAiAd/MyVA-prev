@@ -385,18 +385,24 @@ function ServiceCard({
   status,
   onRefresh,
   onToast,
+  oauthReturnPath,
 }: {
   service: ServiceConfig;
   status: ConnectionStatus;
   onRefresh: () => void;
   onToast: (toast: { type: 'success' | 'error'; text: string }) => void;
+  oauthReturnPath: string;
 }) {
   const [actionLoading, setActionLoading] = useState(false);
 
   const handleOAuthConnect = async () => {
     setActionLoading(true);
     try {
-      const response = await fetch(service.oauthPath!, { method: 'POST' });
+      const separator = service.oauthPath!.includes('?') ? '&' : '?';
+      const response = await fetch(
+        `${service.oauthPath}${separator}return_to=${encodeURIComponent(oauthReturnPath)}`,
+        { method: 'POST' }
+      );
       const data = await response.json() as { redirect_url?: string; error?: string };
       if (!response.ok) {
         onToast({ type: 'error', text: data.error ?? `Failed to start ${service.name} connection.` });
@@ -508,7 +514,13 @@ function ServiceCard({
 // Main ConnectionsSection
 // ─────────────────────────────────────────────
 
-export function ConnectionsSection() {
+export function ConnectionsSection({
+  oauthReturnPath = '/dashboard/settings?section=connections',
+  postActionPath = '/dashboard/settings#connections',
+}: {
+  oauthReturnPath?: string;
+  postActionPath?: string;
+} = {}) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const [statuses, setStatuses] = useState<Record<ServiceId, ConnectionStatus>>(
@@ -582,15 +594,15 @@ export function ConnectionsSection() {
         const provider = successParam.replace('_connected', '');
         setToast({ type: 'success', text: `${provider.charAt(0).toUpperCase() + provider.slice(1)} connected successfully!` });
         fetchAllStatuses();
-        router.replace('/dashboard/settings#connections', { scroll: false });
+        router.replace(postActionPath, { scroll: false });
       }
       if (errorParam) {
         setToast({ type: 'error', text: `Connection failed: ${errorParam.replace(/_/g, ' ')}` });
         fetchAllStatuses();
-        router.replace('/dashboard/settings#connections', { scroll: false });
+        router.replace(postActionPath, { scroll: false });
       }
     }
-  }, [searchParams, router, fetchAllStatuses]);
+  }, [searchParams, router, fetchAllStatuses, postActionPath]);
 
   useEffect(() => {
     fetchAllStatuses();
@@ -639,6 +651,7 @@ export function ConnectionsSection() {
                 status={statuses[service.id] ?? { connected: false, loading: false }}
                 onRefresh={() => fetchStatus(service)}
                 onToast={setToast}
+                oauthReturnPath={oauthReturnPath}
               />
             ))}
           </div>

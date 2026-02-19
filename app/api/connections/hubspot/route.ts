@@ -7,6 +7,7 @@ import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
 import { revokeHubSpotCredential } from '@/lib/n8n-credentials';
+import { sanitizeOauthReturnTo } from '@/lib/oauth-return';
 
 export const runtime = 'nodejs';
 
@@ -41,7 +42,7 @@ export async function GET() {
   return NextResponse.json({ connected: false });
 }
 
-export async function POST() {
+export async function POST(request: NextRequest) {
   const supabase = createRouteHandlerClient({ cookies });
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
@@ -52,6 +53,7 @@ export async function POST() {
     return NextResponse.json({ error: 'HubSpot OAuth is not configured' }, { status: 500 });
   }
   const oauthState = `${user.id}:${randomUUID()}`;
+  const returnTo = sanitizeOauthReturnTo(new URL(request.url).searchParams.get('return_to'));
 
   const authUrl = new URL('https://app.hubspot.com/oauth/authorize');
   authUrl.searchParams.set('client_id', process.env.HUBSPOT_CLIENT_ID);
@@ -61,6 +63,13 @@ export async function POST() {
 
   const response = NextResponse.json({ redirect_url: authUrl.toString() });
   response.cookies.set('hubspot_oauth_state', oauthState, {
+    httpOnly: true,
+    secure: baseUrl.startsWith('https://'),
+    sameSite: 'lax',
+    path: '/api/auth/callback/hubspot',
+    maxAge: 60 * 10,
+  });
+  response.cookies.set('hubspot_oauth_return_to', returnTo, {
     httpOnly: true,
     secure: baseUrl.startsWith('https://'),
     sameSite: 'lax',
