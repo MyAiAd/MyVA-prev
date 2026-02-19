@@ -22,6 +22,38 @@ export const maxDuration = 120;
 // Default is zeroclaw. This flag lets the team flip backends without a deploy.
 const AGENT_BACKEND = process.env.AGENT_BACKEND ?? 'zeroclaw';
 
+function resolveCustomRoutingPrompt(rawMyvaSettings: unknown): string | undefined {
+  if (!rawMyvaSettings || typeof rawMyvaSettings !== 'object') return undefined;
+
+  const source = rawMyvaSettings as {
+    custom_prompt?: unknown;
+    system_prompt?: unknown;
+    agents?: {
+      custom_prompt?: unknown;
+      system_prompt?: unknown;
+      defaults?: {
+        system_prompt?: unknown;
+      };
+    };
+  };
+
+  const candidates = [
+    source.agents?.custom_prompt,
+    source.agents?.system_prompt,
+    source.agents?.defaults?.system_prompt,
+    source.custom_prompt,
+    source.system_prompt,
+  ];
+
+  for (const value of candidates) {
+    if (typeof value === 'string' && value.trim().length > 0) {
+      return value.trim();
+    }
+  }
+
+  return undefined;
+}
+
 // ---------------------------------------------------------------------------
 // ZeroClaw env builder
 // ---------------------------------------------------------------------------
@@ -393,6 +425,11 @@ export async function POST(request: NextRequest) {
 
       const { providerOrder, env, apiKey, provider, model, temperature, myva } = zeroEnvResult;
       const zeroClient = getZeroClawClient() as ZeroClawClient;
+      const routingPrompt = zeroClient.buildSystemPrompt({
+        connectedServices,
+        userName: user.user_metadata?.full_name || user.user_metadata?.name,
+        customPrompt: resolveCustomRoutingPrompt(profile?.settings?.myva),
+      });
 
       // -----------------------------------------------------------------------
       // Model Router: Detect model-switch intent in message
@@ -479,6 +516,12 @@ export async function POST(request: NextRequest) {
       // Determine effective provider/model (use route result if switching)
       let effectiveProvider = provider;
       let effectiveModel = model;
+      const zeroMessageContext = {
+        systemPrompt: routingPrompt,
+        projectName: project.name,
+        projectDescription: project.description ?? undefined,
+        prdContent: project.prd_content ?? undefined,
+      };
 
       if (routeResult.shouldSwitch && routeResult.provider && routeResult.model) {
         effectiveProvider = routeResult.provider;
@@ -531,14 +574,15 @@ export async function POST(request: NextRequest) {
       };
 
       try {
+        console.info('[Agent Chat] ZeroClaw routing prompt injected', {
+          sessionId,
+          connectedServicesCount: connectedServices.length,
+          connectedServices,
+        });
         response = await zeroClient.sendMessage(
           sessionKey,
           messageToSend,
-          {
-            projectName: project.name,
-            projectDescription: project.description ?? undefined,
-            prdContent: project.prd_content ?? undefined,
-          },
+          zeroMessageContext,
           attemptEnv
         );
 
@@ -573,11 +617,7 @@ export async function POST(request: NextRequest) {
             response = await zeroClient.sendMessage(
               sessionKey,
               messageToSend,
-              {
-                projectName: project.name,
-                projectDescription: project.description ?? undefined,
-                prdContent: project.prd_content ?? undefined,
-              },
+              zeroMessageContext,
               fallbackEnv
             );
 

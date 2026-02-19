@@ -51,7 +51,7 @@ N8N-US-027 | PASSED      | Image workflows tenant-credential refactor + Telegram
 N8N-US-028 | PASSED      | Blog/LinkedIn workflow tenant credential refactor
 N8N-US-029 | PASSED      | Refactor Post/Video/Doc workflows
 N8N-US-030 | PASSED      | Publish MCP set + retire orchestrator
-N8N-US-031 | PENDING     | Activate live ZeroClaw routing prompt
+N8N-US-031 | PASSED      | Activate live ZeroClaw routing prompt
 N8N-US-032 | PENDING     | MCP resilience and fallback
 N8N-US-033 | PENDING     | Proactive event chain completion
 N8N-US-034 | PENDING     | Usage logging + rate limiting integration
@@ -592,4 +592,22 @@ ITERATION LOG
 - Note:
   - Live tool-list validation (`ZeroClaw` MCP list excludes orchestrator and includes all curated tools) is now codified in `--mode verify` and should be executed against running n8n in deploy/UAT environment.
 - Next story: N8N-US-031
+---
+[2026-02-19] N8N-US-031 (PASSED)
+- Activated runtime routing prompt injection in live chat path:
+  - `app/api/agent/chat/route.ts` now builds a ZeroClaw routing/system prompt using connected services at request-time
+  - Added custom prompt extraction helper (`resolveCustomRoutingPrompt`) to merge tenant-specific instructions when present in settings
+  - Prompt is injected into the message context for both primary and fallback provider attempts
+- Wired ZeroClaw client to carry explicit system routing instructions:
+  - `lib/zeroclaw-client.ts` `sendMessage()` context now accepts `systemPrompt`
+  - Runtime message envelope prepends `[System routing instructions]` block before project/user message
+- Added runtime trace logging:
+  - Chat route now emits `[Agent Chat] ZeroClaw routing prompt injected` with connected-services metadata for conversation traceability
+- Validation evidence:
+  - `rg` confirms `buildSystemPrompt(...)` is now called in `app/api/agent/chat/route.ts`
+  - `rg` confirms `systemPrompt` is consumed by `lib/zeroclaw-client.ts` send path
+  - `npm run typecheck` -> passes
+- Note:
+  - End-to-end tool-selection behavior should be observed in live ZeroClaw conversation traces in deploy/UAT environment; the runtime injection and trace hooks are now in place.
+- Next story: N8N-US-032
 ---

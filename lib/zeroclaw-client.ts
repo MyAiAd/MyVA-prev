@@ -383,6 +383,7 @@ ${hasRentCast ? `- **Rental Market Data** (RentCast): US rent estimates, market 
     sessionKey: string,
     message: string,
     context?: {
+      systemPrompt?: string;
       projectName?: string;
       projectDescription?: string;
       prdContent?: string;
@@ -393,6 +394,9 @@ ${hasRentCast ? `- **Rental Market Data** (RentCast): US rent estimates, market 
     let fullMessage = message;
     if (context) {
       const contextParts: string[] = [];
+      if (context.systemPrompt) {
+        contextParts.push(`[System routing instructions]\n${context.systemPrompt}`);
+      }
       if (context.projectName) {
         contextParts.push(`[Project: ${context.projectName}]`);
       }
@@ -696,6 +700,7 @@ export async function sendAgentMessage(params: {
   message: string;
   envOverrides?: Record<string, string>;
   context?: {
+    systemPrompt?: string;
     projectName?: string;
     projectDescription?: string;
     prdContent?: string;

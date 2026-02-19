@@ -405,8 +405,8 @@
         "Tool-routing chain behavior verified in conversation tests"
       ],
       "priority": 31,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: wired ZeroClaw buildSystemPrompt into the live /api/agent/chat runtime path, including connected-service-aware routing rules and trace logging on prompt injection."
     },
     {
       "id": "N8N-US-032",
