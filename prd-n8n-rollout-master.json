@@ -236,8 +236,8 @@
         "UI connect/disconnect behavior verified"
       ],
       "priority": 18,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: hardened OpenAI key connect/disconnect with rollback-safe n8n provisioning semantics."
     },
     {
       "id": "N8N-US-019",

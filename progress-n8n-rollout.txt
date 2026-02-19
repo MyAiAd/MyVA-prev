@@ -38,7 +38,7 @@ N8N-US-014 | PASSED      | Internal network + token auth guard
 N8N-US-015 | PASSED      | Credential operation audit trail
 N8N-US-016 | PASSED      | Google OAuth + n8n provisioning hardened
 N8N-US-017 | PASSED      | HubSpot OAuth + n8n provisioning hardened
-N8N-US-018 | PENDING     | OpenAI key + n8n provisioning
+N8N-US-018 | PASSED      | OpenAI key + n8n provisioning hardened
 N8N-US-019 | PENDING     | HeyGen/Tavily/RentCast key flows
 N8N-US-020 | PENDING     | Social OAuth hardening
 N8N-US-021 | PENDING     | Connections UI reliability pass
@@ -359,4 +359,21 @@ ITERATION LOG
 - Validation evidence:
   - `npm run typecheck` -> passes
 - Next story: N8N-US-018
+---
+[2026-02-19] N8N-US-018 (PASSED)
+- Hardened OpenAI key connection lifecycle (`app/api/connections/openai/route.ts`):
+  - Added `runtime = 'nodejs'`
+  - Added robust JSON body parsing
+  - Added OpenAI connectivity check timeout/failure handling
+  - Added strict Vault RPC error handling for store/delete operations
+- Enforced deterministic Vault <-> n8n synchronization:
+  - n8n credential provisioning failures now roll back stored Vault key
+  - DB connection upsert failures now roll back both Vault + n8n state
+- Hardened disconnect:
+  - n8n credential delete failures now surfaced as 502
+  - revoke update failures now surfaced as 500
+  - removed silent "non-fatal" failure path
+- Validation evidence:
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-019
 ---
