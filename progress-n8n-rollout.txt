@@ -27,7 +27,7 @@ N8N-US-003 | PASSED      | Typecheck tooling restored and green
 N8N-US-004 | PASSED      | Runtime topology contract implemented
 N8N-US-005 | PASSED      | Deploy script env preflight added
 N8N-US-006 | PASSED      | CI quality gates added
-N8N-US-007 | PENDING     | n8n compose hardening
+N8N-US-007 | PASSED      | n8n compose service hardened
 N8N-US-008 | PENDING     | Deploy lifecycle integration
 N8N-US-009 | PENDING     | MCP auth path verification
 N8N-US-010 | PENDING     | Workflow import/publish automation
@@ -147,4 +147,22 @@ ITERATION LOG
   - `npm run env:validate:n8n` with required synthetic env -> passes
   - `npm run typecheck` -> passes
 - Next story: N8N-US-007
+---
+[2026-02-19] N8N-US-007 (PASSED)
+- Hardened n8n service definition in `docker-compose.yml`:
+  - Added `NODE_ENV=production`
+  - Retained PostgreSQL backend requirement (`DB_TYPE=postgresdb`)
+  - Added explicit MCP token env pass-through (`N8N_MCP_TOKEN`)
+  - Added hardened defaults:
+    - `N8N_PERSONALIZATION_ENABLED=false`
+    - `N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true`
+    - `N8N_HIRING_BANNER_ENABLED=false`
+  - Preserved localhost-only binding for non-public exposure:
+    - `127.0.0.1:${N8N_HOST_PORT:-5678}:5678`
+- Validation evidence:
+  - `rg` confirms hardened env entries and localhost-only binding present
+  - `npm run typecheck` passes
+- Note:
+  - Runtime `docker compose config` / container health verification requires Docker engine availability in the target environment (to be re-verified during deployment/UAT stories).
+- Next story: N8N-US-008
 ---

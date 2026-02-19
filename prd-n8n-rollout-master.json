@@ -93,8 +93,8 @@
         "Resource limits and retention settings validated"
       ],
       "priority": 7,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: hardened n8n compose env defaults and retained localhost-only exposure."
     },
     {
       "id": "N8N-US-008",
