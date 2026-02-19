@@ -36,6 +36,25 @@ interface N8nCredential {
   type: string;
 }
 
+const GOOGLE_CREDENTIAL_MAP = [
+  ['gmailOAuth2', 'gmail'],
+  ['googleCalendarOAuth2Api', 'calendar'],
+  ['googleDriveOAuth2Api', 'drive'],
+  ['googleSheetsOAuth2Api', 'sheets'],
+  ['googleDocsOAuth2Api', 'docs'],
+  ['youTubeOAuth2Api', 'youtube'],
+] as const;
+
+type GoogleCredentialType = (typeof GOOGLE_CREDENTIAL_MAP)[number][0];
+type GoogleProvisionedCredentialIds = {
+  gmail: string;
+  calendar: string;
+  drive: string;
+  sheets: string;
+  docs: string;
+  youtube: string;
+};
+
 // ─────────────────────────────────────────────
 // Build credential data per type
 // ─────────────────────────────────────────────
@@ -196,19 +215,28 @@ export async function provisionGoogleCredentials(
   accessToken: string,
   refreshToken: string,
   scope: string
-): Promise<{ gmail: string; calendar: string; drive: string; sheets: string; docs: string; youtube: string }> {
+): Promise<GoogleProvisionedCredentialIds> {
   const params = { accessToken, refreshToken, scope };
+  const createdTypes: GoogleCredentialType[] = [];
+  const provisioned: Partial<GoogleProvisionedCredentialIds> = {};
 
-  const [gmail, calendar, drive, sheets, docs, youtube] = await Promise.all([
-    createN8nCredential(userId, 'gmailOAuth2', params),
-    createN8nCredential(userId, 'googleCalendarOAuth2Api', params),
-    createN8nCredential(userId, 'googleDriveOAuth2Api', params),
-    createN8nCredential(userId, 'googleSheetsOAuth2Api', params),
-    createN8nCredential(userId, 'googleDocsOAuth2Api', params),
-    createN8nCredential(userId, 'youTubeOAuth2Api', params),
-  ]);
+  try {
+    for (const [type, key] of GOOGLE_CREDENTIAL_MAP) {
+      const id = await createN8nCredential(userId, type, params);
+      createdTypes.push(type);
+      provisioned[key] = id;
+    }
+  } catch (err) {
+    // Roll back partial Google credential creation on failure.
+    await Promise.allSettled(createdTypes.map((type) => deleteN8nCredential(userId, type)));
+    throw new Error(
+      `Google n8n credential provisioning failed and was rolled back: ${
+        err instanceof Error ? err.message : 'unknown error'
+      }`
+    );
+  }
 
-  return { gmail, calendar, drive, sheets, docs, youtube };
+  return provisioned as GoogleProvisionedCredentialIds;
 }
 
 /**
@@ -216,12 +244,11 @@ export async function provisionGoogleCredentials(
  * Called when user disconnects Google in Settings.
  */
 export async function revokeGoogleCredentials(userId: string): Promise<void> {
-  await Promise.allSettled([
-    deleteN8nCredential(userId, 'gmailOAuth2'),
-    deleteN8nCredential(userId, 'googleCalendarOAuth2Api'),
-    deleteN8nCredential(userId, 'googleDriveOAuth2Api'),
-    deleteN8nCredential(userId, 'googleSheetsOAuth2Api'),
-    deleteN8nCredential(userId, 'googleDocsOAuth2Api'),
-    deleteN8nCredential(userId, 'youTubeOAuth2Api'),
-  ]);
+  const results = await Promise.allSettled(
+    GOOGLE_CREDENTIAL_MAP.map(([type]) => deleteN8nCredential(userId, type))
+  );
+  const failed = results.filter((r) => r.status === 'rejected');
+  if (failed.length > 0) {
+    throw new Error(`Failed to revoke ${failed.length} Google n8n credentials`);
+  }
 }

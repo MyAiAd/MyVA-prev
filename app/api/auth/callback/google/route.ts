@@ -10,7 +10,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
-import { provisionGoogleCredentials } from '@/lib/n8n-credentials';
+import { timingSafeEqual } from 'crypto';
+import { provisionGoogleCredentials, revokeGoogleCredentials } from '@/lib/n8n-credentials';
+
+export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
@@ -19,23 +22,48 @@ export async function GET(request: NextRequest) {
   const error = url.searchParams.get('error');
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
-  if (error) {
-    return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?error=google_oauth_denied&section=connections`
+  const redirectWithError = (errorCode: string) => {
+    const response = NextResponse.redirect(
+      `${baseUrl}/dashboard/settings?error=${errorCode}&section=connections`
     );
-  }
+    response.cookies.set('google_oauth_state', '', {
+      path: '/api/auth/callback/google',
+      maxAge: 0,
+    });
+    return response;
+  };
 
-  if (!code) {
-    return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?error=google_no_code&section=connections`
+  const redirectWithSuccess = () => {
+    const response = NextResponse.redirect(
+      `${baseUrl}/dashboard/settings?google_connected=true&section=connections`
     );
-  }
+    response.cookies.set('google_oauth_state', '', {
+      path: '/api/auth/callback/google',
+      maxAge: 0,
+    });
+    return response;
+  };
+
+  if (error) return redirectWithError('google_oauth_denied');
+  if (!code) return redirectWithError('google_no_code');
 
   const supabase = createRouteHandlerClient({ cookies });
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.redirect(`${baseUrl}/auth?error=not_authenticated`);
+    return redirectWithError('not_authenticated');
+  }
+
+  const storedState = request.cookies.get('google_oauth_state')?.value;
+  if (!state || !storedState || state.length !== storedState.length) {
+    return redirectWithError('google_state_mismatch');
+  }
+  if (!timingSafeEqual(Buffer.from(state), Buffer.from(storedState)) || !state.startsWith(`${user.id}:`)) {
+    return redirectWithError('google_state_mismatch');
+  }
+
+  if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
+    return redirectWithError('google_oauth_not_configured');
   }
 
   try {
@@ -45,25 +73,36 @@ export async function GET(request: NextRequest) {
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({
         code,
-        client_id: process.env.GOOGLE_CLIENT_ID!,
-        client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+        client_id: process.env.GOOGLE_CLIENT_ID,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET,
         redirect_uri: `${baseUrl}/api/auth/callback/google`,
         grant_type: 'authorization_code',
       }),
     });
 
-    const tokenData = await tokenResponse.json() as {
+    const tokenData = await tokenResponse.json().catch(() => ({})) as {
       access_token?: string;
       refresh_token?: string;
       scope?: string;
       error?: string;
     };
 
-    if (tokenData.error || !tokenData.access_token || !tokenData.refresh_token) {
-      console.error('Google token exchange failed:', tokenData.error);
-      return NextResponse.redirect(
-        `${baseUrl}/dashboard/settings?error=google_token_failed&section=connections`
-      );
+    if (!tokenResponse.ok || tokenData.error || !tokenData.access_token) {
+      return redirectWithError('google_token_failed');
+    }
+
+    let refreshToken = tokenData.refresh_token;
+    if (!refreshToken) {
+      // Google may omit refresh_token on subsequent grants; reuse stored refresh if present.
+      const { data: existingRefresh } = await supabase.rpc('get_api_key', {
+        p_user_id: user.id,
+        p_key_name: 'google_refresh',
+      });
+      refreshToken = existingRefresh ?? undefined;
+    }
+
+    if (!refreshToken) {
+      return redirectWithError('google_refresh_missing');
     }
 
     // Fetch user info from Google
@@ -78,34 +117,46 @@ export async function GET(request: NextRequest) {
     };
 
     // Store refresh token in Vault
-    await supabase.rpc('store_api_key', {
+    const refreshStore = await supabase.rpc('store_api_key', {
       p_user_id: user.id,
       p_key_name: 'google_refresh',
-      p_key_value: tokenData.refresh_token,
+      p_key_value: refreshToken,
     });
+    if (refreshStore.error) {
+      return redirectWithError('google_store_refresh_failed');
+    }
 
     // Store access token in Vault
-    await supabase.rpc('store_api_key', {
+    const accessStore = await supabase.rpc('store_api_key', {
       p_user_id: user.id,
       p_key_name: 'google_access',
       p_key_value: tokenData.access_token,
     });
+    if (accessStore.error) {
+      return redirectWithError('google_store_access_failed');
+    }
 
     // Provision all Google credentials in n8n (Path B)
     try {
       await provisionGoogleCredentials(
         user.id,
         tokenData.access_token,
-        tokenData.refresh_token,
+        refreshToken,
         tokenData.scope ?? ''
       );
     } catch (n8nErr) {
-      // Don't block the user — n8n credential provisioning can be retried
-      console.error('n8n credential provisioning failed (non-fatal):', n8nErr);
+      // Roll back stored tokens + partially provisioned credentials to avoid split state.
+      await Promise.allSettled([
+        supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'google_access' }),
+        supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'google_refresh' }),
+        revokeGoogleCredentials(user.id),
+      ]);
+      console.error('n8n credential provisioning failed:', n8nErr);
+      return redirectWithError('google_n8n_provision_failed');
     }
 
     // Upsert user_connections row
-    await supabase.from('user_connections').upsert(
+    const googleUpsert = await supabase.from('user_connections').upsert(
       {
         user_id: user.id,
         provider: 'google',
@@ -123,9 +174,12 @@ export async function GET(request: NextRequest) {
       },
       { onConflict: 'user_id,provider' }
     );
+    if (googleUpsert.error) {
+      return redirectWithError('google_connection_upsert_failed');
+    }
 
     // Also upsert youtube entry (shares Google OAuth)
-    await supabase.from('user_connections').upsert(
+    const youtubeUpsert = await supabase.from('user_connections').upsert(
       {
         user_id: user.id,
         provider: 'youtube',
@@ -138,14 +192,13 @@ export async function GET(request: NextRequest) {
       },
       { onConflict: 'user_id,provider' }
     );
+    if (youtubeUpsert.error) {
+      return redirectWithError('youtube_connection_upsert_failed');
+    }
 
-    return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?google_connected=true&section=connections`
-    );
+    return redirectWithSuccess();
   } catch (err) {
     console.error('Google OAuth callback error:', err);
-    return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?error=google_oauth_failed&section=connections`
-    );
+    return redirectWithError('google_oauth_failed');
   }
 }

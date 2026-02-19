@@ -36,7 +36,7 @@ N8N-US-012 | PASSED      | get-credential endpoint hardened
 N8N-US-013 | PASSED      | set-credential endpoint hardened
 N8N-US-014 | PASSED      | Internal network + token auth guard
 N8N-US-015 | PASSED      | Credential operation audit trail
-N8N-US-016 | PENDING     | Google OAuth + n8n provisioning
+N8N-US-016 | PASSED      | Google OAuth + n8n provisioning hardened
 N8N-US-017 | PENDING     | HubSpot OAuth + n8n provisioning
 N8N-US-018 | PENDING     | OpenAI key + n8n provisioning
 N8N-US-019 | PENDING     | HeyGen/Tavily/RentCast key flows
@@ -319,4 +319,26 @@ ITERATION LOG
 - Validation evidence:
   - `npm run typecheck` -> passes
 - Next story: N8N-US-016
+---
+[2026-02-19] N8N-US-016 (PASSED)
+- Hardened Google OAuth initiation and callback flow:
+  - Added runtime pinning (`runtime = 'nodejs'`) for Google routes
+  - Added state cookie issuance + timing-safe callback state validation (CSRF protection)
+  - Added explicit configuration guards for missing Google OAuth env vars
+  - Added robust token exchange checks (`response.ok`, parsed payload presence)
+  - Added fallback to stored refresh token when Google omits refresh token on re-consent
+- Improved consistency and failure handling:
+  - Vault writes now check RPC errors explicitly
+  - n8n provisioning is now required; provisioning failures trigger rollback of stored Google keys + n8n credentials
+  - `user_connections` upserts now check and fail on DB errors
+- Hardened disconnect semantics:
+  - Vault delete RPC errors are handled
+  - n8n revocation failures return 502 (instead of silent/non-fatal)
+  - Connection revoke update errors are handled
+- Improved n8n credential helper behavior:
+  - Google credential provisioning now performs sequential create with rollback on partial failure
+  - Google credential revoke now throws on failed deletion attempts
+- Validation evidence:
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-017
 ---

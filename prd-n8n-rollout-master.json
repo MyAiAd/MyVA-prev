@@ -210,8 +210,8 @@
         "Connection state reflected in UI and DB"
       ],
       "priority": 16,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: hardened OAuth state validation, provisioning rollback semantics, and disconnect error handling."
     },
     {
       "id": "N8N-US-017",

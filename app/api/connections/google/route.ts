@@ -7,7 +7,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
+import { randomUUID } from 'crypto';
 import { revokeGoogleCredentials } from '@/lib/n8n-credentials';
+
+export const runtime = 'nodejs';
 
 const GOOGLE_SCOPES = [
   'openid',
@@ -65,17 +68,30 @@ export async function POST(_request: NextRequest) {
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
   const redirectUri = `${baseUrl}/api/auth/callback/google`;
+  if (!process.env.GOOGLE_CLIENT_ID) {
+    return NextResponse.json({ error: 'Google OAuth is not configured' }, { status: 500 });
+  }
+
+  const oauthState = `${user.id}:${randomUUID()}`;
 
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-  authUrl.searchParams.set('client_id', process.env.GOOGLE_CLIENT_ID!);
+  authUrl.searchParams.set('client_id', process.env.GOOGLE_CLIENT_ID);
   authUrl.searchParams.set('redirect_uri', redirectUri);
   authUrl.searchParams.set('response_type', 'code');
   authUrl.searchParams.set('scope', GOOGLE_SCOPES);
   authUrl.searchParams.set('access_type', 'offline');
   authUrl.searchParams.set('prompt', 'consent'); // Force refresh token issuance
-  authUrl.searchParams.set('state', user.id);
+  authUrl.searchParams.set('state', oauthState);
 
-  return NextResponse.json({ redirect_url: authUrl.toString() });
+  const response = NextResponse.json({ redirect_url: authUrl.toString() });
+  response.cookies.set('google_oauth_state', oauthState, {
+    httpOnly: true,
+    secure: baseUrl.startsWith('https://'),
+    sameSite: 'lax',
+    path: '/api/auth/callback/google',
+    maxAge: 60 * 10,
+  });
+  return response;
 }
 
 export async function DELETE(_request: NextRequest) {
@@ -99,22 +115,29 @@ export async function DELETE(_request: NextRequest) {
   }
 
   // Remove from Vault
-  await supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'google_refresh' });
-  await supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'google_access' });
+  const refreshDelete = await supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'google_refresh' });
+  const accessDelete = await supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'google_access' });
+  if (refreshDelete.error || accessDelete.error) {
+    return NextResponse.json({ error: 'Failed to remove Google credentials from Vault' }, { status: 500 });
+  }
 
   // Remove n8n credentials
   try {
     await revokeGoogleCredentials(user.id);
   } catch (err) {
-    console.error('n8n credential revocation failed (non-fatal):', err);
+    console.error('n8n credential revocation failed:', err);
+    return NextResponse.json({ error: 'Failed to remove Google credentials from n8n' }, { status: 502 });
   }
 
   // Mark connections as revoked
-  await supabase
+  const revokeUpdate = await supabase
     .from('user_connections')
     .update({ revoked_at: new Date().toISOString() })
     .eq('user_id', user.id)
     .in('provider', ['google', 'youtube']);
+  if (revokeUpdate.error) {
+    return NextResponse.json({ error: 'Failed to mark Google connection as revoked' }, { status: 500 });
+  }
 
   return NextResponse.json({ success: true });
 }
