@@ -67,8 +67,8 @@
         "Routing prompt recognizes all connected property providers"
       ],
       "priority": 5,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: Settings Connections and routing prompt now cover RentCast, Apex27, and Street providers."
     },
     {
       "id": "N8N-REM-US-006",

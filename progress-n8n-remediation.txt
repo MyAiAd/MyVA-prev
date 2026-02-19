@@ -87,4 +87,19 @@ ITERATION LOG
   - Static credential audits should be rerun after every workflow import/refactor to prevent regressions.
   - Canonical workflow filenames reduce confusion and accidental drift during idempotent sync runs.
 ---
+[2026-02-19] N8N-REM-US-005 (PASSED)
+- Expanded Settings connection UX to include per-user property providers:
+  - Added Apex27 card (`/api/connections/apex27`)
+  - Added Street card (`/api/connections/street`)
+  - Moved RentCast into a dedicated "Property Data" group with Apex27/Street
+- Updated connected-services routing prompt in `lib/zeroclaw-client.ts`:
+  - Prompt now recognizes `apex27` and `street` independently (not only `rentcast`)
+  - Property routing guidance now explicitly enforces connected-provider availability
+- Evidence:
+  - Story 5 settings coverage check script -> passed
+  - `npm run typecheck` -> passed
+- Learnings:
+  - Prompt routing should model provider capabilities independently to avoid hidden coupling.
+  - Grouping integrations by user intent ("Property Data") improves settings discoverability.
+---
 

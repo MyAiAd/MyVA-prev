@@ -39,6 +39,8 @@ type ServiceId =
   | 'heygen'
   | 'tavily'
   | 'rentcast'
+  | 'apex27'
+  | 'street'
   | 'twitter'
   | 'linkedin'
   | 'instagram'
@@ -127,6 +129,11 @@ const SERVICES: { category: string; services: ServiceConfig[] }[] = [
         keyLinkLabel: 'app.tavily.com',
         apiPath: '/api/connections/tavily',
       },
+    ],
+  },
+  {
+    category: 'Property Data',
+    services: [
       {
         id: 'rentcast',
         name: 'RentCast',
@@ -138,6 +145,30 @@ const SERVICES: { category: string; services: ServiceConfig[] }[] = [
         keyLink: 'https://app.rentcast.io/app/api-access',
         keyLinkLabel: 'app.rentcast.io',
         apiPath: '/api/connections/rentcast',
+      },
+      {
+        id: 'apex27',
+        name: 'Apex27',
+        description: 'UK estate/property listing data for agency and portfolio operations.',
+        icon: '🏢',
+        mode: 'apikey',
+        keyLabel: 'Apex27 API Key',
+        keyPlaceholder: 'Enter your Apex27 API key',
+        keyLink: 'https://api.apex27.co.uk/',
+        keyLinkLabel: 'api.apex27.co.uk',
+        apiPath: '/api/connections/apex27',
+      },
+      {
+        id: 'street',
+        name: 'Street',
+        description: 'UK lettings offers and listing pipeline data via Street open API.',
+        icon: '🏘️',
+        mode: 'apikey',
+        keyLabel: 'Street API Key',
+        keyPlaceholder: 'Enter your Street API key',
+        keyLink: 'https://street.co.uk/open-api',
+        keyLinkLabel: 'street.co.uk/open-api',
+        apiPath: '/api/connections/street',
       },
     ],
   },

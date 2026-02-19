@@ -247,6 +247,15 @@ export class ZeroClawClient {
     const hasOpenAI = connected.includes("openai");
     const hasHeyGen = connected.includes("heygen");
     const hasRentCast = connected.includes("rentcast");
+    const hasApex27 = connected.includes("apex27");
+    const hasStreet = connected.includes("street");
+    const propertyProviders = [
+      hasRentCast ? "RentCast" : null,
+      hasApex27 ? "Apex27" : null,
+      hasStreet ? "Street" : null,
+    ]
+      .filter(Boolean)
+      .join(", ");
 
     const connectedServicesList =
       connected.length > 0
@@ -273,8 +282,8 @@ ${hasOpenAI && hasGoogle ? `- **Faceless Video**: create narrated video with AI 
 - **LinkedIn Post Pipeline**: research → write → generate image → format for LinkedIn
 - **Content Creator**: write researched blog posts and articles` : ""}
 ${hasTwitter || hasLinkedIn || hasInstagram || hasYouTube ? `- **Social Media Posting**: publish to ${[hasYouTube && "YouTube", hasTwitter && "X/Twitter", hasLinkedIn && "LinkedIn", hasInstagram && "Instagram"].filter(Boolean).join(", ")}` : ""}
-${hasRentCast ? `- **Rental Market Data** (RentCast): US rent estimates, market trends, comparable rentals
-- **Property Data** (RentCast + Apex27): UK property listings, rental offers, street-level data` : ""}
+${hasRentCast ? `- **Rental Market Data** (RentCast): US rent estimates, market trends, comparable rentals` : ""}
+${hasRentCast || hasApex27 || hasStreet ? `- **Property Data** (${propertyProviders}): property listings, lettings offers, and market context from connected providers` : ""}
 
 ## Tool Routing Rules
 1. **Sending emails**: First use CRM/contact tool to look up the email address, then use email tool to send.
@@ -284,7 +293,7 @@ ${hasRentCast ? `- **Rental Market Data** (RentCast): US rent estimates, market 
 5. **Social posting**: Confirm which platform(s) before posting. Ask if unclear.
 6. **Long-running tasks** (video creation): Inform the user you are working on it and it may take 3–5 minutes.
 7. **Image requests**: First check if an existing image matches via Image Search before generating a new one.
-8. **Property/rental queries**: Use RentCast for US market data, Apex27/Street tools for UK property data.
+8. **Property/rental queries**: Use only connected property providers. RentCast is for US market/rental data, while Apex27/Street are for UK property and lettings data.
 
 ## Important Rules
 - Never attempt to use a service that is not in the connected services list above.
