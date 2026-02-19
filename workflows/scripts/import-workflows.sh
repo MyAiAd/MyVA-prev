@@ -9,3 +9,4 @@ N8N_API_KEY="${N8N_API_KEY:?N8N_API_KEY is required}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 python3 "$SCRIPT_DIR/sync-workflows.py" --mode full
+python3 "$SCRIPT_DIR/sync-workflows.py" --mode verify

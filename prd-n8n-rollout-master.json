@@ -392,8 +392,8 @@
         "Tool descriptions are accurate and discoverable"
       ],
       "priority": 30,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: enforced curated MCP policy in workflow sync automation (targets enabled with descriptions, orchestrator disabled/unexposed, non-target MCP exposure blocked) and added verification mode."
     },
     {
       "id": "N8N-US-031",

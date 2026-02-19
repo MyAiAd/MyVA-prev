@@ -7,6 +7,7 @@ Modes:
   - import        : import/update workflows only
   - mcp           : apply active/MCP settings to already imported workflows
   - orchestrator  : disable orchestrator workflow only
+  - verify        : assert curated MCP toolset state
 """
 
 from __future__ import annotations
@@ -101,6 +102,58 @@ def match_description(name: str) -> Optional[str]:
     return None
 
 
+def match_description_key(name: str) -> Optional[str]:
+    for key in DESCRIPTIONS:
+        if name == key or name.startswith(key):
+            return key
+    return None
+
+
+def read_mcp_state(settings: Dict[str, Any]) -> Dict[str, Any]:
+    if not isinstance(settings, dict):
+        return {"enabled": False, "description": ""}
+
+    mcp_obj = settings.get("mcp")
+    if isinstance(mcp_obj, dict):
+        enabled = bool(mcp_obj.get("enabled", False))
+        description = str(mcp_obj.get("description", "") or "")
+        return {"enabled": enabled, "description": description}
+
+    enabled = bool(
+        settings.get("availableInMcp")
+        or settings.get("availableInMCP")
+        or settings.get("mcpEnabled")
+    )
+    description = str(settings.get("mcpDescription", "") or "")
+    return {"enabled": enabled, "description": description}
+
+
+def resolve_toolset_policy(name: str) -> Dict[str, Any]:
+    if is_orchestrator(name):
+        return {
+            "target": False,
+            "active": False,
+            "mcp_enabled": False,
+            "description": "INACTIVE - retired orchestrator",
+        }
+
+    description = match_description(name)
+    if description:
+        return {
+            "target": True,
+            "active": True,
+            "mcp_enabled": True,
+            "description": description,
+        }
+
+    return {
+        "target": False,
+        "active": None,
+        "mcp_enabled": False,
+        "description": "Not exposed via MCP (not in curated toolset)",
+    }
+
+
 def workflow_payload_from_file(file_path: pathlib.Path) -> Dict[str, Any]:
     source = json.loads(file_path.read_text(encoding="utf-8"))
     return {
@@ -157,19 +210,25 @@ def apply_mcp_settings(workflow: Dict[str, Any]) -> None:
     if not workflow_id or not name:
         return
 
-    enabled = not is_orchestrator(name)
-    description = match_description(name) or ("INACTIVE - retired orchestrator" if not enabled else "")
+    policy = resolve_toolset_policy(name)
 
-    # Keep orchestrator inactive. Everything else should stay active by default.
-    patch_active_state(workflow_id, enabled)
+    # Keep orchestrator inactive and target tools active.
+    if policy["active"] is not None:
+        patch_active_state(workflow_id, bool(policy["active"]))
 
     details = api("GET", f"/workflows/{workflow_id}")
     settings = details.get("settings", {}) if isinstance(details, dict) else {}
-    success = try_patch_mcp_settings(workflow_id, settings, enabled, description)
+    success = try_patch_mcp_settings(
+        workflow_id,
+        settings,
+        bool(policy["mcp_enabled"]),
+        str(policy["description"]),
+    )
 
     if success:
-        state = "enabled" if enabled else "disabled"
-        print(f"✓ MCP {state}: {name}")
+        state = "enabled" if policy["mcp_enabled"] else "disabled"
+        scope = "target" if policy["target"] else "non-target"
+        print(f"✓ MCP {state}: {name} ({scope})")
     else:
         print(f"⚠ MCP settings not updated via API for: {name} (manual UI toggle may still be required)")
 
@@ -186,12 +245,92 @@ def disable_orchestrator_only() -> None:
         apply_mcp_settings({"id": workflow_id, "name": workflow.get("name", "")})
 
 
+def verify_curated_toolset() -> None:
+    workflows = list_workflows()
+    if not workflows:
+        fail("No workflows returned from n8n API")
+
+    missing_targets: List[str] = []
+    target_failures: List[str] = []
+    orchestrator_failures: List[str] = []
+    unlisted_mcp_enabled: List[str] = []
+    found_targets = {key: [] for key in DESCRIPTIONS.keys()}
+
+    for workflow in workflows:
+        workflow_id = workflow.get("id")
+        name = workflow.get("name", "")
+        if not workflow_id or not name:
+            continue
+
+        details = api("GET", f"/workflows/{workflow_id}")
+        active = bool(details.get("active", False))
+        settings = details.get("settings", {}) if isinstance(details, dict) else {}
+        mcp_state = read_mcp_state(settings)
+        mcp_enabled = bool(mcp_state["enabled"])
+        mcp_description = str(mcp_state["description"] or "").strip()
+
+        matched_key = match_description_key(name)
+        if matched_key:
+            found_targets[matched_key].append(name)
+            expected_description = DESCRIPTIONS[matched_key].strip()
+            if not active:
+                target_failures.append(f"{name}: expected active=true")
+            if not mcp_enabled:
+                target_failures.append(f"{name}: expected MCP enabled=true")
+            if mcp_description != expected_description:
+                target_failures.append(
+                    f"{name}: expected MCP description '{expected_description}', got '{mcp_description}'"
+                )
+            continue
+
+        if is_orchestrator(name):
+            if active:
+                orchestrator_failures.append(f"{name}: expected active=false")
+            if mcp_enabled:
+                orchestrator_failures.append(f"{name}: expected MCP enabled=false")
+            continue
+
+        if mcp_enabled:
+            unlisted_mcp_enabled.append(name)
+
+    for target_name, matches in found_targets.items():
+        if not matches:
+            missing_targets.append(target_name)
+
+    if missing_targets or target_failures or orchestrator_failures or unlisted_mcp_enabled:
+        if missing_targets:
+            print("✗ Missing target workflows:")
+            for item in missing_targets:
+                print(f"  - {item}")
+        if target_failures:
+            print("✗ Target workflow failures:")
+            for item in target_failures:
+                print(f"  - {item}")
+        if orchestrator_failures:
+            print("✗ Orchestrator policy failures:")
+            for item in orchestrator_failures:
+                print(f"  - {item}")
+        if unlisted_mcp_enabled:
+            print("✗ Non-target workflows exposed via MCP:")
+            for item in unlisted_mcp_enabled:
+                print(f"  - {item}")
+        fail("Curated MCP toolset verification failed")
+
+    print(
+        f"✓ Curated MCP toolset verified ({len(DESCRIPTIONS)} targets enabled, orchestrator disabled, non-target MCP exposure blocked)."
+    )
+
+
 def run(mode: str) -> None:
     print(f"n8n URL: {N8N_URL}")
     print(f"mode: {mode}")
 
     if mode == "orchestrator":
         disable_orchestrator_only()
+        return
+
+    if mode == "verify":
+        verify_curated_toolset()
         return
 
     existing = list_workflows()
@@ -226,7 +365,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Idempotent n8n workflow sync")
     parser.add_argument(
         "--mode",
-        choices=["full", "import", "mcp", "orchestrator"],
+        choices=["full", "import", "mcp", "orchestrator", "verify"],
         default="full",
         help="Sync mode (default: full)",
     )

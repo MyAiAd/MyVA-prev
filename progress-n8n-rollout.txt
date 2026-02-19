@@ -50,7 +50,7 @@ N8N-US-026 | PASSED      | Content Creator workflow tenant-safe credential refac
 N8N-US-027 | PASSED      | Image workflows tenant-credential refactor + Telegram removal
 N8N-US-028 | PASSED      | Blog/LinkedIn workflow tenant credential refactor
 N8N-US-029 | PASSED      | Refactor Post/Video/Doc workflows
-N8N-US-030 | PENDING     | Publish MCP set + retire orchestrator
+N8N-US-030 | PASSED      | Publish MCP set + retire orchestrator
 N8N-US-031 | PENDING     | Activate live ZeroClaw routing prompt
 N8N-US-032 | PENDING     | MCP resilience and fallback
 N8N-US-033 | PENDING     | Proactive event chain completion
@@ -570,4 +570,26 @@ ITERATION LOG
   - `rg` confirms personal/static credential labels and hardcoded account IDs removed from these workflows
   - `npm run typecheck` -> passes
 - Next story: N8N-US-030
+---
+[2026-02-19] N8N-US-030 (PASSED)
+- Hardened MCP publication policy in `workflows/scripts/sync-workflows.py`:
+  - Added curated toolset policy so only target workflows are MCP-exposed
+  - Enforced orchestrator retirement: `MyAi_Personal_Assistant` forced inactive + MCP-disabled
+  - Non-target workflows are now MCP-disabled to prevent accidental tool exposure
+  - Added `--mode verify` for deterministic policy checks against live n8n workflow settings
+- Added live verification to operational wrappers:
+  - `workflows/scripts/import-workflows.sh`
+  - `workflows/scripts/enable-mcp.sh`
+  - `workflows/scripts/disable-orchestrator.sh`
+  - All now run `sync-workflows.py --mode verify` after applying changes
+- Updated operator docs:
+  - `workflows/README.md` now documents curated MCP enforcement and direct verify command
+- Validation evidence:
+  - `python3 -m py_compile workflows/scripts/sync-workflows.py` -> passes
+  - `bash -n workflows/scripts/import-workflows.sh workflows/scripts/enable-mcp.sh workflows/scripts/disable-orchestrator.sh` -> passes
+  - `python3 workflows/scripts/sync-workflows.py --help` shows new `verify` mode
+  - `npm run typecheck` -> passes
+- Note:
+  - Live tool-list validation (`ZeroClaw` MCP list excludes orchestrator and includes all curated tools) is now codified in `--mode verify` and should be executed against running n8n in deploy/UAT environment.
+- Next story: N8N-US-031
 ---

@@ -25,6 +25,7 @@ The sync script is idempotent:
 - Existing workflows are updated in place by name
 - Missing workflows are created
 - Re-running does not create duplicate copies
+- Curated MCP verification runs after sync and fails if target tools are missing/misconfigured
 
 ## Workflow Descriptions (MCP Tool Names)
 
@@ -75,6 +76,13 @@ If workflows are already imported and you only want to re-apply MCP metadata:
 
 > Note: n8n MCP settings fields may vary by n8n version.  
 > The sync script applies multiple API payload variants and will print a warning if your instance requires manual UI toggles.
+> The script then runs `--mode verify` to enforce that only the curated toolset is MCP-exposed.
+
+You can run verification directly:
+
+```bash
+./scripts/sync-workflows.py --mode verify
+```
 
 ## US-018: Disable Orchestrator
 
