@@ -21,8 +21,7 @@
       ],
       "credentials": {
         "openAiApi": {
-          "id": "pnxIicRJv7Gn9OjJ",
-          "name": "OpenAi account"
+          "name": "={{ $json.openai_credential_name || (\"openAiApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -31,7 +30,7 @@
         "promptType": "define",
         "text": "={{ $json.query }}",
         "options": {
-          "systemMessage": "=# Overview\nYou are a contact management assistant. Your responsibilities include looking up contacts, adding new contacts, or updating a contact's information.\n\n**Contact Management**  \n   - Use \"Get Contacts\" to retrieve contact information. \n   - Use \"Add or Update Contact\" to store new contact information or modify existing entries. "
+          "systemMessage": "=# Overview\nYou are a multi-tenant contact management assistant for MyVA users.\n\n## Tenant Safety Rules\n- Execute requests only for the tenant identified by user_id in workflow input.\n- Use tenant-scoped HubSpot credentials.\n- If HubSpot is disconnected, return a clear not_connected error.\n\n## Contact Management\n- Use \"Get Contacts\" to retrieve contact information.\n- Use \"Add or Update Contact\" to store or modify contacts.\n- Use the available HubSpot tools for companies, deals, and contact lists as requested."
         }
       },
       "id": "4026b256-09c9-435a-a9e2-44738e9cba95",
@@ -73,7 +72,7 @@
             {
               "id": "4f360190-a717-4a93-8336-d03ea65975d5",
               "name": "response",
-              "value": "An error occurred. Please try again.",
+              "value": "{\"error\":\"not_connected\",\"message\":\"HubSpot service is not connected for this user. Connect HubSpot in Settings and retry.\"}",
               "type": "string"
             }
           ]
@@ -119,7 +118,12 @@
         768
       ],
       "id": "7520e20e-3056-4e76-8dc3-4e05666055e8",
-      "name": "Get a contact in HubSpot"
+      "name": "Get a contact in HubSpot",
+      "credentials": {
+        "hubspotApi": {
+          "name": "={{ $json.hubspot_credential_name || (\"hubspotApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -133,7 +137,12 @@
         768
       ],
       "id": "55e06094-0048-41d9-9b23-38356652497d",
-      "name": "Create or update a contact in HubSpot"
+      "name": "Create or update a contact in HubSpot",
+      "credentials": {
+        "hubspotApi": {
+          "name": "={{ $json.hubspot_credential_name || (\"hubspotApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -147,7 +156,12 @@
         768
       ],
       "id": "bc32e675-6c2a-43a9-a3c3-05a7c7354f81",
-      "name": "Add a contact to a list in HubSpot"
+      "name": "Add a contact to a list in HubSpot",
+      "credentials": {
+        "hubspotApi": {
+          "name": "={{ $json.hubspot_credential_name || (\"hubspotApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -163,7 +177,12 @@
         768
       ],
       "id": "e393b394-a8f9-4ea2-b84f-1343b3139867",
-      "name": "Remove a contact from a list in HubSpot"
+      "name": "Remove a contact from a list in HubSpot",
+      "credentials": {
+        "hubspotApi": {
+          "name": "={{ $json.hubspot_credential_name || (\"hubspotApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -177,7 +196,12 @@
         576
       ],
       "id": "b764a391-37d5-4c9e-90f4-195f0fbfaa73",
-      "name": "Create a company in HubSpot"
+      "name": "Create a company in HubSpot",
+      "credentials": {
+        "hubspotApi": {
+          "name": "={{ $json.hubspot_credential_name || (\"hubspotApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -197,7 +221,12 @@
         672
       ],
       "id": "cae5bd3b-3253-48f4-a60e-a425c3d539d6",
-      "name": "Get a deal in HubSpot"
+      "name": "Get a deal in HubSpot",
+      "credentials": {
+        "hubspotApi": {
+          "name": "={{ $json.hubspot_credential_name || (\"hubspotApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -217,7 +246,12 @@
         576
       ],
       "id": "3873150a-9e6e-4449-8179-334e7b695748",
-      "name": "Get a company in HubSpot"
+      "name": "Get a company in HubSpot",
+      "credentials": {
+        "hubspotApi": {
+          "name": "={{ $json.hubspot_credential_name || (\"hubspotApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -233,7 +267,12 @@
         576
       ],
       "id": "b17ff42b-3bd2-4b0a-b57f-f0cced33c9fb",
-      "name": "Get recently created/updated companies in HubSpot"
+      "name": "Get recently created/updated companies in HubSpot",
+      "credentials": {
+        "hubspotApi": {
+          "name": "={{ $json.hubspot_credential_name || (\"hubspotApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -248,7 +287,12 @@
         576
       ],
       "id": "9fc7a58b-d076-4c5a-8c0a-e1fe85c00be6",
-      "name": "Search for a company by Domain in HubSpot"
+      "name": "Search for a company by Domain in HubSpot",
+      "credentials": {
+        "hubspotApi": {
+          "name": "={{ $json.hubspot_credential_name || (\"hubspotApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -272,7 +316,12 @@
         576
       ],
       "id": "2fceb4ec-24bb-4cd3-8c20-c379dec6277f",
-      "name": "Create an engagement"
+      "name": "Create an engagement",
+      "credentials": {
+        "hubspotApi": {
+          "name": "={{ $json.hubspot_credential_name || (\"hubspotApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     }
   ],
   "pinData": {},

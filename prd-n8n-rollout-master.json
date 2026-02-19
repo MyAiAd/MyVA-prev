@@ -327,8 +327,8 @@
         "Structured error for unconnected tenant"
       ],
       "priority": 25,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: made Contact workflow tenant-scoped with explicit HubSpot/OpenAI credential expressions and structured disconnected fallback."
     },
     {
       "id": "N8N-US-026",
