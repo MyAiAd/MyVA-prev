@@ -262,8 +262,8 @@
         "Invalid callback state is rejected"
       ],
       "priority": 20,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: implemented state/PKCE hardening, callback validation, and strict persistence error handling for social OAuth routes."
     },
     {
       "id": "N8N-US-021",

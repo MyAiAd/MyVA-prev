@@ -5,6 +5,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
+import { randomUUID } from 'crypto';
+
+export const runtime = 'nodejs';
 
 export async function GET() {
   const supabase = createRouteHandlerClient({ cookies });
@@ -24,14 +27,27 @@ export async function POST() {
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
 
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+  if (!process.env.LINKEDIN_CLIENT_ID) {
+    return NextResponse.json({ error: 'LinkedIn OAuth is not configured' }, { status: 500 });
+  }
+  const oauthState = `${user.id}:${randomUUID()}`;
+
   const authUrl = new URL('https://www.linkedin.com/oauth/v2/authorization');
   authUrl.searchParams.set('response_type', 'code');
-  authUrl.searchParams.set('client_id', process.env.LINKEDIN_CLIENT_ID!);
+  authUrl.searchParams.set('client_id', process.env.LINKEDIN_CLIENT_ID);
   authUrl.searchParams.set('redirect_uri', `${baseUrl}/api/auth/callback/linkedin`);
   authUrl.searchParams.set('scope', 'openid profile email w_member_social');
-  authUrl.searchParams.set('state', user.id);
+  authUrl.searchParams.set('state', oauthState);
 
-  return NextResponse.json({ redirect_url: authUrl.toString() });
+  const response = NextResponse.json({ redirect_url: authUrl.toString() });
+  response.cookies.set('linkedin_oauth_state', oauthState, {
+    httpOnly: true,
+    secure: baseUrl.startsWith('https://'),
+    sameSite: 'lax',
+    path: '/api/auth/callback/linkedin',
+    maxAge: 60 * 10,
+  });
+  return response;
 }
 
 export async function DELETE() {
@@ -39,8 +55,14 @@ export async function DELETE() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
 
-  await supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'linkedin_token' });
-  await supabase.from('user_connections').update({ revoked_at: new Date().toISOString() }).eq('user_id', user.id).eq('provider', 'linkedin');
+  const vaultDelete = await supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'linkedin_token' });
+  if (vaultDelete.error) {
+    return NextResponse.json({ error: 'Failed to delete LinkedIn token from Vault' }, { status: 500 });
+  }
+  const revokeUpdate = await supabase.from('user_connections').update({ revoked_at: new Date().toISOString() }).eq('user_id', user.id).eq('provider', 'linkedin');
+  if (revokeUpdate.error) {
+    return NextResponse.json({ error: 'Failed to mark LinkedIn connection as revoked' }, { status: 500 });
+  }
 
   return NextResponse.json({ success: true });
 }

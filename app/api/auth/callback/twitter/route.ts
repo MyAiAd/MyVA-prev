@@ -5,22 +5,53 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
+import { timingSafeEqual } from 'crypto';
+
+export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get('code');
+  const state = url.searchParams.get('state');
   const error = url.searchParams.get('error');
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
-  if (error || !code) {
-    return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?error=twitter_oauth_failed&section=connections`
+  const clearOauthCookies = (response: NextResponse) => {
+    response.cookies.set('twitter_oauth_state', '', { path: '/api/auth/callback/twitter', maxAge: 0 });
+    response.cookies.set('twitter_oauth_verifier', '', { path: '/api/auth/callback/twitter', maxAge: 0 });
+    return response;
+  };
+  const redirectWithError = (errorCode: string) =>
+    clearOauthCookies(
+      NextResponse.redirect(`${baseUrl}/dashboard/settings?error=${errorCode}&section=connections`)
     );
-  }
+  const redirectWithSuccess = () =>
+    clearOauthCookies(
+      NextResponse.redirect(`${baseUrl}/dashboard/settings?twitter_connected=true&section=connections`)
+    );
+
+  if (error || !code) return redirectWithError('twitter_oauth_failed');
 
   const supabase = createRouteHandlerClient({ cookies });
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.redirect(`${baseUrl}/auth?error=not_authenticated`);
+  if (!user) return redirectWithError('not_authenticated');
+
+  const storedState = request.cookies.get('twitter_oauth_state')?.value;
+  if (!state || !storedState || state.length !== storedState.length) {
+    return redirectWithError('twitter_state_mismatch');
+  }
+  if (!timingSafeEqual(Buffer.from(state), Buffer.from(storedState)) || !state.startsWith(`${user.id}:`)) {
+    return redirectWithError('twitter_state_mismatch');
+  }
+
+  const codeVerifier = request.cookies.get('twitter_oauth_verifier')?.value;
+  if (!codeVerifier) {
+    return redirectWithError('twitter_pkce_missing');
+  }
+
+  if (!process.env.TWITTER_CLIENT_ID || !process.env.TWITTER_CLIENT_SECRET) {
+    return redirectWithError('twitter_oauth_not_configured');
+  }
 
   try {
     const redirectUri = `${baseUrl}/api/auth/callback/twitter`;
@@ -38,20 +69,18 @@ export async function GET(request: NextRequest) {
         code,
         grant_type: 'authorization_code',
         redirect_uri: redirectUri,
-        code_verifier: 'challenge',
+        code_verifier: codeVerifier,
       }),
     });
 
-    const tokenData = await tokenResponse.json() as {
+    const tokenData = await tokenResponse.json().catch(() => ({})) as {
       access_token?: string;
       refresh_token?: string;
       error?: string;
     };
 
-    if (tokenData.error || !tokenData.access_token) {
-      return NextResponse.redirect(
-        `${baseUrl}/dashboard/settings?error=twitter_token_failed&section=connections`
-      );
+    if (!tokenResponse.ok || tokenData.error || !tokenData.access_token) {
+      return redirectWithError('twitter_token_failed');
     }
 
     // Fetch user info
@@ -62,13 +91,16 @@ export async function GET(request: NextRequest) {
       data?: { id?: string; username?: string; name?: string };
     };
 
-    await supabase.rpc('store_api_key', {
+    const vaultStore = await supabase.rpc('store_api_key', {
       p_user_id: user.id,
       p_key_name: 'twitter_token',
       p_key_value: tokenData.access_token,
     });
+    if (vaultStore.error) {
+      return redirectWithError('twitter_store_token_failed');
+    }
 
-    await supabase.from('user_connections').upsert(
+    const upsert = await supabase.from('user_connections').upsert(
       {
         user_id: user.id,
         provider: 'twitter',
@@ -85,14 +117,13 @@ export async function GET(request: NextRequest) {
       },
       { onConflict: 'user_id,provider' }
     );
+    if (upsert.error) {
+      return redirectWithError('twitter_connection_upsert_failed');
+    }
 
-    return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?twitter_connected=true&section=connections`
-    );
+    return redirectWithSuccess();
   } catch (err) {
     console.error('Twitter OAuth callback error:', err);
-    return NextResponse.redirect(
-      `${baseUrl}/dashboard/settings?error=twitter_oauth_failed&section=connections`
-    );
+    return redirectWithError('twitter_oauth_failed');
   }
 }

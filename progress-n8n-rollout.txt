@@ -40,7 +40,7 @@ N8N-US-016 | PASSED      | Google OAuth + n8n provisioning hardened
 N8N-US-017 | PASSED      | HubSpot OAuth + n8n provisioning hardened
 N8N-US-018 | PASSED      | OpenAI key + n8n provisioning hardened
 N8N-US-019 | PASSED      | HeyGen/Tavily/RentCast key flows hardened
-N8N-US-020 | PENDING     | Social OAuth hardening
+N8N-US-020 | PASSED      | Social OAuth state and callback hardening
 N8N-US-021 | PENDING     | Connections UI reliability pass
 N8N-US-022 | PENDING     | Expand n8n credential helper coverage
 N8N-US-023 | PENDING     | Refactor Email workflow
@@ -396,4 +396,26 @@ ITERATION LOG
 - Validation evidence:
   - `npm run typecheck` -> passes
 - Next story: N8N-US-020
+---
+[2026-02-19] N8N-US-020 (PASSED)
+- Hardened social OAuth connect/callback/disconnect routes:
+  - `app/api/connections/twitter/route.ts`
+  - `app/api/auth/callback/twitter/route.ts`
+  - `app/api/connections/linkedin/route.ts`
+  - `app/api/auth/callback/linkedin/route.ts`
+  - `app/api/connections/instagram/route.ts`
+  - `app/api/auth/callback/instagram/route.ts`
+- Security and reliability improvements:
+  - Added `runtime = 'nodejs'` on all social OAuth routes
+  - Added OAuth state cookie issuance + timing-safe callback state validation
+  - Added explicit provider env configuration guards
+  - Added strict token exchange checks (`response.ok`, parsed payload checks)
+  - Added callback cookie cleanup on success/failure
+  - Added vault write/delete and connection update error handling in connect/disconnect flows
+- Twitter-specific hardening:
+  - Replaced PKCE placeholder with real S256 PKCE flow
+  - Stores/verifies `twitter_oauth_verifier` cookie for callback token exchange
+- Validation evidence:
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-021
 ---

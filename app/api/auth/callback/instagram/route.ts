@@ -5,20 +5,47 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
+import { timingSafeEqual } from 'crypto';
+
+export const runtime = 'nodejs';
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get('code');
+  const state = url.searchParams.get('state');
   const error = url.searchParams.get('error');
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 
-  if (error || !code) {
-    return NextResponse.redirect(`${baseUrl}/dashboard/settings?error=instagram_oauth_failed&section=connections`);
-  }
+  const clearStateCookie = (response: NextResponse) => {
+    response.cookies.set('instagram_oauth_state', '', { path: '/api/auth/callback/instagram', maxAge: 0 });
+    return response;
+  };
+  const redirectWithError = (errorCode: string) =>
+    clearStateCookie(
+      NextResponse.redirect(`${baseUrl}/dashboard/settings?error=${errorCode}&section=connections`)
+    );
+  const redirectWithSuccess = () =>
+    clearStateCookie(
+      NextResponse.redirect(`${baseUrl}/dashboard/settings?instagram_connected=true&section=connections`)
+    );
+
+  if (error || !code) return redirectWithError('instagram_oauth_failed');
 
   const supabase = createRouteHandlerClient({ cookies });
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.redirect(`${baseUrl}/auth?error=not_authenticated`);
+  if (!user) return redirectWithError('not_authenticated');
+
+  const storedState = request.cookies.get('instagram_oauth_state')?.value;
+  if (!state || !storedState || state.length !== storedState.length) {
+    return redirectWithError('instagram_state_mismatch');
+  }
+  if (!timingSafeEqual(Buffer.from(state), Buffer.from(storedState)) || !state.startsWith(`${user.id}:`)) {
+    return redirectWithError('instagram_state_mismatch');
+  }
+
+  if (!process.env.INSTAGRAM_CLIENT_ID || !process.env.INSTAGRAM_CLIENT_SECRET) {
+    return redirectWithError('instagram_oauth_not_configured');
+  }
 
   try {
     const redirectUri = `${baseUrl}/api/auth/callback/instagram`;
@@ -33,9 +60,12 @@ export async function GET(request: NextRequest) {
       }),
     });
 
-    const tokenData = await tokenResponse.json() as { access_token?: string; error?: { message?: string } };
-    if (tokenData.error || !tokenData.access_token) {
-      return NextResponse.redirect(`${baseUrl}/dashboard/settings?error=instagram_token_failed&section=connections`);
+    const tokenData = await tokenResponse.json().catch(() => ({})) as {
+      access_token?: string;
+      error?: { message?: string };
+    };
+    if (!tokenResponse.ok || tokenData.error || !tokenData.access_token) {
+      return redirectWithError('instagram_token_failed');
     }
 
     // Get Instagram business account
@@ -46,9 +76,16 @@ export async function GET(request: NextRequest) {
 
     const igAccountId = meData.instagram_business_account?.id;
 
-    await supabase.rpc('store_api_key', { p_user_id: user.id, p_key_name: 'instagram_token', p_key_value: tokenData.access_token });
+    const vaultStore = await supabase.rpc('store_api_key', {
+      p_user_id: user.id,
+      p_key_name: 'instagram_token',
+      p_key_value: tokenData.access_token,
+    });
+    if (vaultStore.error) {
+      return redirectWithError('instagram_store_token_failed');
+    }
 
-    await supabase.from('user_connections').upsert({
+    const upsert = await supabase.from('user_connections').upsert({
       user_id: user.id, provider: 'instagram',
       provider_user_id: igAccountId ?? meData.id ?? user.id,
       display_name: meData.name ?? 'Instagram Account',
@@ -56,10 +93,13 @@ export async function GET(request: NextRequest) {
       metadata: { fb_user_id: meData.id, ig_account_id: igAccountId, name: meData.name },
       connected_at: new Date().toISOString(), revoked_at: null,
     }, { onConflict: 'user_id,provider' });
+    if (upsert.error) {
+      return redirectWithError('instagram_connection_upsert_failed');
+    }
 
-    return NextResponse.redirect(`${baseUrl}/dashboard/settings?instagram_connected=true&section=connections`);
+    return redirectWithSuccess();
   } catch (err) {
     console.error('Instagram OAuth callback error:', err);
-    return NextResponse.redirect(`${baseUrl}/dashboard/settings?error=instagram_oauth_failed&section=connections`);
+    return redirectWithError('instagram_oauth_failed');
   }
 }
