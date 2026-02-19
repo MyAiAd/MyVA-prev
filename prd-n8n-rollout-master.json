@@ -366,8 +366,8 @@
         "Pipeline returns structured content+asset payload"
       ],
       "priority": 28,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: switched blog/LinkedIn pipeline credentials to tenant-scoped expressions and removed Telegram delivery edges."
     },
     {
       "id": "N8N-US-029",

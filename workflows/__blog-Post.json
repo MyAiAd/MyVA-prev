@@ -30,8 +30,7 @@
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "BAJPmxjtio48EMV8",
-          "name": "Tavily"
+          "name": "={{ $json.tavily_credential_name || (\"httpHeaderAuth_tavily_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -50,8 +49,7 @@
       ],
       "credentials": {
         "openRouterApi": {
-          "id": "l4GAXP3CofKhYl5t",
-          "name": "OpenRouter account"
+          "name": "={{ $json.openrouter_credential_name || (\"openRouterApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -107,13 +105,8 @@
         128
       ],
       "credentials": {
-        "httpHeaderAuth": {
-          "id": "BAJPmxjtio48EMV8",
-          "name": "Tavily"
-        },
         "openAiApi": {
-          "id": "pnxIicRJv7Gn9OjJ",
-          "name": "OpenAi account"
+          "name": "={{ $json.openai_credential_name || (\"openAiApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -339,8 +332,7 @@
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
-          "id": "ZHnyT7AxBvdsBdBs",
-          "name": "Google Sheets account"
+          "name": "={{ $json.google_sheets_credential_name || (\"googleSheetsOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -390,12 +382,7 @@
         -16
       ],
       "webhookId": "94fa70af-f2fc-4c05-8fa1-d9f55637485f",
-      "credentials": {
-        "telegramApi": {
-          "id": "Hc98yPNbCKijJsdC",
-          "name": "vibeMarketing Telegram Credentials"
-        }
-      }
+      "disabled": true
     },
     {
       "parameters": {
@@ -413,12 +400,7 @@
         -16
       ],
       "webhookId": "8fcbda9c-8396-41f7-8f2d-39e4ae4337c7",
-      "credentials": {
-        "telegramApi": {
-          "id": "Hc98yPNbCKijJsdC",
-          "name": "vibeMarketing Telegram Credentials"
-        }
-      }
+      "disabled": true
     },
     {
       "parameters": {
@@ -496,8 +478,7 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "w6unXItmQhkUOmr5",
-          "name": "Google Drive account"
+          "name": "={{ $json.google_drive_credential_name || (\"googleDriveOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     }
@@ -578,11 +559,6 @@
     "Convert to Binary": {
       "main": [
         [
-          {
-            "node": "Send Photo",
-            "type": "main",
-            "index": 0
-          },
           {
             "node": "Upload",
             "type": "main",

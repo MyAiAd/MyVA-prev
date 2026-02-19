@@ -48,7 +48,7 @@ N8N-US-024 | PASSED      | Calendar workflow multi-tenant refactor (phase 1)
 N8N-US-025 | PASSED      | Contact workflow tenant-scoped credential refactor
 N8N-US-026 | PASSED      | Content Creator workflow tenant-safe credential refactor
 N8N-US-027 | PASSED      | Image workflows tenant-credential refactor + Telegram removal
-N8N-US-028 | PENDING     | Refactor Blog/LinkedIn workflows
+N8N-US-028 | PASSED      | Blog/LinkedIn workflow tenant credential refactor
 N8N-US-029 | PENDING     | Refactor Post/Video/Doc workflows
 N8N-US-030 | PENDING     | Publish MCP set + retire orchestrator
 N8N-US-031 | PENDING     | Activate live ZeroClaw routing prompt
@@ -528,4 +528,23 @@ ITERATION LOG
   - `rg` confirms static personal credential names removed from these workflows
   - `npm run typecheck` -> passes
 - Next story: N8N-US-028
+---
+[2026-02-19] N8N-US-028 (PASSED)
+- Refactored pipeline workflows:
+  - `workflows/__blog-Post.json`
+  - `workflows/__linkedIn-Post.json`
+- Removed static credential bindings:
+  - Tavily header auth
+  - OpenRouter model credentials
+  - OpenAI image-generation credentials
+  - Google Sheets / Google Drive credentials
+  - Replaced with tenant-scoped expressions using user_id prefixes (with override support)
+- Removed Telegram delivery assumptions:
+  - Disabled `Send Photo` and `Send Blog` Telegram nodes
+  - Removed Convert-to-Binary graph edge to `Send Photo`
+- Validation evidence:
+  - `python3 -m json.tool` passes for both workflow files
+  - `rg` confirms static personal credential names removed
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-029
 ---
