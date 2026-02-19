@@ -353,8 +353,8 @@
         "Workflow returns result payload to caller"
       ],
       "priority": 27,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: removed Telegram delivery edges and switched image workflow credentials to tenant-scoped expressions."
     },
     {
       "id": "N8N-US-028",

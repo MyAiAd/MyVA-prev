@@ -47,7 +47,7 @@ N8N-US-023 | PASSED      | Email workflow multi-tenant refactor (phase 1)
 N8N-US-024 | PASSED      | Calendar workflow multi-tenant refactor (phase 1)
 N8N-US-025 | PASSED      | Contact workflow tenant-scoped credential refactor
 N8N-US-026 | PASSED      | Content Creator workflow tenant-safe credential refactor
-N8N-US-027 | PENDING     | Refactor Image workflows
+N8N-US-027 | PASSED      | Image workflows tenant-credential refactor + Telegram removal
 N8N-US-028 | PENDING     | Refactor Blog/LinkedIn workflows
 N8N-US-029 | PENDING     | Refactor Post/Video/Doc workflows
 N8N-US-030 | PENDING     | Publish MCP set + retire orchestrator
@@ -510,4 +510,22 @@ ITERATION LOG
   - `rg` confirms no static credential labels remain
   - `npm run typecheck` -> passes
 - Next story: N8N-US-027
+---
+[2026-02-19] N8N-US-027 (PASSED)
+- Refactored image workflows:
+  - `workflows/__create-Image.json`
+  - `workflows/__edit-Image.json`
+  - `workflows/__search-Images.json`
+- Removed Telegram delivery assumptions:
+  - Disabled all `Send Photo` Telegram nodes
+  - Removed runtime graph edges that sent workflow output to Telegram nodes
+- Replaced static credential labels with tenant-scoped expressions:
+  - OpenAI / OpenRouter
+  - Google Drive / Google Sheets
+  - Tavily HTTP header credential expression for content-search path
+- Validation evidence:
+  - `python3 -m json.tool` passes on all three workflow files
+  - `rg` confirms static personal credential names removed from these workflows
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-028
 ---

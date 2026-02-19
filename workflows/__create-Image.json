@@ -45,8 +45,8 @@
       "parameters": {
         "method": "POST",
         "url": "https://api.openai.com/v1/images/generations",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
         "sendBody": true,
         "bodyParameters": {
           "parameters": [
@@ -73,7 +73,12 @@
       "position": [
         -640,
         288
-      ]
+      ],
+      "credentials": {
+        "openAiApi": {
+          "name": "={{ $json.openai_credential_name || (\"openAiApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -104,7 +109,12 @@
       "position": [
         -992,
         528
-      ]
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "name": "={{ $json.openrouter_credential_name || (\"openRouterApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -130,7 +140,12 @@
       "position": [
         -160,
         432
-      ]
+      ],
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "name": "={{ $json.google_drive_credential_name || (\"googleDriveOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -230,7 +245,12 @@
       "position": [
         64,
         432
-      ]
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "name": "={{ $json.google_sheets_credential_name || (\"googleSheetsOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
+        }
+      }
     },
     {
       "parameters": {
@@ -343,7 +363,8 @@
         -160,
         144
       ],
-      "webhookId": "8fcbda9c-8396-41f7-8f2d-39e4ae4337c7"
+      "webhookId": "8fcbda9c-8396-41f7-8f2d-39e4ae4337c7",
+      "disabled": true
     }
   ],
   "pinData": {},
@@ -397,11 +418,6 @@
         [
           {
             "node": "Google Drive",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "Send Photo",
             "type": "main",
             "index": 0
           }

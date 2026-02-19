@@ -69,13 +69,8 @@
         400
       ],
       "credentials": {
-        "httpHeaderAuth": {
-          "id": "BAJPmxjtio48EMV8",
-          "name": "Tavily"
-        },
         "openAiApi": {
-          "id": "pnxIicRJv7Gn9OjJ",
-          "name": "OpenAi account"
+          "name": "={{ $json.openai_credential_name || (\"openAiApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -195,8 +190,7 @@
       ],
       "credentials": {
         "googleSheetsOAuth2Api": {
-          "id": "ZHnyT7AxBvdsBdBs",
-          "name": "Google Sheets account"
+          "name": "={{ $json.google_sheets_credential_name || (\"googleSheetsOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -227,8 +221,7 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "w6unXItmQhkUOmr5",
-          "name": "Google Drive account"
+          "name": "={{ $json.google_drive_credential_name || (\"googleDriveOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -329,12 +322,7 @@
         288
       ],
       "webhookId": "85dc0064-e5c5-45a9-91a5-60e5b2bc4f1e",
-      "credentials": {
-        "telegramApi": {
-          "id": "Hc98yPNbCKijJsdC",
-          "name": "vibeMarketing Telegram Credentials"
-        }
-      }
+      "disabled": true
     },
     {
       "parameters": {
@@ -356,8 +344,7 @@
       ],
       "credentials": {
         "googleDriveOAuth2Api": {
-          "id": "w6unXItmQhkUOmr5",
-          "name": "Google Drive account"
+          "name": "={{ $json.google_drive_credential_name || (\"googleDriveOAuth2Api_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     }
@@ -389,11 +376,6 @@
     "Convert to File": {
       "main": [
         [
-          {
-            "node": "Send Photo",
-            "type": "main",
-            "index": 0
-          },
           {
             "node": "Upload Image",
             "type": "main",
