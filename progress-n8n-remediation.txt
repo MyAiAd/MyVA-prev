@@ -147,4 +147,19 @@ ITERATION LOG
   - Proactive webhook payloads often lack direct user IDs; metadata-backed resolution is required for robust multi-tenant routing.
   - Versioning webhook ingest workflows closes a major drift gap between code and deployed n8n trigger behavior.
 ---
+[2026-02-19] N8N-REM-US-008 (PASSED)
+- Executed strict final recertification checks:
+  - `npm run typecheck` -> pass
+  - `npm run ci:check:n8n` -> pass
+  - curated workflow static credential audit -> pass
+  - onboarding/OAuth/proactive contract audit -> pass
+- Added final evidence report:
+  - `docs/N8N_REMEDIATION_RECERTIFICATION_REPORT.md`
+- Final readiness decision:
+  - Code-level remediation: PASS
+  - Production GO: CONDITIONAL / pending Hetzner drill + signoff template evidence
+- Learnings:
+  - A strict recertification story is valuable for preventing optimistic “done” status without environment evidence.
+  - Production launch decisions should be explicitly split into code readiness vs deployment-environment readiness.
+---
 

@@ -105,8 +105,8 @@
         "Hetzner drill/signoff required for production GO"
       ],
       "priority": 8,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: strict recertification checks passed; production remains conditional pending Hetzner drill/signoff evidence."
     }
   ]
 }

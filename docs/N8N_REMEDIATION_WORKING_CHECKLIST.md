@@ -23,7 +23,7 @@ Tracking mode: mutable (update as stories progress)
 | N8N-REM-US-005 | Upgrade Settings UX and system prompt coverage for property providers | PASSED | settings coverage check + typecheck passed |
 | N8N-REM-US-006 | Add full onboarding connection flows with OAuth return continuity | PASSED | onboarding continuity check + typecheck passed |
 | N8N-REM-US-007 | Version proactive Gmail/Calendar n8n workflow assets + route hardening | PASSED | proactive check + typecheck + n8n contract passed |
-| N8N-REM-US-008 | Final strict recertification and rollout readiness verdict | PENDING |  |
+| N8N-REM-US-008 | Final strict recertification and rollout readiness verdict | PASSED | recertification report + all final checks passed |
 
 ## Acceptance Criteria by Story
 
