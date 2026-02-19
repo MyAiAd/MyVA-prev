@@ -340,8 +340,8 @@
         "No hardcoded personal credentials remain"
       ],
       "priority": 26,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: switched Content Creator dependencies to tenant-scoped Tavily/OpenAI credentials and removed static auth references."
     },
     {
       "id": "N8N-US-027",

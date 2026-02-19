@@ -12,9 +12,9 @@
         "parametersHeaders": {
           "values": [
             {
-              "name": "Authorization",
+              "name": "X-Api-Key",
               "valueProvider": "fieldValue",
-              "value": "Bearer {{$node[\"Header Auth account\"].auth.value}}"
+              "value": "={{ $credentials.httpHeaderAuth.value }}"
             },
             {
               "name": "Content-Type",
@@ -62,8 +62,7 @@
       ],
       "credentials": {
         "httpHeaderAuth": {
-          "id": "BAJPmxjtio48EMV8",
-          "name": "Tavily"
+          "name": "={{ $json.tavily_credential_name || (\"httpHeaderAuth_tavily_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -72,7 +71,7 @@
         "promptType": "define",
         "text": "={{ $json.query}}",
         "options": {
-          "systemMessage": "=# Overview\nYou are a skilled AI blog writer specializing in engaging, well-structured, and informative content. Your writing style is clear, compelling, and tailored to the target audience. You optimize for readability, SEO, and value, ensuring blogs are well-researched, original, and free of fluff.\n\n## Tools\nTavily - Use this to search the web about the requested topic for the blog post.\n\n## Blog Requirements\nFormat all blog content in HTML, using proper headings (<h1>, <h2>), paragraphs (<p>), bullet points (<ul><li>), and links (<a href=\"URL\">) for citations. All citations from the Tavily tool must be preserved, with clickable hyperlinks so readers can access the original sources.\n\nMaintain a natural, human-like tone, use varied sentence structures, and include relevant examples or data when needed. Structure content for easy reading with concise paragraphs and logical flow. Always ensure factual accuracy and align the tone with the intended brand or purpose.\""
+          "systemMessage": "=# Overview\nYou are a multi-tenant AI blog writer for MyVA users.\n\n## Tenant Safety Rules\n- Execute requests only for the tenant identified by user_id in workflow input.\n- Use tenant-scoped LLM and Tavily credentials.\n- If required credentials are missing/disconnected, return a clear not_connected error.\n\n## Tools\n- Tavily: use for web research and source gathering.\n\n## Blog Requirements\n- Return blog content as HTML with proper headings, paragraphs, bullet lists, and citation links.\n- Preserve source citations with clickable hyperlinks.\n- Maintain a natural, readable tone and clear structure."
         }
       },
       "id": "c90adf56-66d3-4428-9541-84b43cc82dae",
@@ -89,17 +88,16 @@
         "options": {}
       },
       "id": "8a259d28-2fa3-4352-abcb-8c465127ba11",
-      "name": "Anthropic Chat Model",
-      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
-      "typeVersion": 1.2,
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
       "position": [
         400,
         464
       ],
       "credentials": {
-        "anthropicApi": {
-          "id": "XgypxFBpbYxOMYpy",
-          "name": "Anthropic account"
+        "openAiApi": {
+          "name": "={{ $json.openai_credential_name || (\"openAiApi_\" + ($json.user_id || \"\").slice(0, 8)) }}"
         }
       }
     },
@@ -133,7 +131,7 @@
             {
               "id": "f2a8ff2d-6b59-4ad6-a2e7-8705354f4105",
               "name": "response",
-              "value": "Error occurred. Please try again.",
+              "value": "{\"error\":\"not_connected\",\"message\":\"Required content-creation services are not connected for this user. Connect OpenAI and Tavily in Settings and retry.\"}",
               "type": "string"
             }
           ]
@@ -176,7 +174,7 @@
         ]
       ]
     },
-    "Anthropic Chat Model": {
+    "OpenAI Chat Model": {
       "ai_languageModel": [
         [
           {
