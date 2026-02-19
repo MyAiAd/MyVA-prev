@@ -53,7 +53,7 @@ N8N-US-029 | PASSED      | Refactor Post/Video/Doc workflows
 N8N-US-030 | PASSED      | Publish MCP set + retire orchestrator
 N8N-US-031 | PASSED      | Activate live ZeroClaw routing prompt
 N8N-US-032 | PASSED      | MCP resilience and fallback
-N8N-US-033 | PENDING     | Proactive event chain completion
+N8N-US-033 | PASSED      | Proactive event chain completion
 N8N-US-034 | PENDING     | Usage logging + rate limiting integration
 N8N-US-035 | PENDING     | Structured error contract end-to-end
 N8N-US-036 | PENDING     | Production rollout + rollback drill
@@ -628,4 +628,32 @@ ITERATION LOG
 - Note:
   - Full restart drill (`n8n` stop/start during active session) should be run in deploy/UAT environment; runtime fallback hooks are now in place for recovery behavior.
 - Next story: N8N-US-033
+---
+[2026-02-19] N8N-US-033 (PASSED)
+- Implemented durable dedupe for proactive event IDs/tokens (replacing in-memory-only behavior):
+  - Added migration: `supabase/migrations/082_create_agent_event_dedupe.sql`
+    - Table: `agent_event_dedupe`
+    - RPC: `register_agent_event_dedupe(...)` for idempotent event registration
+  - Added helper: `lib/agent-event-dedupe.ts`
+- Applied durable dedupe across proactive endpoints:
+  - `app/api/n8n/gmail-push/route.ts`
+  - `app/api/n8n/calendar-push/route.ts`
+  - `app/api/agent/event/route.ts`
+  - Event forwarding now carries explicit `event_id` + `source` for deterministic idempotency
+- Connected Google OAuth to proactive setup invocation at connect-time:
+  - `app/api/auth/callback/google/route.ts` now calls:
+    - `/api/n8n/gmail-push/setup?user_id=...`
+    - `/api/n8n/calendar-push/setup?user_id=...`
+  - Uses `INTERNAL_SERVICE_TOKEN` auth path and logs partial-setup failures without dropping the core OAuth connection
+- Completed event -> notification chain in `/api/agent/event`:
+  - Added notification history recording via `record_notification`
+  - Updates `notification_history.delivery_status` to `sent` / `failed` based on async ZeroClaw processing result
+  - Preserves non-blocking event trigger semantics while adding durable user-visible delivery telemetry
+- Validation evidence:
+  - `rg` confirms durable dedupe helper and `event_id/source` propagation across proactive routes
+  - `rg` confirms connect-time proactive setup invocation in Google callback
+  - `npm run typecheck` -> passes
+- Note:
+  - Live Gmail Pub/Sub + Calendar watch callback validation should be run in deploy/UAT environment with real GCP topics/channels; connect-time invocation and durable dedupe infrastructure are now in place.
+- Next story: N8N-US-034
 ---

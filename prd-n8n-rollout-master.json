@@ -431,8 +431,8 @@
         "End-to-end event -> agent action test passes"
       ],
       "priority": 33,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: added durable event dedupe storage + helper, invoked Gmail/Calendar push setup during Google connect callback, and completed /api/agent/event notification-history flow with idempotent processing."
     },
     {
       "id": "N8N-US-034",

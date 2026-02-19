@@ -15,6 +15,50 @@ import { provisionGoogleCredentials, revokeGoogleCredentials } from '@/lib/n8n-c
 
 export const runtime = 'nodejs';
 
+async function invokeProactiveSetup(baseUrl: string, userId: string) {
+  const internalToken = process.env.INTERNAL_SERVICE_TOKEN;
+  if (!internalToken) {
+    return {
+      gmail: { ok: false, reason: 'missing_internal_service_token' },
+      calendar: { ok: false, reason: 'missing_internal_service_token' },
+    };
+  }
+
+  const callSetup = async (path: string) => {
+    try {
+      const response = await fetch(`${baseUrl}${path}?user_id=${encodeURIComponent(userId)}`, {
+        method: 'GET',
+        headers: {
+          'X-Internal-Token': internalToken,
+        },
+        signal: AbortSignal.timeout(8000),
+      });
+
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        return {
+          ok: false,
+          reason: payload?.error || `http_${response.status}`,
+        };
+      }
+
+      return { ok: true, payload };
+    } catch (error) {
+      return {
+        ok: false,
+        reason: error instanceof Error ? error.message : 'unknown_setup_error',
+      };
+    }
+  };
+
+  const [gmail, calendar] = await Promise.all([
+    callSetup('/api/n8n/gmail-push/setup'),
+    callSetup('/api/n8n/calendar-push/setup'),
+  ]);
+
+  return { gmail, calendar };
+}
+
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const code = url.searchParams.get('code');
@@ -194,6 +238,16 @@ export async function GET(request: NextRequest) {
     );
     if (youtubeUpsert.error) {
       return redirectWithError('youtube_connection_upsert_failed');
+    }
+
+    // Connect-time proactive trigger setup (Gmail Pub/Sub watch + Calendar watch channel).
+    const proactiveSetup = await invokeProactiveSetup(baseUrl, user.id);
+    if (!proactiveSetup.gmail.ok || !proactiveSetup.calendar.ok) {
+      console.warn('[Google OAuth] Proactive setup partially failed', {
+        userId: user.id.slice(0, 8),
+        gmail: proactiveSetup.gmail,
+        calendar: proactiveSetup.calendar,
+      });
     }
 
     return redirectWithSuccess();

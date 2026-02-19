@@ -8,12 +8,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { getZeroClawClient } from '@/lib/zeroclaw-client';
+import { registerAgentEventDedupe } from '@/lib/agent-event-dedupe';
 
 type EventType = 'new_email' | 'calendar_reminder' | 'calendar_change';
 
 interface AgentEvent {
   user_id: string;
   event_type: EventType;
+  event_id?: string;
+  source?: 'gmail_push' | 'calendar_push' | 'agent_event';
   data: Record<string, unknown>;
 }
 
@@ -96,6 +99,62 @@ function buildEventMessage(event: AgentEvent): string {
   }
 }
 
+function deriveEventDedupeKey(event: AgentEvent): string {
+  if (event.event_id && event.event_id.trim().length > 0) {
+    return event.event_id.trim();
+  }
+
+  const messageId = typeof event.data.message_id === 'string' ? event.data.message_id : '';
+  const historyId = typeof event.data.history_id === 'string' ? event.data.history_id : '';
+  const syncToken = typeof event.data.sync_token === 'string' ? event.data.sync_token : '';
+  const title = typeof event.data.title === 'string' ? event.data.title : '';
+  const startTime = typeof event.data.start_time === 'string' ? event.data.start_time : '';
+
+  if (event.event_type === 'new_email') {
+    return `email:${messageId || historyId || JSON.stringify(event.data)}`;
+  }
+
+  if (event.event_type === 'calendar_reminder' || event.event_type === 'calendar_change') {
+    return `calendar:${syncToken || `${event.event_type}:${title}:${startTime}`}`;
+  }
+
+  return `${event.event_type}:${JSON.stringify(event.data)}`;
+}
+
+function buildEventNotification(event: AgentEvent): { title: string; body: string } {
+  switch (event.event_type) {
+    case 'new_email': {
+      const sender = typeof event.data.sender === 'string' ? event.data.sender : 'Unknown sender';
+      const subject = typeof event.data.subject === 'string' ? event.data.subject : 'New message';
+      return {
+        title: 'New email received',
+        body: `${sender}: ${subject}`,
+      };
+    }
+    case 'calendar_reminder': {
+      const title = typeof event.data.title === 'string' ? event.data.title : 'Upcoming event';
+      const start = typeof event.data.start_time === 'string' ? event.data.start_time : '';
+      return {
+        title: 'Calendar reminder',
+        body: start ? `${title} at ${start}` : title,
+      };
+    }
+    case 'calendar_change': {
+      const title = typeof event.data.title === 'string' ? event.data.title : 'Calendar update';
+      const changeType = typeof event.data.change_type === 'string' ? event.data.change_type : 'updated';
+      return {
+        title: 'Calendar event changed',
+        body: `${title} was ${changeType}`,
+      };
+    }
+    default:
+      return {
+        title: 'New assistant event',
+        body: event.event_type,
+      };
+  }
+}
+
 export async function POST(request: NextRequest) {
   // Validate internal service token
   const internalToken = request.headers.get('X-Internal-Token');
@@ -112,7 +171,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const { user_id, event_type, data } = body;
+  const { user_id, event_type, event_id, source, data } = body;
 
   if (!user_id || !event_type || !data) {
     return NextResponse.json({ error: 'user_id, event_type, and data are required' }, { status: 400 });
@@ -122,6 +181,11 @@ export async function POST(request: NextRequest) {
   if (!validEventTypes.includes(event_type)) {
     return NextResponse.json({ error: `event_type must be one of: ${validEventTypes.join(', ')}` }, { status: 400 });
   }
+
+  const normalizedSource =
+    source === 'gmail_push' || source === 'calendar_push' || source === 'agent_event'
+      ? source
+      : 'agent_event';
 
   // Rate limit: 10 events per user per minute
   if (!checkRateLimit(user_id)) {
@@ -148,8 +212,25 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 });
   }
 
+  // Durable dedupe guard (prevents duplicate processing across restarts/deploys).
+  const eventEnvelope: AgentEvent = { user_id, event_type, event_id, source: normalizedSource, data };
+  const dedupe = await registerAgentEventDedupe(supabase, {
+    userId: user_id,
+    source: normalizedSource,
+    dedupeKey: deriveEventDedupeKey(eventEnvelope),
+    eventType: event_type,
+    payload: data,
+  });
+  if (dedupe.error) {
+    console.error('[AgentEvent] Durable dedupe failed (continuing):', dedupe.error);
+  }
+  if (dedupe.isDuplicate) {
+    return NextResponse.json({ success: true, duplicate: true });
+  }
+
   // Route event to user's ZeroClaw session
-  const eventMessage = buildEventMessage({ user_id, event_type, data });
+  const eventMessage = buildEventMessage(eventEnvelope);
+  const notification = buildEventNotification(eventEnvelope);
 
   try {
     const zeroClient = getZeroClawClient();
@@ -171,15 +252,52 @@ export async function POST(request: NextRequest) {
       envOverrides.ZEROCLAW_MCP_SERVERS = mcpConfig;
     }
 
-    // Fire and don't await — we don't want to block the n8n trigger
-    // The response from ZeroClaw will go to the user via Telegram (if configured)
+    // Record a user-visible notification event for end-to-end proactive flow auditing.
+    let notificationId: string | null = null;
+    const { data: notificationRecordId, error: notificationError } = await supabase.rpc('record_notification', {
+      p_user_id: user_id,
+      p_notification_type: `agent_${event_type}`,
+      p_title: notification.title,
+      p_body: notification.body,
+      p_delivery_method: 'push',
+      p_delivery_status: 'pending',
+      p_related_entity_type: 'agent_event',
+      p_related_entity_id: null,
+      p_push_subscription_id: null,
+      p_scheduled_for: null,
+    });
+    if (notificationError) {
+      console.warn('[AgentEvent] Failed to record notification history:', notificationError.message);
+    } else if (typeof notificationRecordId === 'string') {
+      notificationId = notificationRecordId;
+    }
+
+    // Fire and don't await — we don't want to block the n8n trigger.
+    // Delivery state is tracked in notification_history for downstream user channels.
     zeroClient
       .sendMessage(sessionKey, eventMessage, undefined, envOverrides)
-      .then((response) => {
+      .then(async (response) => {
+        if (notificationId) {
+          await supabase
+            .from('notification_history')
+            .update({
+              delivery_status: 'sent',
+              sent_at: new Date().toISOString(),
+            })
+            .eq('id', notificationId);
+        }
         // Log success
         console.log(`[AgentEvent] ${event_type} processed for user ${user_id.slice(0, 8)}: ${response.content.slice(0, 100)}`);
       })
-      .catch((err) => {
+      .catch(async (err) => {
+        if (notificationId) {
+          await supabase
+            .from('notification_history')
+            .update({
+              delivery_status: 'failed',
+            })
+            .eq('id', notificationId);
+        }
         console.error(`[AgentEvent] Failed to process ${event_type} for user ${user_id.slice(0, 8)}:`, err);
       });
 

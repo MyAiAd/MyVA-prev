@@ -8,6 +8,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { registerAgentEventDedupe } from '@/lib/agent-event-dedupe';
 
 interface CalendarPushPayload {
   user_id: string;
@@ -19,9 +20,6 @@ interface CalendarPushPayload {
   change_type?: 'created' | 'updated' | 'deleted';
   sync_token?: string;
 }
-
-// Track last syncToken per user to prevent duplicates
-const lastSyncTokens = new Map<string, string>();
 
 export async function POST(request: NextRequest) {
   const internalToken = request.headers.get('X-Internal-Token');
@@ -44,18 +42,31 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'user_id, event_type, and title are required' }, { status: 400 });
   }
 
-  // Deduplication via sync_token
-  if (sync_token) {
-    const lastToken = lastSyncTokens.get(user_id);
-    if (lastToken === sync_token) {
-      return NextResponse.json({ success: true, duplicate: true });
-    }
-    lastSyncTokens.set(user_id, sync_token);
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false } }
+  );
+
+  const dedupeKey =
+    sync_token || `${event_type}:${title}:${start_time ?? ''}:${change_type ?? ''}`.trim();
+  const dedupe = await registerAgentEventDedupe(supabase, {
+    userId: user_id,
+    source: 'calendar_push',
+    dedupeKey,
+    eventType: event_type,
+    payload: { title, start_time, change_type, sync_token },
+  });
+  if (dedupe.error) {
+    console.error('[CalendarPush] Durable dedupe failed (continuing):', dedupe.error);
+  }
+  if (dedupe.isDuplicate) {
+    return NextResponse.json({ success: true, duplicate: true });
   }
 
   // Forward to agent event endpoint
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
-  await fetch(`${baseUrl}/api/agent/event`, {
+  const agentEventResponse = await fetch(`${baseUrl}/api/agent/event`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -64,9 +75,19 @@ export async function POST(request: NextRequest) {
     body: JSON.stringify({
       user_id,
       event_type,
-      data: { title, start_time, attendees, change_type },
+      event_id: `calendar:${dedupeKey}`,
+      source: 'calendar_push',
+      data: { title, start_time, attendees, change_type, sync_token },
     }),
+    signal: AbortSignal.timeout(8000),
   });
+  if (!agentEventResponse.ok) {
+    const details = await agentEventResponse.text().catch(() => 'unknown_error');
+    return NextResponse.json(
+      { error: 'Failed to forward calendar push event', details: details.slice(0, 300) },
+      { status: 502 }
+    );
+  }
 
   return NextResponse.json({ success: true });
 }

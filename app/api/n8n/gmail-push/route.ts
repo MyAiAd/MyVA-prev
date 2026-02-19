@@ -12,6 +12,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { registerAgentEventDedupe } from '@/lib/agent-event-dedupe';
 
 interface GmailPushPayload {
   user_id: string;
@@ -21,9 +22,6 @@ interface GmailPushPayload {
   message_id: string;
   history_id: string;
 }
-
-// Track last history_id per user to prevent duplicate notifications
-const lastHistoryIds = new Map<string, string>();
 
 export async function POST(request: NextRequest) {
   const internalToken = request.headers.get('X-Internal-Token');
@@ -46,16 +44,30 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'user_id and message_id are required' }, { status: 400 });
   }
 
-  // Deduplication: skip if we've already processed this history_id
-  const lastId = lastHistoryIds.get(user_id);
-  if (lastId && lastId >= history_id) {
+  const supabase = createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    { auth: { persistSession: false } }
+  );
+
+  const dedupeKey = history_id || message_id;
+  const dedupe = await registerAgentEventDedupe(supabase, {
+    userId: user_id,
+    source: 'gmail_push',
+    dedupeKey,
+    eventType: 'new_email',
+    payload: { message_id, history_id, sender, subject },
+  });
+  if (dedupe.error) {
+    console.error('[GmailPush] Durable dedupe failed (continuing):', dedupe.error);
+  }
+  if (dedupe.isDuplicate) {
     return NextResponse.json({ success: true, duplicate: true });
   }
-  lastHistoryIds.set(user_id, history_id);
 
   // Forward to agent event endpoint
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
-  await fetch(`${baseUrl}/api/agent/event`, {
+  const agentEventResponse = await fetch(`${baseUrl}/api/agent/event`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
@@ -64,9 +76,19 @@ export async function POST(request: NextRequest) {
     body: JSON.stringify({
       user_id,
       event_type: 'new_email',
-      data: { sender, subject, snippet, message_id },
+      event_id: `gmail:${dedupeKey}`,
+      source: 'gmail_push',
+      data: { sender, subject, snippet, message_id, history_id },
     }),
+    signal: AbortSignal.timeout(8000),
   });
+  if (!agentEventResponse.ok) {
+    const details = await agentEventResponse.text().catch(() => 'unknown_error');
+    return NextResponse.json(
+      { error: 'Failed to forward gmail push event', details: details.slice(0, 300) },
+      { status: 502 }
+    );
+  }
 
   return NextResponse.json({ success: true });
 }
