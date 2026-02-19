@@ -222,11 +222,13 @@ function ApiKeyInput({
   status,
   onSaved,
   onRemoved,
+  onToast,
 }: {
   service: ServiceConfig;
   status: ConnectionStatus;
   onSaved: () => void;
   onRemoved: () => void;
+  onToast: (toast: { type: 'success' | 'error'; text: string }) => void;
 }) {
   const [apiKey, setApiKey] = useState('');
   const [showKey, setShowKey] = useState(false);
@@ -252,6 +254,7 @@ function ApiKeyInput({
         setApiKey('');
         setEditing(false);
         onSaved();
+        onToast({ type: 'success', text: `${service.name} key saved.` });
       }
     } catch {
       setError('Network error — please try again');
@@ -264,8 +267,14 @@ function ApiKeyInput({
     if (!confirm(`Remove your ${service.name} API key?`)) return;
     setRemoving(true);
     try {
-      await fetch(service.apiPath, { method: 'DELETE' });
+      const response = await fetch(service.apiPath, { method: 'DELETE' });
+      const data = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) {
+        setError(data.error ?? `Failed to remove ${service.name} key`);
+        return;
+      }
       onRemoved();
+      onToast({ type: 'success', text: `${service.name} disconnected.` });
     } catch {
       setError('Failed to remove key');
     } finally {
@@ -344,10 +353,12 @@ function ServiceCard({
   service,
   status,
   onRefresh,
+  onToast,
 }: {
   service: ServiceConfig;
   status: ConnectionStatus;
   onRefresh: () => void;
+  onToast: (toast: { type: 'success' | 'error'; text: string }) => void;
 }) {
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -356,10 +367,18 @@ function ServiceCard({
     try {
       const response = await fetch(service.oauthPath!, { method: 'POST' });
       const data = await response.json() as { redirect_url?: string; error?: string };
-      if (data.redirect_url) {
-        window.location.href = data.redirect_url;
+      if (!response.ok) {
+        onToast({ type: 'error', text: data.error ?? `Failed to start ${service.name} connection.` });
+        return;
       }
+      if (!data.redirect_url) {
+        onToast({ type: 'error', text: `No redirect URL returned for ${service.name}.` });
+        return;
+      }
+      window.location.href = data.redirect_url;
     } catch {
+      onToast({ type: 'error', text: `Network error starting ${service.name} connection.` });
+    } finally {
       setActionLoading(false);
     }
   };
@@ -368,10 +387,16 @@ function ServiceCard({
     if (!confirm(`Disconnect ${service.name}? This will revoke access and remove stored credentials.`)) return;
     setActionLoading(true);
     try {
-      await fetch(service.apiPath, { method: 'DELETE' });
+      const response = await fetch(service.apiPath, { method: 'DELETE' });
+      const data = await response.json().catch(() => ({})) as { error?: string };
+      if (!response.ok) {
+        onToast({ type: 'error', text: data.error ?? `Failed to disconnect ${service.name}.` });
+        return;
+      }
       onRefresh();
+      onToast({ type: 'success', text: `${service.name} disconnected.` });
     } catch {
-      // ignore
+      onToast({ type: 'error', text: `Network error disconnecting ${service.name}.` });
     } finally {
       setActionLoading(false);
     }
@@ -398,6 +423,7 @@ function ServiceCard({
 
       {/* Description */}
       <p className="text-xs text-muted-foreground leading-relaxed">{service.description}</p>
+      {status.error && <p className="text-xs text-destructive">{status.error}</p>}
 
       {/* Connected info */}
       {status.connected && status.display_name && (
@@ -440,6 +466,7 @@ function ServiceCard({
           status={status}
           onSaved={onRefresh}
           onRemoved={onRefresh}
+          onToast={onToast}
         />
       )}
     </div>
@@ -463,26 +490,16 @@ export function ConnectionsSection() {
   );
   const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
-  // Handle OAuth callback query params
-  useEffect(() => {
-    const successParam = Array.from(searchParams.keys()).find((k) => k.endsWith('_connected'));
-    const errorParam = searchParams.get('error');
-    const section = searchParams.get('section');
-
-    if (section === 'connections') {
-      if (successParam) {
-        const provider = successParam.replace('_connected', '');
-        setToast({ type: 'success', text: `${provider.charAt(0).toUpperCase() + provider.slice(1)} connected successfully!` });
-        router.replace('/dashboard/settings#connections', { scroll: false });
-      }
-      if (errorParam) {
-        setToast({ type: 'error', text: `Connection failed: ${errorParam.replace(/_/g, ' ')}` });
-        router.replace('/dashboard/settings#connections', { scroll: false });
-      }
-    }
-  }, [searchParams, router]);
-
   const fetchStatus = useCallback(async (service: ServiceConfig) => {
+    setStatuses((prev) => ({
+      ...prev,
+      [service.id]: {
+        ...(prev[service.id] ?? { connected: false }),
+        loading: true,
+        error: undefined,
+      },
+    }));
+
     try {
       const response = await fetch(service.apiPath);
       if (response.ok) {
@@ -500,18 +517,19 @@ export function ConnectionsSection() {
             display_name: data.display_name ?? data.email ?? data.username,
             connected_at: data.connected_at,
             loading: false,
+            error: undefined,
           },
         }));
       } else {
         setStatuses((prev) => ({
           ...prev,
-          [service.id]: { connected: false, loading: false },
+          [service.id]: { connected: false, loading: false, error: 'Unable to fetch status' },
         }));
       }
     } catch {
       setStatuses((prev) => ({
         ...prev,
-        [service.id]: { connected: false, loading: false },
+        [service.id]: { connected: false, loading: false, error: 'Network error fetching status' },
       }));
     }
   }, []);
@@ -521,6 +539,27 @@ export function ConnectionsSection() {
       fetchStatus(service);
     });
   }, [fetchStatus]);
+
+  // Handle OAuth callback query params
+  useEffect(() => {
+    const successParam = Array.from(searchParams.keys()).find((k) => k.endsWith('_connected'));
+    const errorParam = searchParams.get('error');
+    const section = searchParams.get('section');
+
+    if (section === 'connections') {
+      if (successParam) {
+        const provider = successParam.replace('_connected', '');
+        setToast({ type: 'success', text: `${provider.charAt(0).toUpperCase() + provider.slice(1)} connected successfully!` });
+        fetchAllStatuses();
+        router.replace('/dashboard/settings#connections', { scroll: false });
+      }
+      if (errorParam) {
+        setToast({ type: 'error', text: `Connection failed: ${errorParam.replace(/_/g, ' ')}` });
+        fetchAllStatuses();
+        router.replace('/dashboard/settings#connections', { scroll: false });
+      }
+    }
+  }, [searchParams, router, fetchAllStatuses]);
 
   useEffect(() => {
     fetchAllStatuses();
@@ -568,6 +607,7 @@ export function ConnectionsSection() {
                 service={service}
                 status={statuses[service.id] ?? { connected: false, loading: false }}
                 onRefresh={() => fetchStatus(service)}
+                onToast={setToast}
               />
             ))}
           </div>
