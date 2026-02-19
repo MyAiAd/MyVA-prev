@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { timingSafeEqual } from 'crypto';
+import { provisionSocialBearerCredential, revokeSocialBearerCredential } from '@/lib/n8n-credentials';
 
 export const runtime = 'nodejs';
 
@@ -85,6 +86,14 @@ export async function GET(request: NextRequest) {
       return redirectWithError('instagram_store_token_failed');
     }
 
+    try {
+      await provisionSocialBearerCredential(user.id, 'instagram', tokenData.access_token);
+    } catch (err) {
+      await supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'instagram_token' });
+      console.error('n8n Instagram credential provisioning failed:', err);
+      return redirectWithError('instagram_n8n_provision_failed');
+    }
+
     const upsert = await supabase.from('user_connections').upsert({
       user_id: user.id, provider: 'instagram',
       provider_user_id: igAccountId ?? meData.id ?? user.id,
@@ -94,6 +103,10 @@ export async function GET(request: NextRequest) {
       connected_at: new Date().toISOString(), revoked_at: null,
     }, { onConflict: 'user_id,provider' });
     if (upsert.error) {
+      await Promise.allSettled([
+        supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'instagram_token' }),
+        revokeSocialBearerCredential(user.id, 'instagram'),
+      ]);
       return redirectWithError('instagram_connection_upsert_failed');
     }
 

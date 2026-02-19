@@ -40,6 +40,9 @@ const API_KEY_HEADER_CONFIG = {
   heygen: { headerName: 'X-Api-Key' },
   tavily: { headerName: 'X-Api-Key' },
   rentcast: { headerName: 'X-Api-Key' },
+  twitter: { headerName: 'Authorization', valuePrefix: 'Bearer ' },
+  linkedin: { headerName: 'Authorization', valuePrefix: 'Bearer ' },
+  instagram: { headerName: 'Authorization', valuePrefix: 'Bearer ' },
 } as const;
 
 export type ApiKeyHeaderProvider = keyof typeof API_KEY_HEADER_CONFIG;
@@ -276,6 +279,7 @@ export async function provisionApiKeyHeaderCredential(
 ): Promise<string> {
   const config = API_KEY_HEADER_CONFIG[provider];
   const name = providerCredentialName(provider, userId);
+  const valuePrefix = 'valuePrefix' in config ? config.valuePrefix : '';
 
   // Ensure idempotent upsert.
   await revokeApiKeyHeaderCredential(userId, provider).catch(() => {
@@ -287,7 +291,7 @@ export async function provisionApiKeyHeaderCredential(
     type: 'httpHeaderAuth',
     data: {
       name: config.headerName,
-      value: apiKey,
+      value: `${valuePrefix}${apiKey}`,
     },
   });
 
@@ -304,4 +308,41 @@ export async function revokeApiKeyHeaderCredential(
   if (!existing) return false;
   await n8nRequest('DELETE', `/credentials/${existing.id}`);
   return true;
+}
+
+export async function provisionHubSpotCredential(userId: string, accessToken: string): Promise<string> {
+  return createN8nCredential(userId, 'hubspotApi', { accessToken });
+}
+
+export async function revokeHubSpotCredential(userId: string): Promise<boolean> {
+  return deleteN8nCredential(userId, 'hubspotApi');
+}
+
+export async function provisionOpenAICredential(userId: string, apiKey: string): Promise<string> {
+  return createN8nCredential(userId, 'openAiApi', { apiKey });
+}
+
+export async function revokeOpenAICredential(userId: string): Promise<boolean> {
+  return deleteN8nCredential(userId, 'openAiApi');
+}
+
+export async function provisionSocialBearerCredential(
+  userId: string,
+  provider: 'twitter' | 'linkedin' | 'instagram',
+  accessToken: string
+): Promise<string> {
+  return provisionApiKeyHeaderCredential(userId, provider, accessToken);
+}
+
+export async function revokeSocialBearerCredential(
+  userId: string,
+  provider: 'twitter' | 'linkedin' | 'instagram'
+): Promise<boolean> {
+  return revokeApiKeyHeaderCredential(userId, provider);
+}
+
+export async function listN8nCredentialsForUser(userId: string): Promise<N8nCredential[]> {
+  const userPrefix = userId.slice(0, 8);
+  const response = await n8nRequest<{ data: N8nCredential[] }>('GET', '/credentials');
+  return response.data?.filter((c) => c.name.includes(`_${userPrefix}`)) ?? [];
 }

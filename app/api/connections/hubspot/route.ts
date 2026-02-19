@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { randomUUID } from 'crypto';
-import { deleteN8nCredential } from '@/lib/n8n-credentials';
+import { revokeHubSpotCredential } from '@/lib/n8n-credentials';
 
 export const runtime = 'nodejs';
 
@@ -81,7 +81,7 @@ export async function DELETE() {
   }
 
   try {
-    await deleteN8nCredential(user.id, 'hubspotApi');
+    await revokeHubSpotCredential(user.id);
   } catch (err) {
     console.error('n8n credential deletion failed:', err);
     return NextResponse.json({ error: 'Failed to remove HubSpot credential from n8n' }, { status: 502 });

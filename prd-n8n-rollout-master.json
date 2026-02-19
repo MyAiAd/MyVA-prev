@@ -288,8 +288,8 @@
         "Error handling and retries are deterministic"
       ],
       "priority": 22,
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Completed 2026-02-19: expanded helper APIs across all key providers and social bearer-token credentials, with route integration."
     },
     {
       "id": "N8N-US-023",

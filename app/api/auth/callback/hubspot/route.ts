@@ -6,7 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { timingSafeEqual } from 'crypto';
-import { createN8nCredential, deleteN8nCredential } from '@/lib/n8n-credentials';
+import { provisionHubSpotCredential, revokeHubSpotCredential } from '@/lib/n8n-credentials';
 
 export const runtime = 'nodejs';
 
@@ -97,13 +97,11 @@ export async function GET(request: NextRequest) {
 
     // Provision n8n credential
     try {
-      await createN8nCredential(user.id, 'hubspotApi', {
-        accessToken: tokenData.access_token,
-      });
+      await provisionHubSpotCredential(user.id, tokenData.access_token);
     } catch (n8nErr) {
       await Promise.allSettled([
         supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'hubspot_token' }),
-        deleteN8nCredential(user.id, 'hubspotApi'),
+        revokeHubSpotCredential(user.id),
       ]);
       console.error('n8n HubSpot credential provisioning failed:', n8nErr);
       return redirectWithError('hubspot_n8n_provision_failed');

@@ -42,7 +42,7 @@ N8N-US-018 | PASSED      | OpenAI key + n8n provisioning hardened
 N8N-US-019 | PASSED      | HeyGen/Tavily/RentCast key flows hardened
 N8N-US-020 | PASSED      | Social OAuth state and callback hardening
 N8N-US-021 | PASSED      | Connections UI reliability and feedback hardened
-N8N-US-022 | PENDING     | Expand n8n credential helper coverage
+N8N-US-022 | PASSED      | Credential helper coverage expanded
 N8N-US-023 | PENDING     | Refactor Email workflow
 N8N-US-024 | PENDING     | Refactor Calendar workflow
 N8N-US-025 | PENDING     | Refactor Contact workflow
@@ -432,4 +432,21 @@ ITERATION LOG
 - Validation evidence:
   - `npm run typecheck` -> passes
 - Next story: N8N-US-022
+---
+[2026-02-19] N8N-US-022 (PASSED)
+- Expanded `lib/n8n-credentials.ts` helper coverage:
+  - Added provider-aware header credential support for:
+    - `heygen`, `tavily`, `rentcast`, `twitter`, `linkedin`, `instagram`
+  - Added higher-level helper APIs:
+    - `provisionHubSpotCredential` / `revokeHubSpotCredential`
+    - `provisionOpenAICredential` / `revokeOpenAICredential`
+    - `provisionSocialBearerCredential` / `revokeSocialBearerCredential`
+    - `listN8nCredentialsForUser`
+- Refactored routes to use helper coverage consistently:
+  - HubSpot/OpenAI routes now use dedicated helper wrappers
+  - Twitter/LinkedIn/Instagram callback + disconnect routes now provision/revoke n8n credentials via helper APIs
+  - Added rollback on connection upsert failures to avoid split state (Vault vs n8n)
+- Validation evidence:
+  - `npm run typecheck` -> passes
+- Next story: N8N-US-023
 ---

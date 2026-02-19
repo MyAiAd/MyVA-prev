@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { timingSafeEqual } from 'crypto';
+import { provisionSocialBearerCredential, revokeSocialBearerCredential } from '@/lib/n8n-credentials';
 
 export const runtime = 'nodejs';
 
@@ -77,6 +78,14 @@ export async function GET(request: NextRequest) {
       return redirectWithError('linkedin_store_token_failed');
     }
 
+    try {
+      await provisionSocialBearerCredential(user.id, 'linkedin', tokenData.access_token);
+    } catch (err) {
+      await supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'linkedin_token' });
+      console.error('n8n LinkedIn credential provisioning failed:', err);
+      return redirectWithError('linkedin_n8n_provision_failed');
+    }
+
     const upsert = await supabase.from('user_connections').upsert({
       user_id: user.id, provider: 'linkedin',
       provider_user_id: profile.sub ?? user.id,
@@ -86,6 +95,10 @@ export async function GET(request: NextRequest) {
       connected_at: new Date().toISOString(), revoked_at: null,
     }, { onConflict: 'user_id,provider' });
     if (upsert.error) {
+      await Promise.allSettled([
+        supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'linkedin_token' }),
+        revokeSocialBearerCredential(user.id, 'linkedin'),
+      ]);
       return redirectWithError('linkedin_connection_upsert_failed');
     }
 

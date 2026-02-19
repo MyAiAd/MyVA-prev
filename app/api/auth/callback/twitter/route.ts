@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { timingSafeEqual } from 'crypto';
+import { provisionSocialBearerCredential, revokeSocialBearerCredential } from '@/lib/n8n-credentials';
 
 export const runtime = 'nodejs';
 
@@ -100,6 +101,14 @@ export async function GET(request: NextRequest) {
       return redirectWithError('twitter_store_token_failed');
     }
 
+    try {
+      await provisionSocialBearerCredential(user.id, 'twitter', tokenData.access_token);
+    } catch (err) {
+      await supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'twitter_token' });
+      console.error('n8n Twitter credential provisioning failed:', err);
+      return redirectWithError('twitter_n8n_provision_failed');
+    }
+
     const upsert = await supabase.from('user_connections').upsert(
       {
         user_id: user.id,
@@ -118,6 +127,10 @@ export async function GET(request: NextRequest) {
       { onConflict: 'user_id,provider' }
     );
     if (upsert.error) {
+      await Promise.allSettled([
+        supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'twitter_token' }),
+        revokeSocialBearerCredential(user.id, 'twitter'),
+      ]);
       return redirectWithError('twitter_connection_upsert_failed');
     }
 

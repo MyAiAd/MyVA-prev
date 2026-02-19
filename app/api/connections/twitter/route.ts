@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
 import { createHash, randomBytes, randomUUID } from 'crypto';
+import { revokeSocialBearerCredential } from '@/lib/n8n-credentials';
 
 export const runtime = 'nodejs';
 
@@ -90,6 +91,13 @@ export async function DELETE() {
   const vaultDelete = await supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'twitter_token' });
   if (vaultDelete.error) {
     return NextResponse.json({ error: 'Failed to delete Twitter token from Vault' }, { status: 500 });
+  }
+
+  try {
+    await revokeSocialBearerCredential(user.id, 'twitter');
+  } catch (err) {
+    console.error('n8n Twitter credential deletion failed:', err);
+    return NextResponse.json({ error: 'Failed to delete Twitter credential from n8n' }, { status: 502 });
   }
 
   const revokeUpdate = await supabase

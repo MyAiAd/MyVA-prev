@@ -8,7 +8,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs';
 import { cookies } from 'next/headers';
-import { createN8nCredential, deleteN8nCredential } from '@/lib/n8n-credentials';
+import { provisionOpenAICredential, revokeOpenAICredential } from '@/lib/n8n-credentials';
 
 export const runtime = 'nodejs';
 
@@ -81,7 +81,7 @@ export async function POST(request: NextRequest) {
 
   // Provision n8n credential
   try {
-    await createN8nCredential(user.id, 'openAiApi', { apiKey });
+    await provisionOpenAICredential(user.id, apiKey);
   } catch (err) {
     await supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'openai_key' });
     console.error('n8n OpenAI credential provisioning failed:', err);
@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
   if (upsert.error) {
     await Promise.allSettled([
       supabase.rpc('delete_api_key', { p_user_id: user.id, p_key_name: 'openai_key' }),
-      deleteN8nCredential(user.id, 'openAiApi'),
+      revokeOpenAICredential(user.id),
     ]);
     return NextResponse.json({ error: 'Failed to persist OpenAI connection state' }, { status: 500 });
   }
@@ -124,7 +124,7 @@ export async function DELETE() {
   }
 
   try {
-    await deleteN8nCredential(user.id, 'openAiApi');
+    await revokeOpenAICredential(user.id);
   } catch (err) {
     console.error('n8n credential deletion failed:', err);
     return NextResponse.json({ error: 'Failed to delete OpenAI credential from n8n' }, { status: 502 });
